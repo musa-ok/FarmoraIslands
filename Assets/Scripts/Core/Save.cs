@@ -9,8 +9,8 @@ public class PadSave { public string id; public int paid; }
 public class SaveData
 {
     public int version = Save.Version;
-    public int coins = 10;
-    public int gems = 30;
+    public int coins = Balance.StartCoins;
+    public int gems = Balance.StartGems;
     public int blocks = 0;
     public int piggy = 0;
     public int sold = 0;
@@ -75,8 +75,8 @@ public static class Save
     {
         if (D.cropXp == null) D.cropXp = new List<int>();
         if (D.workerLvl == null) D.workerLvl = new List<int>();
-        while (D.cropXp.Count < Models.CropItems.Length) D.cropXp.Add(0);
-        while (D.workerLvl.Count < Models.CropItems.Length) D.workerLvl.Add(0);
+        while (D.cropXp.Count < Balance.Crops.Length) D.cropXp.Add(0);
+        while (D.workerLvl.Count < Balance.Crops.Length) D.workerLvl.Add(0);
         if (D.factoryLvl == null) D.factoryLvl = new List<int>();
         if (D.factoryIn == null) D.factoryIn = new List<int>();
         while (D.factoryLvl.Count < Factory.Inputs.Length) D.factoryLvl.Add(0);
@@ -158,18 +158,18 @@ public static class Save
         if (d.factoryIn == null) d.factoryIn = new List<int>();
         if (d.store == null) d.store = new List<int>();
         if (d.carry == null) d.carry = new List<int>();
-        d.store.RemoveAll(v => v < 0 || v >= Models.ItemCount);
-        d.carry.RemoveAll(v => v < 0 || v >= Models.ItemCount);
+        d.store.RemoveAll(v => v < 0 || v >= Balance.ItemCount);
+        d.carry.RemoveAll(v => v < 0 || v >= Balance.ItemCount);
 
         d.coins = Mathf.Max(0, d.coins); d.gems = Mathf.Max(0, d.gems);
         d.piggy = Mathf.Clamp(d.piggy, 0, Store.PiggyMax);
-        d.capLvl = Mathf.Clamp(d.capLvl, 0, Game.UpMax[0]); d.speedLvl = Mathf.Clamp(d.speedLvl, 0, Game.UpMax[1]);
-        d.priceLvl = Mathf.Clamp(d.priceLvl, 0, Game.UpMax[2]); d.rodLvl = Mathf.Clamp(d.rodLvl, 0, Game.UpMax[3]);
+        d.capLvl = Mathf.Clamp(d.capLvl, 0, Balance.UpgradeMax[0]); d.speedLvl = Mathf.Clamp(d.speedLvl, 0, Balance.UpgradeMax[1]);
+        d.priceLvl = Mathf.Clamp(d.priceLvl, 0, Balance.UpgradeMax[2]); d.rodLvl = Mathf.Clamp(d.rodLvl, 0, Balance.UpgradeMax[3]);
         d.storeLvl = Mathf.Clamp(d.storeLvl, 0, Barn.MaxStoreLvl);
         for (int i = 0; i < d.workerLvl.Count; i++) d.workerLvl[i] = Mathf.Clamp(d.workerLvl[i], 0, Barn.MaxWorkerLvl);
         for (int i = 0; i < d.factoryLvl.Count; i++) d.factoryLvl[i] = Mathf.Clamp(d.factoryLvl[i], 0, Factory.MaxLvl);
-        d.workers = Valid(d.workers, Models.CropItems.Length);
-        d.chickens = Mathf.Clamp(d.chickens, 1, 6); d.ducks = Mathf.Clamp(d.ducks, 1, 4); d.geese = Mathf.Clamp(d.geese, 1, 3);
+        d.workers = Valid(d.workers, Balance.Crops.Length);
+        d.chickens = Mathf.Clamp(d.chickens, 1, Balance.PenMax[0]); d.ducks = Mathf.Clamp(d.ducks, 1, Balance.PenMax[1]); d.geese = Mathf.Clamp(d.geese, 1, Balance.PenMax[2]);
         d.cows = Mathf.Clamp(d.cows, 1, CowPen.MaxCows); d.salmon = Mathf.Clamp(d.salmon, 1, Farm.MaxSalmon);
         d.machineLvl = Mathf.Clamp(d.machineLvl, 0, CowPen.MaxMachine); d.feedLvl = Mathf.Clamp(d.feedLvl, 0, Pen.MaxFeed);
         d.wheatLvl = Mathf.Clamp(d.wheatLvl, 0, WheatField.MaxLvl); d.tractorLvl = Mathf.Clamp(d.tractorLvl, 0, Tractor.MaxLvl);
@@ -180,7 +180,7 @@ public static class Save
         if (!d.costumes.Contains(d.costume)) d.costume = 0;
         d.workerOutfits = Valid(d.workerOutfits, Character.WorkerOutfits.Length);
         if (!d.workerOutfits.Contains(d.workerCostume)) d.workerCostume = -1;
-        d.vehicles = Valid(d.vehicles, Player.VehCost.Length);
+        d.vehicles = Valid(d.vehicles, Balance.VehicleCost.Length);
         if (!d.vehicles.Contains(d.vehicle)) d.vehicle = -1;
     }
 

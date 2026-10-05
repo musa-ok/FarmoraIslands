@@ -9,9 +9,7 @@ using UnityEngine;
 /// </summary>
 public static class Offline
 {
-    public const float MinSeconds = 120f;           // shorter breaks are not worth a window
-    public const float MaxSeconds = 2 * 3600f;      // nothing more piles up after this long away
-    public const float Share = 0.1f;                // away, the staff earn this part of what they produce while you play
+    public const float MinSeconds = Balance.OfflineMinSeconds, MaxSeconds = Balance.OfflineMaxSeconds, Share = Balance.OfflineShare;
 
     /// <summary>Waiting to be shown; the HUD opens the window as soon as nothing else is on screen.</summary>
     public static int PendingCoins;
@@ -57,7 +55,7 @@ public static class Offline
         PendingSeconds = Mathf.Min(PendingSeconds + secs, MaxSeconds);
     }
 
-    static float Value(Item it) { return Models.Price[(int)it] * (1f + 0.15f * Save.D.priceLvl) * (1f + 0.15f * Game.CropLevel(it)); }
+    static float Value(Item it) { return Game.BasePrice(it); }
 
     /// <summary>Coins a minute the hired staff produce while the game is being played.</summary>
     public static float RatePerMinute()
@@ -75,7 +73,7 @@ public static class Offline
             Factory fac = w.FactoryFor(crop);
             if (fac == null && w.barn == null) continue;
             float speed = Barn.WorkerSpeed(i);
-            float perCell = 3f * (0.3f / (1f + 0.12f * Save.D.workerLvl[i]) + field.cell / speed + 0.05f);
+            float perCell = 3f * (Balance.WorkerActTime(Save.D.workerLvl[i]) + field.cell / speed + 0.05f);
             float trip = 2f * Distance(w, field.center, fac != null ? fac.dropPos : w.barn.dropPos) / speed / Barn.WorkerCap(i);
             float items = 60f / (perCell + trip + 0.07f);
             if (fac != null) total += Mathf.Min(items / Factory.Need, 60f / fac.MakeTime) * Value(Factory.Outputs[fac.index]);

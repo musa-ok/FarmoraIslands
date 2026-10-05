@@ -13,7 +13,6 @@ public class Game : MonoBehaviour
     public static bool SkipIntro;
 
     public static Game I;
-    public const int CostumeCost = 30, OutfitCost = 20;
     /// <summary>Shows the "TEST" top-up button in Settings. Set to false before a store release.</summary>
     public const bool TestTools = true;
     public static int TotalEarned;
@@ -29,6 +28,8 @@ public class Game : MonoBehaviour
     IMiniGame mini;
     bool miniDone;
     public bool raining;
+    /// <summary>A window is open over the game.</summary>
+    public bool PopupOpen => hud.PopupOpen;
     public float incomeBoostT;          // seconds of "2x income" left (rewarded ad)
     float rainIn = 150f, rainLeft;
 
@@ -39,6 +40,7 @@ public class Game : MonoBehaviour
         I = null;
         Mats.Reset(); Models.Reset(); Icons.Reset(); UIKit.Font = null;
         Tw.Clear();
+        GameEvents.Clear();
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -50,6 +52,12 @@ public class Game : MonoBehaviour
     void Awake()
     {
         I = this;
+        // systems talk through GameEvents; everything subscribes afresh on every (re)start
+        GameEvents.Clear();
+        Balance.Check();
+        GameEvents.CropHarvested += (crop, n, byPlayer) => AddCropXp(crop, n);
+        Ads.Init();
+        Store.Init();
 #if UNITY_WEBGL && !UNITY_EDITOR
         Application.targetFrameRate = -1;   // let the browser pace frames
 #else
@@ -173,23 +181,21 @@ public class Game : MonoBehaviour
     }
 
     // ================================================================== economy
-    public float MoveSpeed => player.riding != null ? Tractor.Speed : 4.4f * (1f + 0.07f * Save.D.speedLvl) * (player.Boosted ? Player.VehicleSpeed(Save.D.vehicle) : 1f);
-
-    static readonly int[] XpSteps = { 40, 120, 280, 600, 1200 };
+    public float MoveSpeed => player.riding != null ? Tractor.Speed : Balance.WalkSpeed * (1f + Balance.WalkSpeedPerLevel * Save.D.speedLvl) * (player.Boosted ? Player.VehicleSpeed(Save.D.vehicle) : 1f);
 
     /// <summary>Crops level up as you harvest them; every level adds 15% to their price.</summary>
     public static int CropLevel(Item it)
     {
-        int ci = Models.CropIndex(it);
+        int ci = Balance.CropIndex(it);
         if (ci < 0) return 0;
         int xp = Save.D.cropXp[ci], lvl = 0;
-        while (lvl < XpSteps.Length && xp >= XpSteps[lvl]) lvl++;
+        while (lvl < Balance.CropXpSteps.Length && xp >= Balance.CropXpSteps[lvl]) lvl++;
         return lvl;
     }
 
     public void AddCropXp(Item it, int n)
     {
-        int ci = Models.CropIndex(it);
+        int ci = Balance.CropIndex(it);
         if (ci < 0) return;
         int before = CropLevel(it);
         Save.D.cropXp[ci] += n;
@@ -197,20 +203,26 @@ public class Game : MonoBehaviour
         int after = CropLevel(it);
         if (after > before)
         {
-            hud.Toast(Loc.Crop(it) + "  " + Loc.T("lvl") + (after + 1) + "!");
+            GameEvents.Toast(Loc.Crop(it) + "  " + Loc.T("lvl") + (after + 1) + "!");
             Sfx.Hire();
             Fx.Confetti(player.Chest + Vector3.up, 24);
-            hud.RefreshInventory();
+            GameEvents.CropLevel(it, after);
         }
+    }
+
+    /// <summary>What an item is worth with the player's income upgrade and crop level, before any boost.</summary>
+    public static float BasePrice(Item it)
+    {
+        return Balance.Price[(int)it] * (1f + Balance.PricePerIncomeLevel * Save.D.priceLvl) * (1f + Balance.PricePerCropLevel * CropLevel(it));
     }
 
     public int PriceOf(Item it)
     {
-        return Mathf.CeilToInt(Models.Price[(int)it] * (1f + 0.15f * Save.D.priceLvl) * (1f + 0.15f * CropLevel(it)) * (incomeBoostT > 0 ? 2f : 1f));
+        return Mathf.CeilToInt(BasePrice(it) * (incomeBoostT > 0 ? Balance.IncomeBoostMul : 1f));
     }
 
-    public void AddCoins(int n) { Save.D.coins += n; TotalEarned += n; Save.Dirty(); }
-    public void AddGems(int n) { Save.D.gems += n; Save.Dirty(); }
+    public void AddCoins(int n) { Save.D.coins += n; TotalEarned += n; Save.Dirty(); GameEvents.Coins(n); }
+    public void AddGems(int n) { Save.D.gems += n; Save.Dirty(); GameEvents.Gems(n); }
     public void AddBlocks(int n) { Save.D.blocks += n; Save.Dirty(); }
 
     public bool Spend(Cur cur, int n)
@@ -218,6 +230,7 @@ public class Game : MonoBehaviour
         if (cur == Cur.Coin) { if (Save.D.coins < n) return false; Save.D.coins -= n; }
         else { if (Save.D.blocks < n) return false; Save.D.blocks -= n; }
         Save.Dirty();
+        if (cur == Cur.Coin) GameEvents.Coins(-n);
         return true;
     }
 
@@ -225,23 +238,23 @@ public class Game : MonoBehaviour
     {
         if (Save.D.gems < n) return false;
         Save.D.gems -= n; Save.Dirty();
+        GameEvents.Gems(-n);
         return true;
     }
 
     // backpack, speed, income, fishing rod
-    public static readonly int[] UpMax = { 8, 5, 6, 4 };
-    static readonly float[] UpBase = { 80, 120, 250, 300 }, UpMul = { 2.0f, 2.3f, 2.4f, 2.2f };
 
     public int UpgradeLevel(int i) { return i == 0 ? Save.D.capLvl : i == 1 ? Save.D.speedLvl : i == 2 ? Save.D.priceLvl : Save.D.rodLvl; }
-    public int UpgradeMax(int i) { return UpMax[i]; }
-    public int UpgradeCost(int i) { return Mathf.RoundToInt(UpBase[i] * Mathf.Pow(UpMul[i], UpgradeLevel(i)) / 10f) * 10; }
+    public int UpgradeMax(int i) { return Balance.UpgradeMax[i]; }
+    public int UpgradeCost(int i) { return Balance.UpgradeCost(i, UpgradeLevel(i)); }
 
     public bool BuyUpgrade(int i)
     {
-        if (UpgradeLevel(i) >= UpMax[i] || !Spend(Cur.Coin, UpgradeCost(i))) return false;
+        if (UpgradeLevel(i) >= Balance.UpgradeMax[i] || !Spend(Cur.Coin, UpgradeCost(i))) return false;
         if (i == 0) Save.D.capLvl++; else if (i == 1) Save.D.speedLvl++; else if (i == 2) Save.D.priceLvl++; else Save.D.rodLvl++;
         Save.Dirty();
         hud.RefreshInventory();
+        GameEvents.Upgrade(i, UpgradeLevel(i));
         return true;
     }
 
@@ -318,7 +331,7 @@ public class Game : MonoBehaviour
     public void StartRain(float seconds)
     {
         raining = true; rainLeft = seconds;
-        hud.Toast(Loc.T("rain"));
+        GameEvents.Toast(Loc.T("rain"));
     }
 
     public void ToggleMap()
@@ -392,134 +405,6 @@ public class Game : MonoBehaviour
     void OnApplicationPause(bool paused) { Offline.Away(paused); if (paused) Save.Flush(); }
     void OnApplicationFocus(bool focus) { if (!focus) Save.Flush(); }
     void OnApplicationQuit() { Save.Flush(); }
-}
-
-/// <summary>Follow camera with a close-up mode for the tree mini-game and a zoomed-out map view.</summary>
-public class CameraRig : MonoBehaviour
-{
-    public enum Mode { Follow, Close, Map }
-
-    public Camera cam;
-    public Mode mode;
-    public Vector3 closeFocus, closeOffset;
-    public Vector3 Focus => focus;
-
-    const float Pitch = 52f, Dist = 27f, Fov = 38f;
-    const float IntroHold = 1.5f, IntroDur = 2.0f;
-    float introT = 99f, peekT;
-    Vector3 introPos, peekPos;
-    Quaternion introRot;
-    public bool IntroDone => introT >= IntroHold + IntroDur;
-    public bool Peeking => peekT > 0;
-
-    /// <summary>Starts high above the farm; LateUpdate then flies down to the normal follow view.</summary>
-    public void StartIntro()
-    {
-        Snap();
-        introRot = Quaternion.Euler(72f, 26f, 0);
-        introPos = focus - introRot * Vector3.forward * 74f;
-        introT = 0;
-        pos = introPos; rot = introRot;
-        Apply();
-    }
-
-    public void SkipIntroHold() { if (introT < IntroHold) introT = IntroHold; }
-
-    /// <summary>Looks at a point for a moment (newly unlocked land), then returns to the player.</summary>
-    public void Peek(Vector3 p, float seconds) { peekPos = new Vector3(p.x, 0.4f, p.z); peekT = seconds; }
-    Vector3 focus, pos;
-    Quaternion rot;
-    float fov = Fov, blend = 1f, shake;
-
-    public void SetMode(Mode m) { mode = m; blend = 0f; }
-    public void Shake(float amount) { shake = Mathf.Max(shake, amount); }
-
-    Vector3 FollowTarget()
-    {
-        if (peekT > 0) return peekPos;
-        var p = Game.I.player.transform.position;
-        return new Vector3(p.x, 0.4f, p.z + 0.6f);
-    }
-
-    public void Snap()
-    {
-        focus = FollowTarget();
-        rot = Quaternion.Euler(Pitch, 0, 0);
-        pos = focus - rot * Vector3.forward * Dist;
-        fov = Fov; blend = 1f;
-        Apply();
-    }
-
-    void Apply()
-    {
-        Vector3 off = shake > 0 ? Random.insideUnitSphere * shake : Vector3.zero;
-        cam.transform.SetPositionAndRotation(pos + off, rot);
-        cam.fieldOfView = fov;
-    }
-
-    void LateUpdate()
-    {
-        float dt = Time.deltaTime;
-        var g = Game.I;
-        Vector3 wantPos; Quaternion wantRot; float wantFov;
-        float aspect = Mathf.Max(0.3f, cam.aspect);
-        if (!IntroDone)
-        {
-            introT += dt;
-            focus = FollowTarget();
-            Quaternion endRot = Quaternion.Euler(Pitch, 0, 0);
-            Vector3 endPos = focus - endRot * Vector3.forward * (Dist * Mathf.Clamp(0.56f / aspect, 0.62f, 1.12f));
-            float ik = Tw.InOut(Mathf.Clamp01((introT - IntroHold) / IntroDur));
-            // drift gently while the title is up, then swoop
-            Vector3 drift = introRot * Vector3.forward * (Mathf.Min(introT, IntroHold) * 3f);
-            pos = Vector3.Lerp(introPos + drift, endPos, ik);
-            rot = Quaternion.Slerp(introRot, endRot, ik);
-            fov = Fov;
-            Apply();
-            return;
-        }
-        if (peekT > 0) peekT -= dt;
-        switch (mode)
-        {
-            case Mode.Close:
-            {
-                wantPos = new Vector3(closeFocus.x, 0, closeFocus.z) + closeOffset;
-                wantRot = Quaternion.LookRotation(closeFocus - wantPos);
-                wantFov = 40f;
-                break;
-            }
-            case Mode.Map:
-            {
-                Bounds b = g.world.ownedBounds;
-                wantRot = Quaternion.Euler(60f, 0, 0);
-                wantFov = Fov;
-                float tan = Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad);
-                float dx = (b.extents.x + 5f) / (tan * aspect);
-                float dz = (b.extents.z + 3f) * Mathf.Sin(60f * Mathf.Deg2Rad) / tan + b.extents.z * 0.5f;
-                wantPos = b.center - wantRot * Vector3.forward * Mathf.Max(dx, dz);
-                break;
-            }
-            default:
-            {
-                focus = Vector3.Lerp(focus, FollowTarget(), 1 - Mathf.Exp(-(peekT > 0 ? 3.5f : 7f) * dt));
-                wantRot = Quaternion.Euler(Pitch, 0, 0);
-                // wider screens can sit a little closer without losing the sides
-                float dist = Dist * Mathf.Clamp(0.56f / aspect, 0.62f, 1.12f);
-                wantPos = focus - wantRot * Vector3.forward * dist;
-                wantFov = Fov;
-                break;
-            }
-        }
-        blend = Mathf.MoveTowards(blend, 1f, dt * 1.6f);
-        float k = 1 - Mathf.Exp(-Mathf.Lerp(4.5f, 40f, blend * blend) * dt);
-        if (mode == Mode.Follow && blend >= 1f) k = 1f;
-        pos = Vector3.Lerp(pos, wantPos, k);
-        rot = Quaternion.Slerp(rot, wantRot, k);
-        fov = Mathf.Lerp(fov, wantFov, k);
-        if (mode != Mode.Follow) focus = Vector3.Lerp(focus, mode == Mode.Map ? g.world.ownedBounds.center : closeFocus, k);
-        shake = Mathf.Max(0, shake - dt * 1.2f);
-        Apply();
-    }
 }
 
 /// <summary>Starts a fresh Game one frame after the old one was torn down (progress reset).</summary>

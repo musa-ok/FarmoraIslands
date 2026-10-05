@@ -35,7 +35,7 @@ public class Field : MonoBehaviour
         f.w = area.width; f.h = area.height;
         f.center = new Vector3(area.center.x, 0, area.center.y);
         go.transform.position = f.center;
-        f.growTime = Models.GrowTime[Mathf.Max(0, Models.CropIndex(crop))];
+        f.growTime = Balance.GrowTime[Mathf.Max(0, Balance.CropIndex(crop))];
         f.size = crop == Item.Carrot ? 1.45f : crop == Item.Strawberry ? 1.25f : crop == Item.Pineapple ? 1.2f : crop == Item.Watermelon ? 1.5f : 1.3f;
 
         float cell = (crop == Item.Pineapple || crop == Item.Watermelon) ? 0.9f : 0.8f;

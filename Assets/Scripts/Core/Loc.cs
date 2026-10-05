@@ -214,7 +214,7 @@ public static class Loc
         return S.TryGetValue(key, out v) ? v[Mathf.Clamp(Lang, 0, v.Length - 1)] : key;
     }
 
-    public static string Crop(Item i) { return T("crop" + Mathf.Max(0, Models.CropIndex(i))); }
+    public static string Crop(Item i) { return T("crop" + Mathf.Max(0, Balance.CropIndex(i))); }
 
     /// <summary>1234 -> 1.2K, keeps world labels short.</summary>
     /// <summary>For full numbers with thousands separators: 12.500 in Turkish, 12,500 in English.</summary>

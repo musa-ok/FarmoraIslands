@@ -9,9 +9,9 @@ using UnityEngine.UI;
 /// </summary>
 public class Factory : MonoBehaviour
 {
-    public static readonly Item[] Inputs = { Item.Grape, Item.Watermelon, Item.Chili };
-    public static readonly Item[] Outputs = { Item.GrapeJuice, Item.MelonJuice, Item.HotSauce };
-    public const int Need = 2, MaxLvl = 2, StockCap = 40;
+    public static Item[] Inputs => Balance.FactoryInput;
+    public static Item[] Outputs => Balance.FactoryOutput;
+    public const int Need = Balance.FactoryNeed, MaxLvl = Balance.FactoryMaxLevel, StockCap = Balance.FactoryStockCap;
     public static int IndexFor(Item crop) { return Array.IndexOf(Inputs, crop); }
 
     public int index;
@@ -23,9 +23,9 @@ public class Factory : MonoBehaviour
     public int Lvl => Save.D.factoryLvl[index];
     public int Stock { get { return Save.D.factoryIn[index]; } set { Save.D.factoryIn[index] = Mathf.Clamp(value, 0, StockCap); Save.Dirty(); } }
     public bool StockFull => Stock >= StockCap;
-    public float MakeTime => 4f / (1f + 0.5f * Lvl);
-    public int UpgradeCost => Lvl == 0 ? 1500 : 3500;
-    public int CropIndex => Models.CropIndex(Inputs[index]);
+    public float MakeTime => Balance.FactoryMakeTime(Lvl);
+    public int UpgradeCost => Balance.FactoryUpgradeCost[Mathf.Clamp(Lvl, 0, Balance.FactoryUpgradeCost.Length - 1)];
+    public int CropIndex => Balance.CropIndex(Inputs[index]);
     /// <summary>Top of the tank, where delivered crops fly to.</summary>
     public Vector3 Hopper => transform.position + new Vector3(-1.75f, 2.0f, 0.2f);
 
@@ -78,7 +78,7 @@ public class Factory : MonoBehaviour
         float s = 1f + hover * 0.12f + Mathf.Sin(Time.time * 3f) * 0.02f;
         ring.localScale = new Vector3(s, 1, s);
         ringFill.SetColor("_Tint", new Color(1, 1, 1, hover * 0.25f));
-        if (inside != wasInside && g.hud.ShowFactory(this, inside)) wasInside = inside;
+        if (inside != wasInside && GameEvents.Panel(this, inside)) wasInside = inside;
         if (g.rig != null) bar.rotation = g.rig.cam.transform.rotation;
         if (Stock != shown) { shown = Stock; stockT.text = shown + "/" + StockCap; stockT.color = shown < Need ? new Color32(0xE8, 0x38, 0x3C, 255) : (Color)UIKit.Ink; }
 

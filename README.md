@@ -74,28 +74,26 @@ Editörde fare ile sürükleyerek ya da WASD ile yürünür; Space ağaç sallam
 - **Oyun kapalıyken kazanç:** tutulan çalışanlar (tarla ve fabrika işçileri, sağımcı, arıcı, kümes / kaz-ördek / balık
   işçileri) oyun kapalıyken ya da arka plandayken de kazandırır. Oyuna dönünce "Hoş Geldin!" penceresi ne kadar
   süre yok olduğunu ve kazanılan altını gösterir; reklamla 2 katı alınır. Kazanç, çalışanların oyun açıkken
-  ürettiğinin %10'udur, en fazla 2 saat birikir, 2 dakikadan kısa aralar sayılmaz (`Offline.cs`: `Share`,
-  `MaxSeconds`, `MinSeconds`). Simülasyon yoktur: tutar çalışan hızlarından hesaplanır, ambara ürün eklenmez.
+  ürettiğinin %10'udur, en fazla 2 saat birikir, 2 dakikadan kısa aralar sayılmaz (`Balance.cs`: `OfflineShare`,
+  `OfflineMaxSeconds`, `OfflineMinSeconds`). Simülasyon yoktur: tutar çalışan hızlarından hesaplanır, ambara ürün eklenmez.
 - **Ara reklam (kendiliğinden):** 150 saniye reklamsız oynanınca "Reklam geliyor..." uyarısından 3 saniye sonra
   girer; ayrıca yeni arazi açılınca (son reklamdan en az 90 sn sonra). Yalnızca oynanan süre sayılır, ödüllü
   reklam izlemek sayacı sıfırlar, ilk 4 satın almaya kadar hiç girmez, "reklamları kaldır" alınınca kapanır.
-  Süreler `Ads.AutoGap`, `Ads.MinGap`, `Ads.FirstAfter`.
+  Süreler `Balance.AdAutoGap`, `AdMinGap`, `AdFirstAfter`.
 
 **Henüz bağlı olmayanlar.** Reklam ağı ve mağaza faturalandırması bağlı değil:
 
-- Reklamlar `Ads` sınıfından (`Monet.cs`) geçer ve şimdilik oyun içi "test reklamı" ekranını gösterir.
+- Reklamlar `Ads` sınıfından (`Ads.cs`) geçer ve şimdilik oyun içi "test reklamı" ekranını gösterir.
   Gerçek SDK için `>>> REAL SDK HOOK` yazan iki yeri doldurmak yeterli.
 - Satın almalar `Store.Buy` içinden geçer. `Game.TestTools` açıkken paket **bedava verilir** (test için);
   kapalıyken butonlar "Mağaza yakında" der. Gerçek satış için Unity IAP bağlanmalı ve ürünler
-  App Store Connect / Play Console'da açılmalı (`Store.Packs` içindeki `id`'lerle). Fiyatlar yer tutucu.
+  App Store Connect / Play Console'da açılmalı (`Balance.Packs` içindeki `id`'lerle). Fiyatlar yer tutucu.
 
-**Fiyatların birbirine oranı** (`Monet.cs` başındaki notta da yazıyor): 1 zümrüt en küçük pakette ₺0,30, en büyükte
+**Fiyatların birbirine oranı** (`Balance.cs` içindeki notta da yazıyor): 1 zümrüt en küçük pakette ₺0,30, en büyükte
 ₺0,18. Dolu kumbara 200 zümrütü 25.000 altına çevirir; altın paketleri lira başına bunun biraz altında kalır.
 Zümrütle alınanlar: kostüm 30, iş kıyafeti 20, araçlar 25 / 50 / 90 / 150, kumbara 200.
 
-Denge ayarları: fiyat / süre `Models.Price`, `Models.GrowTime`; arazi ve tarla fiyatları
-`World.Define()`; işçi ve ambar `Barn`; hayvanlar `Pen`, `CowPen`, `Farm`; araçlar `Player.VehCost`;
-yükseltmeler `Game.UpBase`.
+Denge ayarlarının hepsi `Assets/Scripts/Data/Balance.cs` içindedir; arazi ve tarla fiyatları `World.Map.cs`.
 
 ## Kayıt (güncellemede ilerleme silinmez)
 
@@ -148,17 +146,30 @@ Mağazaya göndermeden önce:
 
 ```
 Assets/Scripts/
-  Core/   Game (kurulum, ekonomi, kamera), Save, Loc (TR/EN), InputCtl (joystick), Sfx, Tw (tween), AutoShot,
-          Monet (reklam, paketler, günlük ödül), Offline (kapalıyken kazanç)
-  Gfx/    MeshB (mesh üretici), Models (tüm modeller), Mats (materyal + doku), Island (arazi, harita, yol bulma), Fx
-  World/  World (harita tanımı ve kilit açma), Field, Pad, Market, FruitTree, Actors (ahır, işçi, ok), Animals (kümes, inek, balık), Player, Character
-  UI/     UIKit (sprite + ikon üretimi), Hud (HUD ve pencereler), HudExtra (çark, günlük ödül, paketler, kumbara, hoş geldin, test reklamı)
+  Data/   Balance (bütün fiyat, süre, kapasite, seviye ve paket tabloları), Item (ürün listesi)
+  Core/   Game (kurulum, ekonomi), CameraRig, GameEvents (olay panosu), Save, Offline, Ads, Store, Daily,
+          Loc (TR/EN), InputCtl (joystick), Sfx, Tw (tween), AutoShot (test botu)
+  Gfx/    MeshB (mesh üretici), Models/ (modeller, konuya göre 7 dosya), Mats, Island (arazi, yol bulma), Fx
+  World/  World (+ World.Map: harita tanımı, World.Content, World.Build), Field, Pad, Market, FruitTree, Barn,
+          Worker, Player, Inventory, Character, Factory, Animals/ (kümes, inek, balık, arı, taşıyıcılar),
+          Wheat/ (tarla, traktör, silo, fırın)
+  UI/     UIKit, Icons, Hud/ (Hud + her pencere grubu ayrı dosyada: Barn, Shop, Animals, Farms, Wheat,
+          Garage, Settings, Rewards, Store, Offline, TestAd)
 Assets/Resources/Shaders/   Toon, ToonOutline, Ground, Water, Sky, Flat (hepsi ToonCore.hlsl üzerinden)
 Assets/Editor/BuildTools.cs kurulum + build menüsü
 ```
 
-Haritayı, fiyatları ve açılma sırasını değiştirmek için tek yer: `World.Define()`.
-Ürün fiyatları ve büyüme süreleri `Models.Price` / `Models.GrowTime`, işçi fiyatları `Barn.Costs`.
+**Üç kural:**
+
+- **Sayılar tek yerde:** dengeyle ilgili her sayı `Data/Balance.cs` içindedir. Sınıflar yalnızca oyuncunun kayıtlı
+  seviyesini ekler (ör. `Barn.StoreUpgradeCost` = `Balance.StorageUpgradeCost(kayıtlı seviye)`). Yeni ürün eklemek:
+  `Item` listesinin sonuna ekle, `Balance.Price`'a fiyatını yaz; tablo uzunlukları açılışta kontrol edilir.
+  Haritanın kendisi (hangi arazi nerede, kaça) `World.Map.cs` içindedir.
+- **Sistemler olaylarla konuşur:** bir şey olunca `GameEvents` üzerinden duyurulur (satış, hasat, üretim, balık,
+  ağaç, yeni arazi, seviye, altın/zümrüt değişimi, reklam, paket). Dinleyen abone olur: HUD (bildirim, pencere
+  açma), reklamlar (yeni arazi), kumbara (satış), ürün seviyesi (hasat). Dünya kodu HUD'u doğrudan çağırmaz.
+  Yeni bir sistem (görev, başarım, XP, analitik) eklerken mevcut koda dokunmadan bu olaylara abone olunur.
+- **Bir sınıf, bir dosya;** büyük sınıflar (`Hud`, `Models`, `World`) konuya göre `partial` dosyalara bölünmüştür.
 
 ## Otomatik ekran görüntüsü botu
 

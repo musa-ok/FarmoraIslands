@@ -9,7 +9,7 @@ public class Market : MonoBehaviour
 
     Transform ring;
     Material ringFill;
-    float sellT, hover, gainT, piggyAcc;
+    float sellT, hover, gainT;
     int gain, flying;
 
     public static Market Create(Transform parent, Vector3 pos)
@@ -68,9 +68,7 @@ public class Market : MonoBehaviour
                 });
             });
             Save.D.sold++;
-            // the piggy bank puts a share of every sale aside (a bonus: nothing is taken from the sale)
-            piggyAcc += value * Store.PiggyShare;
-            if (piggyAcc >= 1f && Save.D.piggy < Store.PiggyMax) { int add = (int)piggyAcc; piggyAcc -= add; Save.D.piggy = Mathf.Min(Store.PiggyMax, Save.D.piggy + add); g.hud.PiggyChanged(); }
+            GameEvents.Sold(it, value);
             Save.Dirty();
         }
         if (gain > 0)

@@ -2,56 +2,6 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class Inventory
-{
-    public readonly List<Item> items = new List<Item>();
-    public int pending;                 // items already flying towards the stack
-    public event Action Changed;
-
-    public int Count => items.Count;
-    public int Cap => 20 + Save.D.capLvl * 10;
-    public bool HasSpace => items.Count + pending < Cap;
-    public int Free => Mathf.Max(0, Cap - items.Count - pending);
-
-    public void Add(Item it) { items.Add(it); Fire(); }
-    /// <summary>Takes one item of the given kind out of the bag (the topmost one).</summary>
-    public bool Remove(Item it)
-    {
-        for (int i = items.Count - 1; i >= 0; i--) if (items[i] == it) { items.RemoveAt(i); Fire(); return true; }
-        return false;
-    }
-
-    public static bool Sellable(Item it) { return it != Item.Wheat; }     // wheat is only for baking
-    public int SellableCount { get { int n = 0; for (int i = 0; i < items.Count; i++) if (Sellable(items[i])) n++; return n; } }
-
-    /// <summary>Takes the topmost item that a market will buy.</summary>
-    public bool PopSellable(out Item it)
-    {
-        for (int i = items.Count - 1; i >= 0; i--)
-            if (Sellable(items[i])) { it = items[i]; items.RemoveAt(i); Fire(); return true; }
-        it = Item.Carrot;
-        return false;
-    }
-
-    public Item Pop() { Item it = items[items.Count - 1]; items.RemoveAt(items.Count - 1); Fire(); return it; }
-    public int CountOf(Item it) { int n = 0; for (int i = 0; i < items.Count; i++) if (items[i] == it) n++; return n; }
-
-    void Fire()
-    {
-        Save.D.carry.Clear();
-        for (int i = 0; i < items.Count; i++) Save.D.carry.Add((int)items[i]);
-        Save.Dirty();
-        if (Changed != null) Changed();
-    }
-
-    public void Load()
-    {
-        items.Clear();
-        foreach (int i in Save.D.carry) if (i >= 0 && i < Models.ItemCount) items.Add((Item)i);
-        if (Changed != null) Changed();
-    }
-}
-
 public enum ActionKind { None, Seed, Scythe, Water, Tree, Milk, Fish, Tractor, Honey }
 
 public class Player : MonoBehaviour
@@ -78,9 +28,7 @@ public class Player : MonoBehaviour
     float actCd, dustT, fullT, saveT;
     GameObject bike;
     int shownVehicle = -2;
-    static readonly float[] VehSpeed = { 1.25f, 1.4f, 1.55f, 1.75f };
-    public static readonly int[] VehCost = { 25, 50, 90, 150 };
-    public static float VehicleSpeed(int i) { return i < 0 ? 1f : VehSpeed[Mathf.Clamp(i, 0, VehSpeed.Length - 1)]; }
+    public static float VehicleSpeed(int i) { return i < 0 ? 1f : Balance.VehicleSpeed[Mathf.Clamp(i, 0, Balance.VehicleSpeed.Length - 1)]; }
     Field actField;
     public Field OnField => actField;
 
@@ -169,7 +117,7 @@ public class Player : MonoBehaviour
                 inv.pending++;
                 Fx.Bits(c.pos + Vector3.up * 0.45f, Mats.Hex(0x6BD653), 5);
                 Fx.Fly(Models.ItemMesh(crop), Mats.Toon, c.pos + Vector3.up * 0.5f, () => stack.TopWorld, 0.28f, 0.9f, 1.15f, () => { inv.pending--; inv.Add(crop); ch.Punch(); }, done * 0.025f);
-                Game.I.AddCropXp(crop, 1);
+                GameEvents.Harvested(crop, 1, true);
             }
             else if (tool == ActionKind.Seed)
             {
@@ -288,6 +236,6 @@ public class Player : MonoBehaviour
             }
 
         if (autoAct && !toolOn && actField != null && action != ActionKind.None && (action == ActionKind.Seed || action == ActionKind.Water || action == ActionKind.Scythe)) ToggleTool();
-        if (toolOn && !g.hud.PopupOpen) UseTool();
+        if (toolOn && !g.PopupOpen) UseTool();
     }
 }

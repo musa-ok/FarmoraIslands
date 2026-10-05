@@ -234,6 +234,18 @@ public class AutoShot : MonoBehaviour
         Time.captureFramerate = 30;
         while (Game.I == null || Game.I.hud == null) yield return null;
         g = Game.I;
+        // every announcement on the event hub is counted, to show at the end that the systems really talk through it
+        ev = new int[12];
+        GameEvents.ItemSold += (it, c) => { ev[0]++; ev[1] += c; };
+        GameEvents.CropHarvested += (it, n, byPlayer) => ev[byPlayer ? 2 : 3] += n;
+        GameEvents.ItemProduced += it => ev[4]++;
+        GameEvents.FishCaught += it => ev[5]++;
+        GameEvents.TreeHarvested += (it, n) => ev[6] += n;
+        GameEvents.Unlocked += (id, land) => ev[7]++;
+        GameEvents.CropLevelUp += (it, l) => ev[8]++;
+        GameEvents.PiggyChanged += () => ev[9]++;
+        GameEvents.AdRewarded += p => ev[10]++;
+        GameEvents.ToastRequested += t => ev[11]++;
         Icons.Dump(dir);
         string iconPath = Environment.GetEnvironmentVariable("FARM_APPICON");
         if (!string.IsNullOrEmpty(iconPath))
@@ -756,8 +768,12 @@ public class AutoShot : MonoBehaviour
         Quit();
     }
 
+    static int[] ev;
+
     static void Quit()
     {
+        if (ev != null) Debug.Log("[EventTest] sold=" + ev[0] + " (for " + ev[1] + " coins) harvested by player=" + ev[2] + " by workers=" + ev[3] + " produced=" + ev[4] + " fish=" + ev[5]
+            + " tree fruit=" + ev[6] + " unlocked=" + ev[7] + " crop level-ups=" + ev[8] + " piggy changes=" + ev[9] + " rewarded ads=" + ev[10] + " toasts=" + ev[11]);
 #if UNITY_EDITOR
         UnityEditor.EditorApplication.Exit(0);
 #else

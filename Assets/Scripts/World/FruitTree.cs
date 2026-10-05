@@ -1,20 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>A tap-fast mini-game (shake a tree, milk a cow) that Game runs with a close-up camera.</summary>
-public interface IMiniGame
-{
-    string Title { get; }
-    float Progress { get; }
-    Vector3 StandPos { get; }      // where the player stands
-    Vector3 FocusPos { get; }      // what the player faces / the camera looks at
-    Vector3 CamOffset(float aspect);
-    void Begin(int capacity);
-    void Tap();
-    bool Tick(float dt);           // true once finished
-    void Finish(Player pl);
-}
-
 /// <summary>Fruit tree (orange tree or coconut palm) with the "shake the tree" mini-game.</summary>
 public class FruitTree : MonoBehaviour, IMiniGame
 {
@@ -39,25 +25,26 @@ public class FruitTree : MonoBehaviour, IMiniGame
     public Vector3 FocusPos => transform.position + new Vector3(-0.15f, palm ? 1.9f : 1.75f, 0);
     public Vector3 CamOffset(float aspect) { return new Vector3(-0.7f, 2.9f, -Mathf.Clamp(4.3f / aspect, 7.2f, 12f)); }
 
-    /// <summary>Count, minutes to regrow, leaf colour and whether it grows on a palm. Better-paying fruit takes longer.</summary>
+    /// <summary>Leaf colour and whether it grows on a palm. How many fruits and how long they take is in Balance.Tree.</summary>
     static void Kind(Item fruit, out int n, out float minutes, out uint leaf, out bool palm)
     {
+        Balance.Tree(fruit, out n, out minutes);
         palm = false;
         switch (fruit)
         {
-            case Item.Orange: n = 12; minutes = 5f; leaf = 0x4FBF5B; break;
-            case Item.Apple: n = 12; minutes = 5f; leaf = 0x58B84A; break;
-            case Item.Plum: n = 10; minutes = 6f; leaf = 0x6FB86A; break;
-            case Item.Pear: n = 10; minutes = 6.5f; leaf = 0x8BCB5A; break;
-            case Item.Lemon: n = 10; minutes = 7f; leaf = 0x5FCF7A; break;
-            case Item.Peach: n = 10; minutes = 7.5f; leaf = 0x7AD08A; break;
-            case Item.Fig: n = 10; minutes = 7.5f; leaf = 0x6FA84A; break;
-            case Item.Blueberry: n = 12; minutes = 8f; leaf = 0xDDEBFF; break;
-            case Item.Cherry: n = 12; minutes = 8.5f; leaf = 0xF79AC0; break;
-            case Item.Banana: n = 7; minutes = 9f; leaf = 0; palm = true; break;
-            case Item.Pomegranate: n = 9; minutes = 9.5f; leaf = 0x7FBF4A; break;
-            case Item.Coconut: n = 7; minutes = 10f; leaf = 0; palm = true; break;
-            default: n = 8; minutes = 11f; leaf = 0x4A9A6A; break;      // dragon fruit
+            case Item.Orange: leaf = 0x4FBF5B; break;
+            case Item.Apple: leaf = 0x58B84A; break;
+            case Item.Plum: leaf = 0x6FB86A; break;
+            case Item.Pear: leaf = 0x8BCB5A; break;
+            case Item.Lemon: leaf = 0x5FCF7A; break;
+            case Item.Peach: leaf = 0x7AD08A; break;
+            case Item.Fig: leaf = 0x6FA84A; break;
+            case Item.Blueberry: leaf = 0xDDEBFF; break;
+            case Item.Cherry: leaf = 0xF79AC0; break;
+            case Item.Banana: leaf = 0; palm = true; break;
+            case Item.Pomegranate: leaf = 0x7FBF4A; break;
+            case Item.Coconut: leaf = 0; palm = true; break;
+            default: leaf = 0x4A9A6A; break;      // dragon fruit
         }
     }
 
@@ -164,6 +151,7 @@ public class FruitTree : MonoBehaviour, IMiniGame
             Fx.Fly(Models.ItemMesh(it), Mats.Toon, from, () => pl.stack.TopWorld, 0.35f, 1.4f, 1.2f, () => { pl.inv.pending--; pl.inv.Add(it); Sfx.Pop(1.1f); }, 0.25f + k * 0.05f);
             k++;
         }
+        GameEvents.TreeDone(it, k);
         ripe = false;
         regrow = regrowTime;
         progress = 0;
