@@ -1,0 +1,16 @@
+{
+  "testMode": true,
+  "privacyUrl": "",
+  "termsUrl": "",
+  "supportEmail": "",
+  "analyticsKey": "",
+  "appStoreId": "",
+  "ads": {
+    "androidAppId": "",
+    "iosAppId": "",
+    "rewardedAndroid": "",
+    "rewardedIos": "",
+    "interstitialAndroid": "",
+    "interstitialIos": ""
+  }
+}

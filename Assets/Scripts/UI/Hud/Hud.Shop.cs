@@ -5,45 +5,6 @@ using UnityEngine.UI;
 
 public partial class Hud
 {
-    // ---- shop
-    public void OpenShop() { BuildShop(); }
-
-    void BuildShop()
-    {
-        var g = Game.I;
-        bool rod = g.world.fishing != null;        // the rod only matters once the lake is open
-        int count = rod ? 4 : 3;
-        var win = Open("shop", Loc.T("shop"), 136 + count * 166);
-        string[] keys = { "capacity", "speed", "income", "rod" };
-        Sprite[] icons = { Icons.Get("basket"), Icons.Get("scooter"), Icons.Get("coin"), Icons.Get("rod") };
-        string[] desc =
-        {
-            (20 + Save.D.capLvl * 10) + " → " + (30 + Save.D.capLvl * 10),
-            "+" + (Save.D.speedLvl * 7) + "% → +" + ((Save.D.speedLvl + 1) * 7) + "%",
-            "+" + (Save.D.priceLvl * 15) + "% → +" + ((Save.D.priceLvl + 1) * 15) + "%",
-            Loc.T("lvl") + (Save.D.rodLvl + 1) + " → " + Loc.T("lvl") + (Save.D.rodLvl + 2),
-        };
-        for (int i = 0; i < count; i++)
-        {
-            int idx = i;
-            int lvl = g.UpgradeLevel(i), cost = g.UpgradeCost(i);
-            bool maxed = lvl >= g.UpgradeMax(i);
-            string title = Loc.T(keys[i]) + "  " + Loc.T("lvl") + (lvl + 1);
-            float y = -110 - i * 166;
-            if (maxed) Row(win, y, icons[i], title, Loc.T("max"), null, null, null, Color.white, Color.white, true, null);
-            else
-            {
-                Row(win, y, icons[i], title, desc[i], null, Loc.T("upgrade"), Icons.Get("coin"), UIKit.Green, UIKit.GreenDark, true, () =>
-                {
-                    if (!g.BuyUpgrade(idx)) { Sfx.Error(); Toast(Loc.T("no_coins")); return; }
-                    Sfx.Hire();
-                    Reopen(BuildShop);
-                });
-                Price(win.GetChild(win.childCount - 1), Loc.Num(cost));
-            }
-        }
-    }
-
     // ---- costumes
     public void OpenCostumes() { BuildCostumes(); }
     public void ShowWorkerTab() { workerTab = true; BuildCostumes(); }

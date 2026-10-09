@@ -11,12 +11,14 @@ public class Sfx : MonoBehaviour
 {
     public static Sfx I;
     public static bool Enabled = true;
+    /// <summary>Background music, switched separately from the effects.</summary>
+    public static bool MusicOn = true;
 
     const int SR = 32000;
     AudioSource[] pool;
-    AudioSource ambient;
+    AudioSource ambient, music;
     int next;
-    AudioClip pop, plant, cut, water, coin, unlock, tap, splash, error, rustle, gem, pay, hire;
+    AudioClip pop, plant, cut, water, coin, unlock, tap, splash, error, rustle, gem, pay, hire, levelUp, chest, quest, cash;
     float coinPitch = 1f, coinPitchT;
     int noteI;
 
@@ -103,6 +105,22 @@ public class Sfx : MonoBehaviour
         double[] up2 = { 659.25, 880, 1318.5 };
         hire = Make(0.7f, t => { double s = 0; for (int i = 0; i < up2.Length; i++) s += Pluck(t - i * 0.07, up2[i], 0.2); return s * 0.28; });
 
+        // level up: a quick run up the scale that lands on a bright chord
+        double[] run = { 523.25, 659.25, 783.99, 1046.5, 1318.5 };
+        levelUp = Make(1.5f, t =>
+        {
+            double s = 0;
+            for (int i = 0; i < run.Length; i++) s += Pluck(t - i * 0.07, run[i], 0.22);
+            s += (Pluck(t - 0.42, 1046.5, 0.5) + Pluck(t - 0.42, 1318.5, 0.5) + Pluck(t - 0.42, 1568, 0.5)) * 0.8;
+            return s * 0.2;
+        });
+
+        // chest: a sparkling run; quest: two rising notes; cash: a little till bell
+        double[] spark = { 1046.5, 1318.5, 1568, 2093, 2637 };
+        chest = Make(1.0f, t => { double s = 0; for (int i = 0; i < spark.Length; i++) s += Pluck(t - i * 0.055, spark[i], 0.25); return s * 0.2; });
+        quest = Make(0.6f, t => (Pluck(t, 880, 0.16) + Pluck(t - 0.12, 1318.5, 0.3)) * 0.3);
+        cash = Make(0.5f, t => (Pluck(t, 1975.5, 0.09) + Pluck(t - 0.07, 2637, 0.2)) * 0.26 + Math.Sin(2 * Math.PI * 150 * t) * Math.Exp(-t / 0.03) * 0.2);
+
         // gentle looping sea wash
         double a1 = 0, a2 = 0;
         const float loop = 6f;
@@ -117,6 +135,66 @@ public class Sfx : MonoBehaviour
         ambient = gameObject.AddComponent<AudioSource>();
         ambient.clip = amb; ambient.loop = true; ambient.volume = 0.12f; ambient.playOnAwake = false;
         if (Enabled) ambient.Play();
+
+        music = gameObject.AddComponent<AudioSource>();
+        music.loop = true; music.volume = 0.2f; music.playOnAwake = false;
+        StartCoroutine(BuildMusic());
+    }
+
+    /// <summary>
+    /// The background tune is synthesised too: a soft pad over four chords, a plucked bass and a pentatonic melody,
+    /// about 21 seconds, looping. It is computed a slice per frame so the game does not stall at start-up.
+    /// </summary>
+    System.Collections.IEnumerator BuildMusic()
+    {
+        const double beat = 60.0 / 92.0, bar = beat * 4, eighth = beat / 2;
+        const int bars = 8;
+        int n = (int)(bars * bar * SR);
+        var data = new float[n];
+        double[][] chords = { new[] { 261.63, 329.63, 392.00 }, new[] { 220.00, 261.63, 329.63 }, new[] { 174.61, 220.00, 261.63 }, new[] { 196.00, 246.94, 293.66 } };     // C, Am, F, G: two bars each
+        double[] scale = { 523.25, 587.33, 659.25, 783.99, 880.00, 1046.5 };
+        int[] tune = { 0, 2, 3, 2, 4, 3, 2, -1, 1, 2, 4, 3, 2, 1, 0, -1, 2, 3, 5, 4, 3, 2, 3, -1, 1, 3, 2, 1, 0, 1, 0, -1 };
+        double seg = bar * 2;
+        int done = 0;
+        while (done < n)
+        {
+            int end = Mathf.Min(n, done + 24000);
+            for (int i = done; i < end; i++)
+            {
+                double t = i / (double)SR;
+                int ci = (int)(t / seg) % chords.Length;
+                double ts = t - Math.Floor(t / seg) * seg;
+                double env = Math.Min(1, ts * 3) * Math.Min(1, (seg - ts) * 3);
+                double v = 0;
+                double[] ch = chords[ci];
+                for (int k = 0; k < 3; k++) v += Math.Sin(2 * Math.PI * ch[k] * t) * 0.045 * env * (0.85 + 0.15 * Math.Sin(2 * Math.PI * 0.25 * t + k));
+                double tb = t - Math.Floor(t / (beat * 2)) * (beat * 2);                            // bass on beats one and three
+                v += Pluck(tb, ch[0] * 0.5, 0.4) * 0.2;
+                int slot = (int)(t / eighth);
+                for (int back = 0; back < 2; back++)                                               // the note being played and the tail of the one before
+                {
+                    int sIdx = slot - back; if (sIdx < 0) continue;
+                    int note = tune[sIdx % tune.Length];
+                    if (note >= 0) v += Pluck(t - sIdx * eighth, scale[note], 0.28) * 0.12;
+                }
+                double edge = Math.Min(1, Math.Min(t, n / (double)SR - t) * 30);                   // no click where the loop joins
+                data[i] = (float)(v * edge);
+            }
+            done = end;
+            yield return null;
+        }
+        var clip = AudioClip.Create("music", n, 1, SR, false);
+        clip.SetData(data, 0);
+        music.clip = clip;
+        if (MusicOn) music.Play();
+    }
+
+    public static void SetMusic(bool on)
+    {
+        MusicOn = on;
+        if (I == null || I.music == null || I.music.clip == null) return;
+        if (on && !I.music.isPlaying) I.music.Play();
+        if (!on) I.music.Stop();
     }
 
     static AudioClip Make(float len, Func<double, double> f)
@@ -176,6 +254,10 @@ public class Sfx : MonoBehaviour
     public static void Gem() { if (I) I.Play(I.gem, 0.55f, 1f); }
     public static void Pay() { if (I) I.Play(I.pay, 0.3f, Vary(0.05f)); }
     public static void Unlock() { if (I) I.Play(I.unlock, 0.8f, 1f); }
+    public static void LevelUp() { if (I) I.Play(I.levelUp, 0.8f, 1f); }
+    public static void Chest() { if (I) I.Play(I.chest, 0.8f, 1f); }
+    public static void Quest() { if (I) I.Play(I.quest, 0.7f, 1f); }
+    public static void Cash() { if (I) I.Play(I.cash, 0.6f, 1f); }
     public static void Hire() { if (I) I.Play(I.hire, 0.7f, 1f); }
 
     /// <summary>Coin dings climb in pitch while they come in a quick run.</summary>

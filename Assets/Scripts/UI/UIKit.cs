@@ -8,7 +8,7 @@ using UnityEngine.UI;
 public static class UIKit
 {
     public static Font Font;
-    public static Sprite Round, Soft, Dot, RingSp, Gear, Map, Cross, Check, Bolt, Grad, Play, Pointer, WheelSp;
+    public static Sprite Round, Soft, Dot, RingSp, Gear, Map, Cross, Check, Bolt, Grad, Play, Pointer, WheelSp, Star, Clock, Paw, Wave, TreeSp, Barn;
 
     public static readonly Color Ink = new Color32(0x4A, 0x34, 0x26, 255);
     public static readonly Color Cream = new Color32(0xFF, 0xF8, 0xE7, 255);
@@ -75,7 +75,38 @@ public static class UIKit
         }));
         Play = Plain(Draw(64, 64, (x, y) => 0.5f + Mathf.Min(x + 18f, (22f - x) * 0.62f - Mathf.Abs(y))));              // triangle pointing right
         Pointer = Plain(Draw(96, 96, (x, y) => 0.5f + Mathf.Min(36f - y, (y + 36f) * 0.6f - Mathf.Abs(x))));           // triangle pointing down
+        // a paw print: one pad and four toes
+        Paw = Plain(Draw(128, 128, (x, y) =>
+        {
+            float d = 26f - Mathf.Sqrt(x * x * 0.72f + (y + 20f) * (y + 20f) * 1.25f);
+            float[] tx = { -36f, -13f, 13f, 36f }, ty = { 6f, 28f, 28f, 6f };
+            for (int i = 0; i < 4; i++) d = Mathf.Max(d, 13.5f - Mathf.Sqrt((x - tx[i]) * (x - tx[i]) + (y - ty[i]) * (y - ty[i]) * 0.8f));
+            return 0.5f + d;
+        }));
+        // two rolling waves
+        Wave = Plain(Draw(128, 128, (x, y) =>
+        {
+            float a = 8f - Mathf.Abs(y - 16f - Mathf.Sin(x * 0.11f) * 10f), c = 8f - Mathf.Abs(y + 18f - Mathf.Sin(x * 0.11f) * 10f);
+            return 0.5f + Mathf.Min(Mathf.Max(a, c), 52f - Mathf.Abs(x));
+        }));
+        // a fir tree: three tiers and a trunk
+        TreeSp = Plain(Draw(128, 128, (x, y) =>
+        {
+            float d = Mathf.Min(8f - Mathf.Abs(x), Mathf.Min(y + 54f, -26f - y) + 8f);
+            for (int i = 0; i < 3; i++) { float top = 52f - i * 22f, h = 34f, w = 22f + i * 9f; float yy = top - y; if (yy >= 0 && yy <= h) d = Mathf.Max(d, yy / h * w - Mathf.Abs(x)); }
+            return 0.5f + d;
+        }));
+        // a barn: a box under a pitched roof
+        Barn = Plain(Draw(128, 128, (x, y) => 0.5f + Mathf.Max(Mathf.Min(38f - Mathf.Abs(x), Mathf.Min(y + 44f, 8f - y)), Mathf.Min(y - 4f, (50f - y) * 1.15f - Mathf.Abs(x) + 2f))));
         WheelSp = MakeWheel(512);
+        Star = Plain(Draw(128, 128, (x, y) => 0.5f - (SdStar(new Vector2(x, y - 4f), 50f, 0.52f) - 6f)));                 // five points, softened corners
+        Clock = Plain(Draw(96, 96, (x, y) =>
+        {
+            Vector2 p = new Vector2(x, y);
+            float ring = Mathf.Abs(p.magnitude - 36f) - 5f;
+            float hands = Mathf.Min(Seg(p, Vector2.zero, new Vector2(0, 22)), Seg(p, Vector2.zero, new Vector2(15, -8))) - 4.5f;
+            return 0.5f - Mathf.Min(ring, hands);
+        }));
         Bolt = Plain(Draw(96, 96, (x, y) =>
         {
             Vector2 p = new Vector2(x, y);
@@ -119,6 +150,20 @@ public static class UIKit
         float qx = Mathf.Abs(x) - (hx - r), qy = Mathf.Abs(y) - (hy - r);
         float ox = Mathf.Max(qx, 0), oy = Mathf.Max(qy, 0);
         return Mathf.Sqrt(ox * ox + oy * oy) + Mathf.Min(Mathf.Max(qx, qy), 0) - r;
+    }
+
+    /// <summary>Signed distance to a five-pointed star of outer radius r (rf sets how deep the notches go).</summary>
+    static float SdStar(Vector2 p, float r, float rf)
+    {
+        Vector2 k1 = new Vector2(0.809016994375f, -0.587785252292f), k2 = new Vector2(-k1.x, k1.y);
+        p.x = Mathf.Abs(p.x);
+        p -= 2f * Mathf.Max(Vector2.Dot(k1, p), 0f) * k1;
+        p -= 2f * Mathf.Max(Vector2.Dot(k2, p), 0f) * k2;
+        p.x = Mathf.Abs(p.x);
+        p.y -= r;
+        Vector2 ba = rf * new Vector2(-k1.y, k1.x) - new Vector2(0, 1);
+        float h = Mathf.Clamp(Vector2.Dot(p, ba) / Vector2.Dot(ba, ba), 0f, r);
+        return (p - ba * h).magnitude * Mathf.Sign(p.y * ba.x - p.x * ba.y);
     }
 
     static float Seg(Vector2 p, Vector2 a, Vector2 b)
@@ -242,7 +287,7 @@ public static class UIKit
         btn.transition = Selectable.Transition.None;
         var press = root.gameObject.AddComponent<PressFx>();
         press.face = faceRt;
-        btn.onClick.AddListener(() => { Sfx.Tap(); if (onClick != null) onClick(); });
+        btn.onClick.AddListener(() => { Sfx.Tap(); Haptics.Light(); if (onClick != null) onClick(); });
         return btn;
     }
 }

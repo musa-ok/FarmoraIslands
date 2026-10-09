@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum ActionKind { None, Seed, Scythe, Water, Tree, Milk, Fish, Tractor, Honey }
+public enum ActionKind { None, Seed, Scythe, Water, Tree, Milk, Fish, Tractor }
 
 public class Player : MonoBehaviour
 {
@@ -15,8 +15,8 @@ public class Player : MonoBehaviour
     public Cow nearCow;
     public FishingSpot nearFishing;
     public Tractor riding, nearTractor;
-    public Hive nearHive;
     public bool frozen;
+    public Character.Pose cinePose; public float cineMove;      // what the farmer does while the ending plays
     public bool actionHeld;
     public bool autoAct;        // test bot: switches the offered tool on by itself
     public bool toolOn;         // a field tool is switched on and works as the player walks
@@ -148,7 +148,7 @@ public class Player : MonoBehaviour
         var g = Game.I;
         actCd -= dt; fullT -= dt;
 
-        int veh = (riding == null && g.state != Game.State.Mini) ? Save.D.vehicle : -1;     // mini-games are played on foot
+        int veh = (riding == null && g.state != Game.State.Mini && g.state != Game.State.Cine) ? Save.D.vehicle : -1;     // mini-games and the ending are played on foot
         if (veh != shownVehicle)
         {
             shownVehicle = veh;
@@ -185,6 +185,7 @@ public class Player : MonoBehaviour
         ch.seat = riding != null ? new Vector3(0, 0.5f, -0.42f) : !Boosted ? Vector3.zero
             : Save.D.vehicle == 0 ? new Vector3(0, 0.16f, 0) : Save.D.vehicle == 1 ? new Vector3(0, 0.12f, -0.1f) : Save.D.vehicle == 2 ? new Vector3(0, 0.2f, -0.1f) : new Vector3(-0.18f, 0.1f, -0.12f);
         if (g.state == Game.State.Mini) ch.seat = Vector3.zero;
+        if (g.state == Game.State.Cine) { ch.pose = cinePose; ch.move01 = cineMove; ch.seat = Vector3.zero; }       // the ending moves the farmer itself
         else if (Boosted) ch.move01 = 0f;
         Shader.SetGlobalVector("_FarmPlayer", new Vector4(transform.position.x, transform.position.y, transform.position.z, 0.85f));
 
@@ -224,10 +225,6 @@ public class Player : MonoBehaviour
                 Vector3 d = c.transform.position - pos; d.y = 0;
                 if (c.ready && !c.milking && d.sqrMagnitude < 2.4f * 2.4f) { nearCow = c; action = ActionKind.Milk; actionItem = Item.Milk; break; }
             }
-        nearHive = null;
-        if (action == ActionKind.None && g.world.apiary != null)
-            foreach (var h in g.world.apiary.hives)
-                if (h.ready && h.Near(pos)) { nearHive = h; action = ActionKind.Honey; actionItem = Item.Honey; break; }
         foreach (var spot in g.world.fishings)
             if (spot.Near(pos))
             {

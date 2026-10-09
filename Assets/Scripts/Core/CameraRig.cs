@@ -43,6 +43,15 @@ public class CameraRig : MonoBehaviour
     float fov = Fov, blend = 1f, shake;
 
     public void SetMode(Mode m) { mode = m; blend = 0f; }
+
+    /// <summary>While set, the camera stands exactly where Cine() last put it (the ending's shots).</summary>
+    public bool cine;
+    public void Cine(Vector3 at, Vector3 lookAt, float fieldOfView)
+    {
+        cine = true;
+        pos = at; rot = Quaternion.LookRotation(lookAt - at); fov = fieldOfView;
+    }
+    public void EndCine() { cine = false; Snap(); }
     public void Shake(float amount) { shake = Mathf.Max(shake, amount); }
 
     Vector3 FollowTarget()
@@ -74,6 +83,7 @@ public class CameraRig : MonoBehaviour
         var g = Game.I;
         Vector3 wantPos; Quaternion wantRot; float wantFov;
         float aspect = Mathf.Max(0.3f, cam.aspect);
+        if (cine) { shake = Mathf.Max(0, shake - dt * 1.2f); Apply(); return; }
         if (!IntroDone)
         {
             introT += dt;

@@ -6,7 +6,7 @@ public class CowPen : MonoBehaviour
 {
     public const int MaxCows = Balance.CowMax, MaxMachine = Balance.MachineMaxLevel, MilkerCost = Balance.MilkerCost;
     // machineLvl 0 = no machine yet (hand milking only); 1..3 once bought and upgraded
-    public static float Refill => Balance.CowRefill(Save.D.machineLvl);
+    public static float Refill => Balance.CowRefill(Save.D.machineLvl) / Boosts.ProductionMul;
     public const int HandYield = Balance.HandMilkYield;
     public static bool HasMachine => Save.D.machineLvl > 0;
     public static float MilkTime => Balance.MachineMilkTime(Save.D.machineLvl);
@@ -17,6 +17,7 @@ public class CowPen : MonoBehaviour
     public readonly List<Cow> cows = new List<Cow>();
     public Producer stand;
     public Vector3 ringPos, origin, machinePos, restPos;
+    float spacing = 2.4f;            // how far apart the cows stand
     Transform ring; Material ringFill; float hover; bool wasInside;
     Character milker; GameObject machine;
     Hauler hauler;
@@ -25,12 +26,12 @@ public class CowPen : MonoBehaviour
     // milker state: 0 looking, 1 walking to a cow, 2 fitting the unit, 3 walking back
     int mState; float mTimer; Cow mCow; Vector3 mTarget;
 
-    public static CowPen Create(Transform parent, Vector3 origin, Producer stand, Vector3 ringPos, Vector3 machinePos)
+    public static CowPen Create(Transform parent, Vector3 origin, Producer stand, Vector3 ringPos, Vector3 machinePos, float spacing = 2.4f)
     {
         var go = new GameObject("CowPen");
         go.transform.SetParent(parent, false);
         var p = go.AddComponent<CowPen>();
-        p.origin = origin; p.stand = stand; p.ringPos = ringPos; p.machinePos = machinePos;
+        p.origin = origin; p.stand = stand; p.ringPos = ringPos; p.machinePos = machinePos; p.spacing = spacing;
         p.restPos = stand.center + new Vector3(-1.4f, 0, 0.1f);
         var ringGo = Models.Make("ring", Models.Circle, Mats.Flat, go.transform, false);
         ringGo.transform.position = ringPos + Vector3.up * 0.035f;
@@ -47,7 +48,7 @@ public class CowPen : MonoBehaviour
         if (cowMat == null) cowMat = Mats.Char(Color.white, 0.02f);
         while (cows.Count < Mathf.Min(Save.D.cows, MaxCows))
         {
-            Vector3 pos = origin + new Vector3((cows.Count - 1) * 2.4f, 0, 0);
+            Vector3 pos = origin + new Vector3((cows.Count - 1) * spacing, 0, 0);
             cows.Add(Cow.Create(transform, pos, cowMat, stand, fx));
             Game.I.world.AddObstacle(pos.x, pos.z, 0.75f);
         }

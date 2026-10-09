@@ -21,6 +21,24 @@ public static partial class Models
         });
     }
 
+    public static readonly Vector3 BushCentre = new Vector3(0, 0.62f, 0), BushRadii = new Vector3(1.0f, 0.62f, 0.95f);
+
+    /// <summary>A big, low berry bush (blueberries, blackberries): a mound of leaves on a few short stems. Its fruit sits
+    /// on the surface BushCentre + direction * BushRadii.</summary>
+    public static Mesh BerryBush(int seed, uint leaf)
+    {
+        return Get("berrybush" + seed + "_" + leaf, b =>
+        {
+            b.C(0x8A5A34); for (int i = 0; i < 3; i++) { float a = i * 2.1f + seed; b.Cyl(V(Mathf.Cos(a) * 0.2f, 0, Mathf.Sin(a) * 0.2f), 0.07f, 0.05f, 0.4f, 6, false); }
+            int f = b.Count;
+            b.C(leaf); b.Blob(BushCentre, BushRadii, 0.07f, 1.7f, seed * 3.1f, 3, false, -0.5f);
+            Color32 k = MeshB.H(leaf); uint lighter = (uint)(Mathf.Min(255, k.r + 26) << 16 | Mathf.Min(255, k.g + 26) << 8 | Mathf.Min(255, k.b + 14));
+            b.C(lighter); b.Blob(V(-0.42f, 0.95f, 0.1f), V(0.5f, 0.4f, 0.5f), 0.08f, 1.9f, seed * 1.7f, 2); b.Blob(V(0.5f, 0.88f, -0.05f), V(0.46f, 0.36f, 0.46f), 0.08f, 1.9f, seed * 2.3f, 2);
+            b.Shade(f, 0.15f, 1.1f, 0.72f);
+            b.Sway(f, 0.3f, 1.6f, 0.5f);
+        });
+    }
+
     public const float PalmTop = 2.55f;
 
     /// <summary>Coconut palm with a gently leaning trunk; the crown sits at (PalmLean, PalmTop).</summary>
@@ -180,6 +198,106 @@ public static partial class Models
                 b.Pop();
             }
             b.Sway(0, 0, 0.5f, 0.7f);
+        });
+    }
+
+    /// <summary>A few tulips in one colour.</summary>
+    public static Mesh Tulips(int seed)
+    {
+        return Get("tulips" + seed, b =>
+        {
+            uint[] cols = { 0xFF5A6E, 0xFFB52E, 0xFF8FD0, 0xB98CF5, 0xFFFFFF, 0xFFE04A };
+            uint col = cols[seed % cols.Length];
+            for (int i = 0; i < 4; i++)
+            {
+                float a = seed * 0.9f + i * 1.7f, r = 0.05f + (i % 2) * 0.09f, h = 0.2f + (i * 0.41f % 1f) * 0.12f;
+                b.Push(V(Mathf.Cos(a) * r, 0, Mathf.Sin(a) * r), V(Mathf.Sin(a) * 7, 0, Mathf.Cos(a) * 7));
+                b.C(0x4CAC43); b.Cyl(V(0, 0, 0), 0.013f, 0.01f, h, 5, false);
+                b.C(0x5CC64E); b.Sphere(V(0.035f, h * 0.35f, 0), V(0.05f, 0.014f, 0.02f), 6, 4);
+                b.C(col); b.Sphere(V(0, h + 0.045f, 0), V(0.042f, 0.062f, 0.042f), 8, 6);
+                b.Pop();
+            }
+            b.Sway(0, 0, 0.5f, 0.6f);
+        });
+    }
+
+    /// <summary>Two or three little mushrooms.</summary>
+    public static Mesh Mushrooms(int seed)
+    {
+        return Get("mushrooms" + seed, b =>
+        {
+            uint cap = seed % 2 == 0 ? 0xE8383Cu : 0xD9A05Bu;
+            for (int i = 0; i < 3; i++)
+            {
+                float a = seed * 1.1f + i * 2.2f, r = i == 0 ? 0f : 0.11f, sc = i == 0 ? 1f : 0.65f;
+                Vector3 p = V(Mathf.Cos(a) * r, 0, Mathf.Sin(a) * r);
+                b.C(0xFFF3DC); b.Cyl(p, 0.028f * sc, 0.022f * sc, 0.1f * sc, 7, false);
+                b.C(cap); b.Sphere(p + V(0, 0.1f * sc, 0), V(0.075f, 0.05f, 0.075f) * sc, 9, 6);
+                if (seed % 2 == 0) { b.C(0xFFFFFF); b.Sphere(p + V(0.03f * sc, 0.135f * sc, 0.02f * sc), V(0.015f, 0.008f, 0.015f) * sc, 5, 3); b.Sphere(p + V(-0.035f * sc, 0.125f * sc, -0.02f * sc), V(0.012f, 0.007f, 0.012f) * sc, 5, 3); }
+            }
+        });
+    }
+
+    /// <summary>A handful of small stones.</summary>
+    public static Mesh Pebbles(int seed)
+    {
+        return Get("pebbles" + seed, b =>
+        {
+            uint[] cols = { 0xC9C2B6, 0xB0A898, 0xD9D2C6 };
+            for (int i = 0; i < 4; i++)
+            {
+                float a = seed * 1.7f + i * 1.9f, r = 0.04f + i * 0.045f, sc = 0.6f + (i * 0.37f % 1f) * 0.7f;
+                b.C(cols[(seed + i) % cols.Length]); b.Sphere(V(Mathf.Cos(a) * r, 0.02f * sc, Mathf.Sin(a) * r), V(0.06f, 0.035f, 0.05f) * sc, 7, 5);
+            }
+        });
+    }
+
+    /// <summary>Sea shells and a starfish for the beaches.</summary>
+    public static Mesh Shells(int seed)
+    {
+        return Get("shells" + seed, b =>
+        {
+            b.C(0xFFE3D0); b.Sphere(V(0, 0.025f, 0), V(0.07f, 0.03f, 0.06f), 8, 5);
+            b.C(0xF7B8A0); for (int i = -1; i <= 1; i++) b.Sphere(V(i * 0.03f, 0.04f, 0), V(0.008f, 0.02f, 0.055f), 4, 4);
+            b.C(seed % 2 == 0 ? 0xFF8A6Bu : 0xFFC56Bu);
+            for (int i = 0; i < 5; i++) { float a = i * 1.2566f + seed; b.Sphere(V(0.2f + Mathf.Cos(a) * 0.05f, 0.015f, 0.08f + Mathf.Sin(a) * 0.05f), V(0.03f + Mathf.Abs(Mathf.Cos(a)) * 0.03f, 0.012f, 0.03f + Mathf.Abs(Mathf.Sin(a)) * 0.03f), 5, 3); }
+            b.C(0xFFFFFF); b.Sphere(V(-0.16f, 0.02f, 0.12f), V(0.04f, 0.03f, 0.04f), 7, 5);
+        });
+    }
+
+    /// <summary>Little ice crystals for the snow.</summary>
+    public static Mesh IceShards(int seed)
+    {
+        return Get("ice" + seed, b =>
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                float a = seed * 1.3f + i * 1.6f, r = i == 0 ? 0 : 0.1f, h = 0.12f + (i * 0.43f % 1f) * 0.14f;
+                b.Push(V(Mathf.Cos(a) * r, 0, Mathf.Sin(a) * r), V(Mathf.Sin(a) * 14, i * 40, Mathf.Cos(a) * 14));
+                b.C(i % 2 == 0 ? 0xBFE6FFu : 0xE6F6FFu); b.Cyl(V(0, 0, 0), 0.04f, 0f, h, 5, false, false, false);
+                b.Pop();
+            }
+        });
+    }
+
+    /// <summary>Tall yellow flowers for the bee garden.</summary>
+    public static Mesh Sunflowers(int seed)
+    {
+        return Get("sunflowers" + seed, b =>
+        {
+            for (int i = 0; i < 5; i++)
+            {
+                float a = seed * 1.1f + i * 1.5f, r = 0.06f + (i % 3) * 0.1f, h = 0.34f + (i * 0.29f % 1f) * 0.2f;
+                b.Push(V(Mathf.Cos(a) * r, 0, Mathf.Sin(a) * r), V(Mathf.Sin(a) * 6, 0, Mathf.Cos(a) * 6));
+                b.C(0x3F9A3C); b.Cyl(V(0, 0, 0), 0.016f, 0.012f, h, 5, false);
+                b.C(0x52BA5A); b.Sphere(V(0.045f, h * 0.45f, 0), V(0.06f, 0.016f, 0.03f), 6, 4); b.Sphere(V(-0.04f, h * 0.65f, 0.01f), V(0.05f, 0.014f, 0.026f), 6, 4);
+                b.Push(V(0, h + 0.03f, 0), V(-55, 0, 0));
+                b.C(0xFFD21F); b.Sphere(V(0, 0, 0), V(0.085f, 0.022f, 0.085f), 10, 4);
+                b.C(0xFFE65A); b.Torus(V(0, 0.004f, 0), 0.075f, 0.022f, 10, 4);
+                b.C(0x8A5A24); b.Sphere(V(0, 0.012f, 0), V(0.04f, 0.02f, 0.04f), 8, 4);
+                b.Pop(); b.Pop();
+            }
+            b.Sway(0, 0, 0.6f, 0.5f);
         });
     }
 

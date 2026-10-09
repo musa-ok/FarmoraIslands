@@ -11,7 +11,14 @@ public static class Icons
     const int Size = 192;
     static readonly Dictionary<string, Sprite> cache = new Dictionary<string, Sprite>();
     static Camera cam;
-    static RenderTexture rt;
+    static RenderTexture rt, plain;
+    static bool redraw;
+    /// <summary>
+    /// Second way of drawing an icon, used when the first one came out empty on a device: every icon is drawn twice,
+    /// on black and on white, and its transparency is worked out from the difference. It needs no alpha channel
+    /// in the render target at all, only colours that can be read back.
+    /// </summary>
+    static bool matte;
     static Transform root;
 
     public static Sprite Get(string key)
@@ -21,6 +28,20 @@ public static class Icons
     }
 
     public static Sprite Of(Item i) { return Get("item" + (int)i); }
+
+    /// <summary>True when the icons came out empty (seen on some phones when they are drawn before the first frame).</summary>
+    public static bool LooksBlank()
+    {
+        Sprite s;
+        if (!cache.TryGetValue("coin", out s) || s == null) return false;
+        var px = s.texture.GetPixels32();
+        int solid = 0;
+        for (int i = 0; i < px.Length; i += 7) if (px[i].a > 40) solid++;
+        return solid < 20;
+    }
+
+    /// <summary>Draws every icon again into the textures that are already in use.</summary>
+    public static void Redraw(bool byDifference = true) { redraw = true; matte = byDifference; try { Init(); } finally { redraw = false; matte = false; } }
     public static void Reset() { cache.Clear(); }
 
     /// <summary>Writes every icon as a PNG (debugging aid for the screenshot bot).</summary>
@@ -40,7 +61,7 @@ public static class Icons
 
     public static void Init()
     {
-        if (cache.Count > 0) return;
+        if (cache.Count > 0 && !redraw) return;
         var camGo = new GameObject("IconCam");
         cam = camGo.AddComponent<Camera>();
         cam.enabled = false;
@@ -53,7 +74,10 @@ public static class Icons
         var data = cam.GetUniversalAdditionalCameraData();
         data.renderPostProcessing = false;
         data.renderShadows = false;
-        rt = new RenderTexture(Size, Size, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
+        // Drawn at twice the size into a target WITHOUT multisampling and then shrunk: the edges come out as smooth as
+        // with 4x anti-aliasing, and reading back a multisampled target (which gives empty images on some phones) is avoided.
+        rt = new RenderTexture(Size * 2, Size * 2, 24, RenderTextureFormat.ARGB32) { antiAliasing = 1, filterMode = FilterMode.Bilinear };
+        plain = new RenderTexture(Size, Size, 0, RenderTextureFormat.ARGB32);       // what the pixels are read from
         cam.targetTexture = rt;
         root = new GameObject("IconRoot").transform;
         root.position = new Vector3(0, -300, 0);
@@ -74,7 +98,7 @@ public static class Icons
         for (int i = 0; i < Balance.ItemCount; i++)
         {
             Item it = (Item)i;
-            Vector3 e = it == Item.Carrot ? new Vector3(0, 0, 35) : it == Item.Lavender ? new Vector3(0, 0, -25) : (it == Item.Fish || it == Item.GoldFish) ? new Vector3(0, 100, 0) : new Vector3(0, 25, 0);
+            Vector3 e = it == Item.Carrot || it == Item.Corn ? new Vector3(0, 0, 35) : it == Item.Lavender ? new Vector3(0, 0, -25) : (it == Item.Fish || it == Item.GoldFish) ? new Vector3(0, 100, 0) : new Vector3(0, 25, 0);
             Shot("item" + i, () => M(Models.ItemMesh(it), Mats.Toon, Vector3.zero, e), 20);
         }
         Shot("seed", () => M(Models.SeedBag, Mats.Toon, Vector3.zero, new Vector3(0, 18, -6)), 16);
@@ -84,6 +108,8 @@ public static class Icons
         Shot("rod", () => { M(Models.Rod, Mats.Toon, Vector3.zero, new Vector3(0, 0, -32)); M(Models.ItemMesh(Item.Fish), Mats.Toon, new Vector3(0.55f, 0.35f, 0), new Vector3(0, 100, 60), 1.5f); }, 12);
         Shot("bucket", () => { M(Models.Bucket, Mats.Shiny, Vector3.zero, Vector3.zero); M(Models.MilkDisc, Mats.Toon, new Vector3(0, 0.3f, 0), Vector3.zero, 1.27f); }, 28);
         Shot("gift", () => M(Models.Gift, Mats.Toon, Vector3.zero, new Vector3(0, 30, 0)), 24);
+        Shot("beetree", () => { M(Models.BeeOak(3), Mats.Toon, Vector3.zero, Vector3.zero); M(Models.SkepHive, Mats.Toon, new Vector3(0.2f, 2.1f, -1.2f), Vector3.zero, 1.3f); }, 12);
+        for (int i = 0; i < 3; i++) { int k = i; Shot("chest" + i, () => M(Models.Chest(k), k == 0 ? Mats.Toon : Mats.Shiny, Vector3.zero, new Vector3(0, 28, 0)), 22); }
         Shot("piggy", () => M(Models.Piggy, Mats.Shiny, Vector3.zero, new Vector3(0, 145, 0)), 20);
         Shot("scooter", () =>
         {
@@ -112,7 +138,7 @@ public static class Icons
         }
         Shot("goose", () => { M(Models.GooseBody, Mats.Char(Color.white, 0.012f), Vector3.zero, new Vector3(0, 140, 0)); M(Models.GooseBits, Mats.Toon, Vector3.zero, new Vector3(0, 140, 0)); }, 16);
         Shot("silo", () => M(Models.Silo, Mats.Toon, Vector3.zero, new Vector3(0, 20, 0)), 14);
-        Shot("beekeeper", () => Bust(new Look("", "", 0xFFF6E0, 0xF2C94C, 0x4B2C16, 0, 1)), 10, 0.66f);
+        Shot("shepherd", () => Bust(Pen.ShepherdLook), 10, 0.66f);
         for (int i = 0; i < Factory.Inputs.Length; i++) { int idx = i; Shot("fac" + i, () => M(Models.Factory(idx, 0), Mats.Toon, Vector3.zero, new Vector3(0, 25, 0)), 20); }
         Shot("oven", () => M(Models.Bakery, Mats.Toon, Vector3.zero, new Vector3(0, 25, 0)), 20);
         Shot("farmhand0", () => Bust(new Look("", "", 0x7BD957, 0x8A5A34, 0x4B2C16, 0, 0)), 10, 0.66f);
@@ -130,6 +156,12 @@ public static class Icons
         Shot("machine", () => M(Models.MilkMachine, Mats.Toon, Vector3.zero, new Vector3(0, 25, 0)), 22);
         Shot("hen", () => { M(Models.ChickenBody, Mats.Char(Color.white, 0.012f), Vector3.zero, new Vector3(0, 140, 0)); M(Models.ChickenBits, Mats.Toon, Vector3.zero, new Vector3(0, 140, 0)); }, 16);
         Shot("duck", () => { M(Models.DuckBody, Mats.Char(Color.white, 0.012f), Vector3.zero, new Vector3(0, 140, 0)); M(Models.DuckBits, Mats.Toon, Vector3.zero, new Vector3(0, 140, 0)); }, 16);
+        Shot("ship", () => M(Models.Ship, Mats.Toon, Vector3.zero, new Vector3(0, 25, 0)), 18);
+        Shot("pickaxe", () => M(Models.Pickaxe, Mats.Toon, Vector3.zero, new Vector3(0, 0, -35)), 12);
+        Shot("key", () => M(Models.Key, Mats.Shiny, Vector3.zero, new Vector3(0, 0, -40)), 10);
+        for (int i = 0; i < Balance.PetCost.Length; i++) { int k = i; Shot("pet" + i, () => { M(Models.PetBody(k), Mats.Char(Color.white, 0.012f), Vector3.zero, new Vector3(0, 152, 0)); M(Models.PetBits(k), Mats.Toon, Vector3.zero, new Vector3(0, 152, 0)); }, 9); }
+        Shot("lock", () => M(Models.Padlock, Mats.Shiny, Vector3.zero, new Vector3(0, 20, 0)), 16);
+        Shot("sheep", () => { M(Models.SheepBody, Mats.Char(Color.white, 0.014f), Vector3.zero, new Vector3(0, 140, 0)); M(Models.SheepBits, Mats.Toon, Vector3.zero, new Vector3(0, 140, 0)); }, 16);
         Shot("cow", () => { M(Models.CowBody, Mats.Char(Color.white, 0.016f), Vector3.zero, new Vector3(0, 140, 0)); M(Models.CowBits, Mats.Toon, Vector3.zero, new Vector3(0, 140, 0)); }, 16);
         Shot("feed", () => M(Models.Nest, Mats.Toon, Vector3.zero, new Vector3(0, 20, 0)), 30);
         Shot("milker", () => Bust(new Look("", "", 0xFFFFFF, 0x4AA8F5, 0x7A4A24, 4, 0)), 10, 0.62f);
@@ -150,6 +182,8 @@ public static class Icons
         UnityEngine.Object.Destroy(root.gameObject);
         rt.Release();
         UnityEngine.Object.Destroy(rt);
+        plain.Release();
+        UnityEngine.Object.Destroy(plain);
     }
 
     /// <summary>Renders the store / launcher icon: the farmer waving in front of the crops.</summary>
@@ -221,6 +255,16 @@ public static class Icons
         c.SetLayer(Layer);
     }
 
+    /// <summary>Renders the icon camera and returns the picture as pixels (shrunk to icon size on the way).</summary>
+    static Color32[] Grab(Texture2D tex)
+    {
+        cam.Render();
+        Graphics.Blit(rt, plain);
+        RenderTexture.active = plain;
+        tex.ReadPixels(new Rect(0, 0, Size, Size), 0, 0);
+        return tex.GetPixels32();
+    }
+
     static void Shot(string key, Action build, float pitch, float top = 1f)
     {
         for (int i = root.childCount - 1; i >= 0; i--) UnityEngine.Object.DestroyImmediate(root.GetChild(i).gameObject);
@@ -250,22 +294,41 @@ public static class Icons
             ext = Mathf.Max(ext, Mathf.Max(Mathf.Abs(l.x), Mathf.Abs(l.y)));
         }
         cam.orthographicSize = ext * 1.08f;
-        cam.Render();
 
         var prev = RenderTexture.active;
-        RenderTexture.active = rt;
-        var tex = new Texture2D(Size, Size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "icon_" + key };
-        tex.ReadPixels(new Rect(0, 0, Size, Size), 0, 0);
-        // the render is premultiplied against black: undo that so edges stay clean
-        var px = tex.GetPixels32();
-        for (int i = 0; i < px.Length; i++)
+        // when icons are drawn again, the same textures are filled, so every sprite already on screen updates by itself
+        Sprite old;
+        Texture2D tex = cache.TryGetValue(key, out old) && old != null ? old.texture : new Texture2D(Size, Size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "icon_" + key };
+        Color32[] px;
+        if (!matte)
         {
-            Color32 p = px[i];
-            if (p.a > 0 && p.a < 255) { float k = 255f / p.a; p.r = (byte)Mathf.Min(255, p.r * k); p.g = (byte)Mathf.Min(255, p.g * k); p.b = (byte)Mathf.Min(255, p.b * k); px[i] = p; }
+            cam.backgroundColor = new Color(0, 0, 0, 0);
+            px = Grab(tex);
+            // the render is premultiplied against black: undo that so edges stay clean
+            for (int i = 0; i < px.Length; i++)
+            {
+                Color32 p = px[i];
+                if (p.a > 0 && p.a < 255) { float k = 255f / p.a; p.r = (byte)Mathf.Min(255, p.r * k); p.g = (byte)Mathf.Min(255, p.g * k); p.b = (byte)Mathf.Min(255, p.b * k); px[i] = p; }
+            }
+        }
+        else
+        {
+            cam.backgroundColor = Color.black; px = Grab(tex);
+            cam.backgroundColor = Color.white; var onWhite = Grab(tex);
+            for (int i = 0; i < px.Length; i++)
+            {
+                Color32 k = px[i], w = onWhite[i];
+                // where the picture covers the pixel the two renders agree; where it does not, they differ by the whole background
+                int diff = ((w.r - k.r) + (w.g - k.g) + (w.b - k.b)) / 3;
+                int alpha = Mathf.Clamp(255 - diff, 0, 255);
+                if (alpha <= 2) { px[i] = new Color32(0, 0, 0, 0); continue; }
+                float f = 255f / alpha;
+                px[i] = new Color32((byte)Mathf.Min(255, k.r * f), (byte)Mathf.Min(255, k.g * f), (byte)Mathf.Min(255, k.b * f), (byte)alpha);
+            }
         }
         tex.SetPixels32(px);
         tex.Apply(false, false);
         RenderTexture.active = prev;
-        cache[key] = Sprite.Create(tex, new Rect(0, 0, Size, Size), new Vector2(0.5f, 0.5f), 100);
+        if (old == null) cache[key] = Sprite.Create(tex, new Rect(0, 0, Size, Size), new Vector2(0.5f, 0.5f), 100);
     }
 }

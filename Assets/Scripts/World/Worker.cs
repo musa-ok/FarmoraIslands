@@ -135,7 +135,7 @@ public class Worker : MonoBehaviour
                 break;
             case 1:
                 if (job == null || !Workable(job) || (job.state == Field.Ripe && carry.Count >= Cap)) { Release(); state = 0; timer = 0.05f; break; }
-                if (Follow(dt)) { state = 2; timer = Balance.WorkerActTime(Save.D.workerLvl[index]); ch.workT = timer; }
+                if (Follow(dt)) { state = 2; timer = Barn.WorkerActTime(index); ch.workT = timer; }
                 break;
             case 2:
                 timer -= dt;

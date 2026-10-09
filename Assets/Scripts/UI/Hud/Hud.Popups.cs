@@ -6,10 +6,12 @@ using UnityEngine.UI;
 public partial class Hud
 {
     // ================================================================== popups
+    bool popupModal;
+
     RectTransform Open(string kind, string title, float height, bool dim = true, float y = 0)
     {
-        Close();
-        popupKind = kind;
+        Shut();
+        popupKind = kind; popupModal = dim;
         var root = UIKit.Fill("popup_" + kind, popupLayer);
         popup = root.gameObject;
         if (dim)
@@ -33,7 +35,15 @@ public partial class Hud
         return (RectTransform)win.transform;
     }
 
+    /// <summary>The player closes the window. Closing a full window (not a building's side panel) is a natural break for an ad.</summary>
     public void Close()
+    {
+        bool modal = popup != null && popupModal;
+        Shut();
+        if (modal) Ads.Break("window");
+    }
+
+    void Shut()
     {
         if (popup != null) Destroy(popup);
         popup = null; popupKind = null;

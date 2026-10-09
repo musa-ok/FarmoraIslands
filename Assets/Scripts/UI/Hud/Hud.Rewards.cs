@@ -37,6 +37,9 @@ public partial class Hud
         // "+" on the emerald pill opens the packs
         UIKit.Button("plus", gemT.transform.parent, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-10, 0), new Vector2(68, 68), UIKit.Green, UIKit.GreenDark, 34, OpenPacks, out face);
         UIKit.Label("t", face, "+", 56, Color.white, TextAnchor.MiddleCenter, new Vector2(0, 4), new Vector2(60, 60));
+        BuildGoalsButton();
+        BuildSeasonButton();
+        BuildOfferChip();
         dotT = 0;
     }
 
@@ -47,18 +50,21 @@ public partial class Hud
         {
             dotT = 1f;
             wheelDot.gameObject.SetActive(Daily.FreeSpin);
-            dailyDot.gameObject.SetActive(Daily.Available);
+            dailyDot.gameObject.SetActive(Daily.Available || Chests.Total > 0);
+            TickBoosts();
+            TickChests();
+            TickGoals();
+            TickTutorial();
         }
-        bool on = g.incomeBoostT > 0;
-        if (incomeBadge.gameObject.activeSelf != on) incomeBadge.gameObject.SetActive(on);
-        if (on) { int s = Mathf.CeilToInt(g.incomeBoostT); incomeT.text = (s / 60) + ":" + (s % 60).ToString("00"); }
     }
 
-    static void Reward(int coins, int gems)
+    /// <summary>Pays coins and emeralds and celebrates; shownCoins / shownGems are for rewards that were already paid elsewhere.</summary>
+    static void Reward(int coins, int gems, int shownCoins = 0, int shownGems = 0)
     {
         var g = Game.I;
         if (coins > 0) g.AddCoins(coins);
         if (gems > 0) g.AddGems(gems);
+        coins += shownCoins; gems += shownGems;
         Sfx.Unlock();
         Fx.Confetti(g.player.Chest + Vector3.up, 36);
         g.hud.Toast((coins > 0 ? "+" + Loc.Num(coins) + " " + Loc.T("coins_word") : "") + (coins > 0 && gems > 0 ? "  " : "") + (gems > 0 ? "+" + gems + " " + Loc.T("gems_word") : ""));
@@ -139,12 +145,33 @@ public partial class Hud
         }, 0, Tw.OutCubic, wheelRt);
     }
 
-    // ================================================================== daily login
-    public void OpenDaily() { BuildDaily(); }
+    // ================================================================== rewards window: login calendar | chests
+    int rewardTab;
+    public void OpenDaily() { rewardTab = 0; BuildRewards(); }
+    public void OpenChests() { rewardTab = 1; BuildRewards(); }
 
-    void BuildDaily()
+    static Sprite BoostIcon(Boost b) { return Icons.Get(b == Boost.Coins ? "coin" : b == Boost.Production ? "fac0" : "worker0"); }
+    static string BoostName(Boost b) { return Loc.T("boost" + (int)b); }
+    static string ChestName(ChestKind k) { return Loc.T("chest" + (int)k); }
+    static string Minutes(float seconds) { return Mathf.RoundToInt(seconds / 60f) + " " + Loc.T("min_s"); }
+
+    void BuildRewards()
     {
-        var win = Open("daily", Loc.T("daily"), 1010);
+        chestFreeT = null;
+        var win = Open("daily", Loc.T("rewards"), rewardTab == 0 ? 1120 : 1090);
+        for (int t = 0; t < 2; t++)
+        {
+            int tab = t; bool on = t == rewardTab;
+            RectTransform tf;
+            UIKit.Button("tab" + t, win, TC, TC, new Vector2(-205 + t * 410, -96), new Vector2(390, 92), on ? UIKit.Orange : UIKit.Grey, on ? UIKit.OrangeDark : UIKit.GreyDark, 28, () => { rewardTab = tab; Reopen(BuildRewards); }, out tf);
+            UIKit.Label("t", tf, Loc.T(t == 0 ? "daily" : "chests"), 40, Color.white, TextAnchor.MiddleCenter, new Vector2(0, 2), new Vector2(380, 60));
+            if (t == 0 ? Daily.Available : Chests.Total > 0) UIKit.Icon("dot", tf, UIKit.Dot, new Vector2(176, 30), 26, new Color(1f, 0.22f, 0.28f));
+        }
+        if (rewardTab == 0) BuildDaily(win); else BuildChests(win);
+    }
+
+    void BuildDaily(RectTransform win)
+    {
         bool can = Daily.Available;
         int idx = Daily.Index;
         if (!can && idx == 0 && Save.D.dailyStreak > 0) idx = 7;        // the whole week is done
@@ -153,16 +180,20 @@ public partial class Hud
             int row = i / 4, col = i % 4;
             float x = row == 0 ? -306 + col * 204 : -204 + col * 204;
             bool claimed = i < idx, today = can && i == idx;
-            var tile = UIKit.Panel("d" + i, win, TC, TC, new Vector2(x, -110 - row * 250), new Vector2(190, 230),
+            var tile = UIKit.Panel("d" + i, win, TC, TC, new Vector2(x, -216 - row * 250), new Vector2(190, 230),
                 claimed ? new Color32(0xBF, 0xF0, 0xD2, 255) : today ? new Color32(0xFF, 0xD9, 0x5A, 255) : new Color32(0xFF, 0xE9, 0xC4, 255), 30);
             UIKit.Label("n", tile.transform, Loc.T("day") + " " + (i + 1), 34, UIKit.Ink, TextAnchor.MiddleCenter, new Vector2(0, 84), new Vector2(186, 40));
-            bool gem = Daily.Gems[i] > 0;
-            var ic = UIKit.Icon("i", tile.transform, Icons.Get(gem ? "gem" : "coin"), new Vector2(0, 8), 104);
+            int kind = Daily.Kind(i), amount = Daily.Amount(i);
+            Sprite sp = kind == 0 ? Icons.Get("coin") : kind == 1 ? Icons.Get("gem") : kind == 2 ? BoostIcon((Boost)amount) : Icons.Get("chest" + amount);
+            string text = kind == 0 ? Loc.Num(amount) : kind == 1 ? amount.ToString() : kind == 2 ? Minutes(Boosts.Seconds((Boost)amount)) : Loc.T("chest_short" + amount);
+            var ic = UIKit.Icon("i", tile.transform, sp, new Vector2(0, 8), kind == 3 ? 124 : 104);
+            if (kind == 2) Badge2x(tile.transform, new Vector2(46, 44));
             if (claimed) ic.color = new Color(1, 1, 1, 0.45f);
-            UIKit.Label("a", tile.transform, gem ? Daily.Gems[i].ToString() : Loc.Num(Daily.Coins(i)), 44, UIKit.Ink, TextAnchor.MiddleCenter, new Vector2(0, -78), new Vector2(186, 50));
+            UIKit.Label("a", tile.transform, text, kind >= 2 ? 34 : 44, UIKit.Ink, TextAnchor.MiddleCenter, new Vector2(0, -78), new Vector2(186, 50));
             if (claimed) UIKit.Icon("ok", tile.transform, UIKit.Check, new Vector2(0, 8), 84, UIKit.GreenDark);
             if (today) Tw.Run(0.5f, k => tile.transform.localScale = Vector3.one * (1f + Mathf.Sin(k * Mathf.PI) * 0.08f), null, 0.2f, null, tile);
         }
+        Top(UIKit.Label("note", win, Loc.T("daily_note"), 30, Soil, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(820, 40)).rectTransform, 0, -752);
         RectTransform f;
         if (can)
         {
@@ -172,7 +203,13 @@ public partial class Hud
             UIKit.Icon("ad", f, UIKit.Play, new Vector2(-140, 0), 44);
             UIKit.Label("t", f, Loc.T("claim2"), 48, Color.white, TextAnchor.MiddleCenter, new Vector2(24, 2), new Vector2(300, 60));
         }
-        else UIKit.Label("t", win, Loc.T("come_back"), 48, UIKit.Ink, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(800, 70)).rectTransform.anchoredPosition = new Vector2(0, -390);
+        else Top(UIKit.Label("t", win, Loc.T("come_back"), 48, UIKit.Ink, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(800, 70)).rectTransform, 0, -870);
+    }
+
+    static void Badge2x(Transform parent, Vector2 pos)
+    {
+        var b = UIKit.Panel("x2", parent, MC, MC, pos, new Vector2(70, 40), UIKit.Pink, 20);
+        UIKit.Label("t", b.transform, "x2", 30, Color.white, TextAnchor.MiddleCenter, new Vector2(0, 1), new Vector2(70, 40));
     }
 
     public void ClaimDaily(int mult)
@@ -189,26 +226,69 @@ public partial class Hud
         Save.D.dailyStreak = i + 1;
         Save.D.dailyDay = Daily.Today;
         Save.Dirty();
-        Reward(Daily.Coins(i) * mult, Daily.Gems[i] * mult);
+        int kind = Daily.Kind(i), amount = Daily.Amount(i);
+        Daily.Grant(i, mult);
+        if (kind <= 1) Reward(0, 0, kind == 0 ? amount * mult : 0, kind == 1 ? amount * mult : 0);
+        else
+        {
+            Cheer();
+            Toast("+" + mult + "  " + (kind == 2 ? BoostName((Boost)amount) : ChestName((ChestKind)amount)));
+        }
         dotT = 0;
-        if (popupKind == "daily") Reopen(BuildDaily);
+        if (popupKind == "daily") { if (kind == 3) rewardTab = 1; Reopen(BuildRewards); }
     }
 
-    // ================================================================== 2x income (rewarded ad)
-    public void OpenBoost()
+    // ================================================================== boosts
+    readonly List<Text> boostTimers = new List<Text>();
+    readonly List<Boost> boostTimerOf = new List<Boost>();
+
+    public void OpenBoost() { BuildBoosts(); }
+
+    void BuildBoosts()
     {
-        var g = Game.I;
-        var win = Open("income", Loc.T("income2"), 620);
-        UIKit.Icon("c", win, Icons.Get("coin"), new Vector2(-110, 90), 200);
-        var x2 = UIKit.Label("x2", win, "x2", 170, UIKit.Orange, TextAnchor.MiddleCenter, new Vector2(120, 96), new Vector2(300, 200));
-        var ol = x2.gameObject.AddComponent<Outline>(); ol.effectColor = UIKit.OrangeDark; ol.effectDistance = new Vector2(5, -5);
-        UIKit.Label("info", win, Loc.T("income2_info"), 38, new Color32(0x6A, 0x5A, 0x4A, 255), TextAnchor.MiddleCenter, new Vector2(0, -70), new Vector2(840, 60));
-        RectTransform f;
-        UIKit.Button("watch", win, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 56), new Vector2(520, 124), UIKit.Blue, UIKit.BlueDark, 30, () =>
+        boostTimers.Clear(); boostTimerOf.Clear();
+        var win = Open("boosts", Loc.T("boosts"), 150 + 4 * 166);
+        for (int i = 0; i < 3; i++)
         {
-            Ads.ShowRewarded("income", () => { g.incomeBoostT = Balance.IncomeBoostSeconds; Sfx.Unlock(); Close(); Toast(Loc.T("income2") + "!"); });
-        }, out f);
-        UIKit.Icon("ad", f, UIKit.Play, new Vector2(-190, 0), 46);
-        UIKit.Label("t", f, Loc.T("watch_ad"), 46, Color.white, TextAnchor.MiddleCenter, new Vector2(24, 2), new Vector2(400, 60));
+            Boost b = (Boost)i;
+            int owned = Boosts.Owned(b);
+            bool active = Boosts.Left(b) > 0f;
+            string sub = active ? Loc.T("boost_left") + " " + Clock(Mathf.CeilToInt(Boosts.Left(b))) + (owned > 0 ? "   •   " + Loc.T("boost_owned") + " " + owned : "")
+                : owned > 0 ? Loc.T("boost_owned") + " " + owned : Loc.T("boost_none");
+            float y = -110 - i * 166;
+            if (owned > 0)
+                Row(win, y, BoostIcon(b), BoostName(b) + "  " + Minutes(Boosts.Seconds(b)), sub, null, Loc.T("use"), null, UIKit.Green, UIKit.GreenDark, true, () =>
+                {
+                    if (!Boosts.Use(b)) { Sfx.Error(); return; }
+                    Sfx.Unlock(); Fx.Confetti(Game.I.player.Chest + Vector3.up, 30);
+                    if (popupKind == "boosts") Reopen(BuildBoosts);
+                }, active ? (Color?)new Color32(0xBF, 0xF0, 0xD2, 255) : null);
+            else Row(win, y, BoostIcon(b), BoostName(b) + "  " + Minutes(Boosts.Seconds(b)), sub, null, null, null, Color.white, Color.white, active, null, active ? (Color?)new Color32(0xBF, 0xF0, 0xD2, 255) : null);
+            var row = win.GetChild(win.childCount - 1);
+            Badge2x(row, new Vector2(-282, 42));
+            if (active) { var st = row.Find("s"); if (st != null) { boostTimers.Add(st.GetComponent<Text>()); boostTimerOf.Add(b); } }
+        }
+        // a short coin boost for watching an ad
+        Row(win, -110 - 3 * 166, Icons.Get("coin"), Loc.T("income2"), "+" + Minutes(Balance.IncomeBoostSeconds), null, Loc.T("watch"), null, UIKit.Blue, UIKit.BlueDark, true, () =>
+            Ads.ShowRewarded("income", () => { Boosts.AddTime(Boost.Coins, Balance.IncomeBoostSeconds); Sfx.Unlock(); if (popupKind == "boosts") Reopen(BuildBoosts); }));
+        Badge2x(win.GetChild(win.childCount - 1), new Vector2(-282, 42));
+    }
+
+    /// <summary>Once a second: the badge on the x2 button and the countdowns in the open window.</summary>
+    void TickBoosts()
+    {
+        float left = 0f;
+        for (int i = 0; i < 3; i++) left = Mathf.Max(left, Boosts.Left((Boost)i));
+        bool on = left > 0f;
+        if (incomeBadge.gameObject.activeSelf != on) incomeBadge.gameObject.SetActive(on);
+        if (on) incomeT.text = Clock(Mathf.CeilToInt(left));
+        if (popupKind != "boosts") return;
+        for (int i = 0; i < boostTimers.Count; i++)
+        {
+            if (boostTimers[i] == null) continue;
+            Boost b = boostTimerOf[i];
+            if (Boosts.Left(b) <= 0f) { Reopen(BuildBoosts); return; }
+            boostTimers[i].text = Loc.T("boost_left") + " " + Clock(Mathf.CeilToInt(Boosts.Left(b))) + (Boosts.Owned(b) > 0 ? "   •   " + Loc.T("boost_owned") + " " + Boosts.Owned(b) : "");
+        }
     }
 }

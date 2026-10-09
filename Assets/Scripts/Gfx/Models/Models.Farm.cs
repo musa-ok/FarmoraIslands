@@ -227,6 +227,108 @@ public static partial class Models
     });
 
     /// <summary>Honey stall: counter, back shelf, yellow striped awning and a honeycomb sign, so the jars are easy to spot.</summary>
+    /// <summary>A straw hive hanging on a rope (its origin is the top of the rope).</summary>
+    public static Mesh SkepHive => Get("skephive", b =>
+    {
+        b.C(0x8A5A34); b.Cyl(V(0, -0.34f, 0), 0.02f, 0.02f, 0.36f, 5, false);
+        float[] r = { 0.12f, 0.24f, 0.31f, 0.33f, 0.3f, 0.22f };
+        for (int i = 0; i < r.Length - 1; i++)
+        {
+            b.C(i % 2 == 0 ? 0xF2B93Cu : 0xE0A12Bu);
+            b.Cyl(V(0, -0.34f - (i + 1) * 0.12f, 0), r[i + 1], r[i], 0.12f, 14, i == 0, i == r.Length - 2);
+        }
+        b.C(0x4A3426); b.Sphere(V(0, -0.74f, -0.3f), V(0.07f, 0.06f, 0.04f), 8, 5);
+    });
+
+    /// <summary>A wooden frame with three bars: one column per hive, finished honeycombs hang on it.</summary>
+    public static Mesh CombRack => Get("combrack", b =>
+    {
+        b.C(0xA8683A);
+        for (int s = -1; s <= 1; s += 2) b.RBox(V(s * 0.72f, 0.66f, 0), V(0.09f, 1.32f, 0.09f), 0.02f, 1);
+        for (int k = 0; k < 3; k++) b.RBox(V(0, 0.52f + k * 0.36f, 0), V(1.56f, 0.06f, 0.08f), 0.02f, 1);
+        b.C(0x8A5A34); b.RBox(V(0, 0.05f, 0), V(1.5f, 0.07f, 0.3f), 0.02f, 1);
+    });
+
+    /// <summary>
+    /// The tree of the bee garden at its four stages. Every hive bought is an upgrade of the tree: it gets a new
+    /// branch for the hive, a thicker trunk and a wider crown; from the second hive it blossoms, with the third it
+    /// is in full golden bloom.
+    /// </summary>
+    public static Mesh BeeOak(int lvl)
+    {
+        lvl = Mathf.Clamp(lvl, 0, 3);
+        return Get("beeoak" + lvl, b =>
+        {
+            float tr = 0.84f + lvl * 0.08f, cr = 0.78f + lvl * 0.11f;       // trunk and crown size
+            b.C(0x8A5A34); b.Cyl(V(0, 0, 0), 0.5f * tr, 0.32f * tr, 1.9f, 12, false);
+            b.C(0x7A4A24);
+            for (int i = 0; i < 5; i++) { float a = i * 1.2566f + 0.3f; b.Sphere(V(Mathf.Cos(a) * 0.42f * tr, 0.1f, Mathf.Sin(a) * 0.42f * tr), V(0.26f, 0.22f, 0.2f) * tr, 8, 5); }     // roots
+            b.Sphere(V(0.12f, 0.95f, -0.3f * tr), V(0.13f, 0.17f, 0.08f), 8, 5);                                                                                                    // a knot
+            b.C(0x8A5A34);
+            if (lvl >= 1) b.Capsule(V(0.05f, 1.5f, -0.2f), V(0.2f, 2.15f, -1.15f), 0.16f, 0.1f, 8, 2);         // the branch towards the front (first hive)
+            if (lvl >= 2) b.Capsule(V(-0.15f, 1.6f, -0.1f), V(-1.2f, 2.35f, -0.35f), 0.17f, 0.1f, 8, 2);       // left (second hive)
+            if (lvl >= 3) b.Capsule(V(0.15f, 1.6f, -0.1f), V(1.25f, 2.4f, -0.3f), 0.17f, 0.1f, 8, 2);          // right (third hive)
+            if (lvl >= 3) { b.C(0xFFC928); b.Torus(V(0, 0.75f, 0), 0.45f * tr, 0.035f, 12, 4); }               // a golden band, like the barn's ornaments
+            int f = b.Count;
+            uint[] leaf = { 0x3F9A3C, 0x4FB14A, 0x5CC64E };
+            Vector3[] at = { V(0, 3.35f, 0.25f), V(-1.0f, 3.0f, 0.3f), V(1.05f, 3.05f, 0.35f), V(0.1f, 3.0f, -0.55f), V(-0.55f, 3.75f, 0.3f), V(0.6f, 3.8f, 0.2f), V(0, 4.15f, 0.3f), V(-1.45f, 2.75f, -0.1f), V(1.5f, 2.8f, -0.05f) };
+            float[] rad = { 1.05f, 0.85f, 0.85f, 0.8f, 0.8f, 0.8f, 0.65f, 0.55f, 0.55f };
+            Vector3 mid = V(0, 3.3f, 0.2f);
+            int clumps = lvl == 0 ? 6 : lvl == 1 ? 7 : at.Length;
+            for (int i = 0; i < clumps; i++) { b.C(leaf[i % 3]); Vector3 p = mid + (at[i] - mid) * cr; b.Sphere(p, V(rad[i], rad[i] * 0.82f, rad[i]) * cr, 12, 8); }
+            if (lvl >= 2)
+            {
+                // blossoms: white with the second hive, golden as well with the third
+                for (int i = 0; i < (lvl >= 3 ? 26 : 14); i++)
+                {
+                    float a = i * 2.39996f, y = 0.25f + (i * 0.618f % 1f) * 0.7f, rr = Mathf.Sqrt(1 - (y * 2 - 1.2f) * (y * 2 - 1.2f) * 0.4f);
+                    Vector3 p = mid + V(Mathf.Cos(a) * rr * 1.75f, (y - 0.45f) * 2.0f, Mathf.Sin(a) * rr * 1.2f - 0.1f) * cr;
+                    b.C(lvl >= 3 && i % 2 == 0 ? 0xFFD84Au : 0xFFFFFFu); b.Sphere(p, 0.085f, 6, 4);
+                }
+            }
+            b.Sway(f, 2.2f, 4.8f, 0.35f);
+        });
+    }
+
+    public static Mesh Barrel => Get("barrel", b =>
+    {
+        b.C(0xA8683A); b.Cyl(V(0, 0, 0), 0.24f, 0.29f, 0.3f, 12, false, true); b.Cyl(V(0, 0.3f, 0), 0.29f, 0.24f, 0.3f, 12, true);
+        b.C(0x6E7480); b.Torus(V(0, 0.1f, 0), 0.265f, 0.02f, 12, 4); b.Torus(V(0, 0.5f, 0), 0.265f, 0.02f, 12, 4);
+        b.C(0x8A5A34); b.Cyl(V(0, 0.6f, 0), 0.2f, 0.2f, 0.012f, 12, true);
+    });
+
+    public static Mesh HoneyPot => Get("honeypot", b =>
+    {
+        b.C(0xD9A05B); b.Sphere(V(0, 0.16f, 0), V(0.17f, 0.17f, 0.17f), 12, 8);
+        b.C(0xC98A4A); b.Cyl(V(0, 0.27f, 0), 0.11f, 0.12f, 0.06f, 12, false);
+        b.C(0xF2B21C); b.Cyl(V(0, 0.31f, 0), 0.105f, 0.105f, 0.02f, 12, true);
+        b.Sphere(V(0.1f, 0.24f, -0.1f), V(0.04f, 0.07f, 0.03f), 6, 5);          // a drip of honey
+    });
+
+    /// <summary>A low garden fence around a w by d patch, open in the middle of the east side (it is only for looks: nothing collides with it).</summary>
+    public static Mesh GardenFence(float w, float d)
+    {
+        return Get("gardenfence" + w + "_" + d, b =>
+        {
+            float hw = w * 0.5f, hd = d * 0.5f;
+            System.Action<Vector3, Vector3> side = (from, to) =>
+            {
+                float len = Vector3.Distance(from, to); int posts = Mathf.Max(2, Mathf.RoundToInt(len / 0.9f) + 1);
+                Vector3 dir = (to - from) / len; float yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
+                b.C(0xA8552E);
+                for (int i = 0; i < posts; i++) { Vector3 p = Vector3.Lerp(from, to, i / (float)(posts - 1)); b.RBox(p + V(0, 0.22f, 0), V(0.1f, 0.44f, 0.1f), 0.02f, 1); b.C(0xC46A3C); b.Sphere(p + V(0, 0.46f, 0), 0.06f, 6, 4); b.C(0xA8552E); }
+                b.Push((from + to) * 0.5f, V(0, yaw, 0));
+                b.C(0xB96036); b.RBox(V(0, 0.32f, 0), V(0.05f, 0.06f, len), 0.015f, 1); b.RBox(V(0, 0.16f, 0), V(0.05f, 0.06f, len), 0.015f, 1);
+                b.Pop();
+            };
+            side(V(-hw, 0, -hd), V(-hw, 0, hd));            // west
+            side(V(-hw, 0, hd), V(hw, 0, hd));              // north
+            side(V(-hw, 0, -hd), V(hw, 0, -hd));            // south
+            side(V(hw, 0, hd), V(hw, 0, hd * 0.42f));       // east, in two parts with the gate between them
+            side(V(hw, 0, -hd * 0.42f), V(hw, 0, -hd));
+        });
+    }
+
     public static Mesh HoneyStand => Get("honeystand", b =>
     {
         b.C(0xB7774A); b.RBox(V(0, 0.3f, 0), V(1.5f, 0.6f, 0.8f), 0.04f, 1);
@@ -264,6 +366,38 @@ public static partial class Models
         b.C(0xFFFFFF); for (int sx = -1; sx <= 1; sx += 2) b.Sphere(V(sx * 0.035f, 0.03f, 0), V(0.03f, 0.006f, 0.02f), 5, 3);
     });
     public static Mesh SignPost => Get("signpost", b => { b.C(0xB7774A); b.Cyl(V(0, 0, 0), 0.04f, 0.035f, 1f, 6, true); });
+
+    /// <summary>The woolly part of a sheep (drawn with the animal material, like the other animals' bodies).</summary>
+    public static Mesh SheepBody => Get("sheep", b =>
+    {
+        b.C(0xFBF7EE); b.Blob(V(0, 0.43f, -0.03f), V(0.25f, 0.21f, 0.33f), 0.11f, 3.2f, 1.3f, 2);
+        b.Blob(V(0, 0.66f, 0.3f), V(0.11f, 0.08f, 0.11f), 0.1f, 4f, 2.7f, 1);           // the tuft on its head
+        b.Sphere(V(0, 0.46f, -0.37f), V(0.06f, 0.06f, 0.06f), 7, 5);                     // tail
+    });
+    public static Mesh SheepBits => Get("sheepbits", b =>
+    {
+        b.C(0x4A4250); b.RBox(V(0, 0.52f, 0.36f), V(0.2f, 0.22f, 0.24f), 0.085f, 2);     // face
+        for (int s = -1; s <= 1; s += 2)
+        {
+            b.Push(V(s * 0.13f, 0.6f, 0.3f), V(0, 0, s * -68)); b.Sphere(V(0, 0.05f, 0), V(0.035f, 0.08f, 0.045f), 6, 4); b.Pop();      // ears
+            for (int sz = -1; sz <= 1; sz += 2) b.RBox(V(s * 0.12f, 0.12f, sz * 0.19f - 0.03f), V(0.075f, 0.26f, 0.075f), 0.03f, 1);     // legs
+        }
+        b.C(0xFFFFFF); for (int s = -1; s <= 1; s += 2) b.Sphere(V(s * 0.065f, 0.56f, 0.475f), 0.028f, 6, 4);
+        b.C(0x1E1A24); for (int s = -1; s <= 1; s += 2) b.Sphere(V(s * 0.067f, 0.56f, 0.493f), 0.015f, 6, 4);
+        b.C(0xF6B8B2); b.Sphere(V(0, 0.47f, 0.485f), V(0.035f, 0.022f, 0.015f), 6, 4);
+    });
+
+    /// <summary>A round bale of hay lying on its side.</summary>
+    public static Mesh HayBale => Get("haybale", b =>
+    {
+        b.Push(V(0.3f, 0.4f, 0), V(0, 0, 90));
+        b.C(0xF0CE6E); b.Cyl(V(0, 0, 0), 0.4f, 0.4f, 0.6f, 14, true, true);
+        b.C(0xD9B24A); b.Torus(V(0, 0.15f, 0), 0.4f, 0.016f, 14, 4); b.Torus(V(0, 0.45f, 0), 0.4f, 0.016f, 14, 4);
+        b.C(0xE3BE58); b.Torus(V(0, 0.602f, 0), 0.24f, 0.02f, 12, 4); b.Torus(V(0, 0.602f, 0), 0.09f, 0.02f, 8, 4);
+        b.Torus(V(0, -0.002f, 0), 0.24f, 0.02f, 12, 4); b.Torus(V(0, -0.002f, 0), 0.09f, 0.02f, 8, 4);
+        b.Pop();
+        b.Shade(0, 0, 0.8f, 0.86f);
+    });
 
     public static Mesh GooseBody => Get("goose", b =>
     {

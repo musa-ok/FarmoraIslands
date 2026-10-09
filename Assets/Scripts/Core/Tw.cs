@@ -17,6 +17,17 @@ public static class Tw
 
     static readonly List<T> list = new List<T>();
     static readonly List<T> pending = new List<T>();
+    static readonly Stack<T> spare = new Stack<T>();
+
+    static T New() { return spare.Count > 0 ? spare.Pop() : new T(); }
+    static void Recycle(T t) { t.f = null; t.done = null; t.ease = null; t.owner = null; t.t = 0; spare.Push(t); }
+
+    /// <summary>Drops every tween that belongs to this owner (used when a pooled object is put away).</summary>
+    public static void Stop(UnityEngine.Object owner)
+    {
+        for (int i = list.Count - 1; i >= 0; i--) if (list[i].owned && list[i].owner == owner) { Recycle(list[i]); list.RemoveAt(i); }
+        for (int i = pending.Count - 1; i >= 0; i--) if (pending[i].owned && pending[i].owner == owner) { Recycle(pending[i]); pending.RemoveAt(i); }
+    }
 
     public static float OutCubic(float x) { x = 1 - x; return 1 - x * x * x; }
     public static float InCubic(float x) { return x * x * x; }
@@ -40,7 +51,9 @@ public static class Tw
 
     public static void Run(float dur, Action<float> f, Action done = null, float delay = 0f, Func<float, float> ease = null, UnityEngine.Object owner = null)
     {
-        pending.Add(new T { dur = Mathf.Max(dur, 0.0001f), f = f, done = done, delay = delay, ease = ease ?? Linear, owner = owner, owned = owner != null });
+        T t = New();
+        t.t = 0; t.dur = Mathf.Max(dur, 0.0001f); t.f = f; t.done = done; t.delay = delay; t.ease = ease ?? Linear; t.owner = owner; t.owned = owner != null;
+        pending.Add(t);
     }
 
     public static void After(float delay, Action done, UnityEngine.Object owner = null) { Run(0.0001f, null, done, delay, null, owner); }
@@ -85,7 +98,7 @@ public static class Tw
         for (int i = list.Count - 1; i >= 0; i--)
         {
             T t = list[i];
-            if (t.owned && t.owner == null) { list.RemoveAt(i); continue; }
+            if (t.owned && t.owner == null) { list.RemoveAt(i); Recycle(t); continue; }
             if (t.delay > 0) { t.delay -= dt; continue; }
             t.t += dt / t.dur;
             float k = Mathf.Clamp01(t.t);
@@ -93,7 +106,9 @@ public static class Tw
             if (t.t >= 1f)
             {
                 list.RemoveAt(i);
-                if (t.done != null) t.done();
+                var done = t.done;
+                Recycle(t);
+                if (done != null) done();
             }
         }
     }

@@ -7,7 +7,7 @@ using UnityEngine;
 /// </summary>
 public class Island
 {
-    public const int X0 = -8, Z0 = -12, W = 72, H = 60, PPC = 4;
+    public const int X0 = -20, Z0 = -16, W = 84, H = 88, PPC = 4;       // (H was 60: the sea to the north, out to the lighthouse, is part of the map now)
     const float R = 0.45f;                      // corner radius of the coastline
     static readonly float[] Off = { 0f, 0.12f, 0.27f };
     static readonly float[] YTop = { 0f, -0.1f, -0.38f };
@@ -23,6 +23,8 @@ public class Island
     public static readonly Biome Blossom = new Biome(0xA9E88F, 0x8AD070, 0xC98A6A);
     public static readonly Biome Autumn = new Biome(0xF0B347, 0xD9952E, 0xA8683A);
     public static readonly Biome Jungle = new Biome(0x4FB86A, 0x3E9C56, 0x8A5A34);
+    public static readonly Biome Tropic = new Biome(0xA6E86A, 0x8DD653, 0xD9B56E);       // lush, sunlit green over sandy banks
+    public static readonly Biome Rock = new Biome(0xC2BDB0, 0xA8A396, 0x7E786C, 0xD6D1C4);
     public static readonly Biome Clay = new Biome(0xE8A070, 0xD08655, 0xB56A40);
     public static readonly Biome Heath = new Biome(0xC6B6F6, 0xA797E0, 0x8A7ACB);
     public static readonly Biome Moss = new Biome(0x6FD9B5, 0x54BF9B, 0x3E9C8A);
@@ -30,6 +32,7 @@ public class Island
     public static readonly Biome Clover = new Biome(0x5FCB6A, 0x49B055, 0x9A6A3F);
     public static readonly Biome Mint = new Biome(0xB6F0CF, 0x95D9B2, 0x6FB89A);
     public static readonly Biome Savanna = new Biome(0xDCCB6A, 0xC2B052, 0x9A7B3F);
+    public static readonly Biome Honey = new Biome(0xF4D873, 0xDDB94F, 0xB5803A);
     public static readonly Biome Volcanic = new Biome(0x8A8F9C, 0x6F7482, 0xE8552B, 0x4A4F5C);
     public const float WaterY = -0.6f;
 

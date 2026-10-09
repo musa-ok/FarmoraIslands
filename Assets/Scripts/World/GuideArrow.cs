@@ -45,6 +45,14 @@ public class GuideArrow : MonoBehaviour
             else anyGrowing = true;
         }
 
+        // a destination chosen on the world map comes first
+        if (wantedPad != null)
+        {
+            wantedT -= 0.4f;
+            Pad wp = w.PadFor(wantedPad);
+            if (wp == null || wantedT <= 0) wantedPad = null;
+            else { Set(wp.Pos, 1.3f); hint = string.Format(Loc.T("hint_buy"), wp.title); return; }
+        }
         // standing on a field that needs hands: explain the button, no arrow needed
         Field on = pl.OnField;
         if (on != null && on.phase != Field.Phase.Grow && !(on.phase == Field.Phase.Harvest && !pl.inv.HasSpace))
@@ -53,6 +61,9 @@ public class GuideArrow : MonoBehaviour
             hint = Loc.T((pl.toolOn ? "hint_walk_" : "hint_press_") + step);
             return;
         }
+
+        // then the tutorial lesson, when it can be done right now
+        if (Tutorial.Guide(this)) return;
 
         // hands full (or nothing left to pick): go and sell
         Market m = w.NearestMarket(pp);
@@ -78,6 +89,15 @@ public class GuideArrow : MonoBehaviour
     }
 
     void Set(Vector3 p, float top) { target = p; topOffset = top; has = true; }
+
+    /// <summary>Points at a place with a line of advice (used by the tutorial).</summary>
+    public void Point(Vector3 p, float top, string text) { Set(p, top); hint = text; }
+    /// <summary>Advice without a place to go (the thing to press is on the HUD).</summary>
+    public void Say(string text) { has = false; hint = text; }
+
+    string wantedPad; float wantedT;
+    /// <summary>The player chose "go" on the world map: lead there until it is bought (or two minutes pass).</summary>
+    public void LeadTo(string padId) { wantedPad = padId; wantedT = 120f; think = 0; }
 
     void Update()
     {

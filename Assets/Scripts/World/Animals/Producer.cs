@@ -34,7 +34,7 @@ public class Producer : MonoBehaviour
         if (ready.Count == 0) return false;
         int last = ready.Count - 1;
         it = kinds[last]; from = ready[last].transform.position;
-        Destroy(ready[last]);
+        Pool.Release(ready[last]);
         ready.RemoveAt(last); kinds.RemoveAt(last);
         return true;
     }
@@ -43,7 +43,7 @@ public class Producer : MonoBehaviour
     public bool Push(Item it)
     {
         if (Full) return false;
-        var go = Models.Make("item", Models.ItemMesh(it), Mats.Toon, transform);
+        var go = Pool.Get("item", Models.ItemMesh(it), Mats.Toon, transform);
         go.transform.position = slots[ready.Count] + Vector3.up * 0.12f;
         Tw.Pop(go.transform, 1.25f, 0.35f);
         ready.Add(go); kinds.Add(it);
@@ -73,7 +73,7 @@ public class Producer : MonoBehaviour
                 Item it = kinds[last];
                 ready.RemoveAt(last); kinds.RemoveAt(last);
                 Vector3 from = go.transform.position;
-                Destroy(go);
+                Pool.Release(go);
                 pl.inv.pending++;
                 Fx.Fly(Models.ItemMesh(it), Mats.Toon, from, () => pl.stack.TopWorld, 0.3f, 1.2f, 1.2f, () => { pl.inv.pending--; pl.inv.Add(it); Sfx.Pop(1.2f); });
             }

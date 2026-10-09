@@ -35,11 +35,17 @@ public class GemPickup : MonoBehaviour
         if (sparkT <= 0) { sparkT = Random.Range(0.5f, 1.1f); Fx.Sparkle(transform.position + Vector3.up * 0.35f, glint, 1, 0.25f); }
         var g = Game.I;
         Vector3 d = g.player.transform.position - transform.position; d.y = 0;
-        if (d.magnitude < 0.85f && g.state == Game.State.Playing)
+        if (d.magnitude < 0.85f && g.state == Game.State.Playing) Collect(model.position);
+    }
+
+    /// <summary>Picks it up (the farmer walked over it, or the cat fetched it): it flies to the farmer from here.</summary>
+    public void Collect(Vector3 from)
+    {
+        if (taken) return;
+        var g = Game.I;
         {
             taken = true;
             g.world.gems.Remove(this);
-            Vector3 from = model.position;
             Destroy(gameObject);
             if (lucky)
             {

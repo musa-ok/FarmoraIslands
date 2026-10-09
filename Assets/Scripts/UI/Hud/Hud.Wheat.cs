@@ -34,7 +34,7 @@ public partial class Hud
             Silo.UpgradeCost, Save.D.siloLvl >= Silo.MaxLvl, Loc.T("upgrade"), () => { Save.D.siloLvl++; Sfx.Hire(); }, BuildWheatFarm);
     }
 
-    // ---- bakery: oven level and what to bake
+    // ---- bakery: what is inside, the oven's level, the helper
     public void ShowBakery(bool on)
     {
         if (!on) { if (popupKind == "bakery") Close(); return; }
@@ -45,13 +45,17 @@ public partial class Hud
     void BuildBakery()
     {
         var g = Game.I;
-        var win = Open("bakery", Loc.T("bakery"), 668, false, -360);
-        int lvl = Save.D.bakeryLvl;
-        Row(win, -110, Icons.Of(Item.Bread), Loc.T("prod0"), Bakery.Need + " " + Loc.T("wheat_word") + " → " + g.PriceOf(Item.Bread), null, null, null, Color.white, Color.white, true, null);
+        var sd = Save.D;
+        var win = Open("bakery", Loc.T("bakery"), 668, false, -340);
+        int lvl = sd.bakeryLvl;
+        // flour -> dough -> bread
+        Row(win, -110, Icons.Of(Item.Bread), Loc.T("prod0"), "1 → " + g.PriceOf(Item.Bread) + "     " + Loc.T("flour_word") + " " + sd.bakeryFlour + "  •  " + Loc.T("dough_word") + " " + sd.bakeryDough,
+            Icons.Of(Item.Flour), null, null, Color.white, Color.white, true, null);
         BuyRow(win, -276, Icons.Get("oven"), Loc.T("oven") + "  " + Loc.T("lvl") + (lvl + 1),
             Loc.T("fast") + " +" + (lvl * 50) + "%" + (lvl >= Bakery.MaxLvl ? "" : " → +" + ((lvl + 1) * 50) + "%"),
             Bakery.UpgradeCost, lvl >= Bakery.MaxLvl, Loc.T("upgrade"), () => { Save.D.bakeryLvl++; Sfx.Unlock(); Fx.Confetti(g.player.Chest + Vector3.up, 24); }, BuildBakery);
-        if (Save.D.bakeryWorker) Row(win, -442, Icons.Get("farmhand1"), Loc.T("farm_worker"), Loc.T("hired"), null, null, null, Color.white, Color.white, true, null);
+        SecondLine(win.GetChild(win.childCount - 1), Loc.T("capacity_word") + " " + Balance.BakeryFlourCap(lvl) + (lvl >= Bakery.MaxLvl ? "" : " → " + Balance.BakeryFlourCap(lvl + 1)));
+        if (sd.bakeryWorker) Row(win, -442, Icons.Get("farmhand1"), Loc.T("farm_worker"), Loc.T("hired"), null, null, null, Color.white, Color.white, true, null);
         else BuyRow(win, -442, Icons.Get("farmhand1"), Loc.T("farm_worker"), Loc.T("farm_worker_info"), Bakery.WorkerCost, false, Loc.T("hire"), g.world.bakery.Hire, BuildBakery);
     }
 }

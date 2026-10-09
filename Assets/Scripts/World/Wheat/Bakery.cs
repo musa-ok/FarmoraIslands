@@ -2,18 +2,21 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Bakery: stand in the ring to hand over wheat and to open its panel. The oven bakes bread
-/// (three sheaves a loaf); upgrading it bakes faster. A hired helper carries a full shelf to the barn storage.
+/// Bakery, the end of the wheat chain: stand in the ring to hand over flour from the mill and to open its panel.
+/// It bakes bread only (the cake it once made from eggs and milk was taken out).
+/// The flour is kneaded into dough and the dough is baked into bread; upgrading the oven bakes faster.
+/// A hired helper carries a full shelf to the barn storage.
 /// </summary>
 public class Bakery : MonoBehaviour
 {
-    public const int Need = Balance.BreadNeedsWheat, MaxLvl = Balance.BakeryMaxLevel, WorkerCost = Balance.BakeryWorkerCost;
+    public const int MaxLvl = Balance.BakeryMaxLevel, WorkerCost = Balance.BakeryWorkerCost;
+    public static float KneadTime => Balance.KneadTime / Boosts.ProductionMul;
     public static int UpgradeCost => Balance.BakeryUpgradeCost[Mathf.Clamp(Save.D.bakeryLvl, 0, Balance.BakeryUpgradeCost.Length - 1)];
-    public static float BakeTime => Balance.BakeTime(Save.D.bakeryLvl);
+    public static float BakeTime => Balance.BakeTime(Save.D.bakeryLvl) / Boosts.ProductionMul;
 
     public Vector3 ringPos, chimney;
     public Producer shelf;
-    Transform ring; Material ringFill; float hover, giveT, bakeT, smokeT;
+    Transform ring; Material ringFill; float hover, giveT, bakeT, kneadT, smokeT;
     UnityEngine.UI.Text wheatT; Transform barRoot; int shownW = -1;
     bool wasInside;
     Carrier helper;
@@ -31,7 +34,7 @@ public class Bakery : MonoBehaviour
         b.ringFill = new Material(Mats.Flat);
         b.ringFill.SetColor("_Tint", new Color(1, 1, 1, 0));
         Models.Make("fill", Models.CircleFill, b.ringFill, ringGo.transform, false);
-        // stock sign above the roof: how much wheat is waiting inside
+        // stock sign above the roof: how much flour is waiting inside (dough already kneaded counts too)
         var cvGo = new GameObject("stock");
         cvGo.transform.SetParent(parent, false);
         var cv = cvGo.AddComponent<Canvas>();
@@ -42,7 +45,7 @@ public class Bakery : MonoBehaviour
         rt.position = pos + new Vector3(-0.2f, 3.75f, 0);
         b.barRoot = rt;
         var bg = UIKit.Panel("bg", rt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(300, 112), UIKit.Cream, 56);
-        UIKit.Icon("w", bg.transform, Icons.Of(Item.Wheat), new Vector2(-82, 0), 92);
+        UIKit.Icon("w", bg.transform, Icons.Of(Item.Flour), new Vector2(-82, 0), 92);
         b.wheatT = UIKit.Label("wt", bg.transform, "0", 66, UIKit.Ink, TextAnchor.MiddleLeft, new Vector2(60, 2), new Vector2(160, 100));
         b.Sync(false);
         return b;
@@ -68,21 +71,36 @@ public class Bakery : MonoBehaviour
         ringFill.SetColor("_Tint", new Color(1, 1, 1, hover * 0.25f));
         if (inside != wasInside) { wasInside = inside; GameEvents.Panel(this, inside); }
         if (g.rig != null) barRoot.rotation = g.rig.cam.transform.rotation;
-        if (Save.D.bakeryWheat != shownW)
+        var sd = Save.D;
+        int stock = sd.bakeryFlour + sd.bakeryDough;
+        if (stock != shownW)
         {
-            shownW = Save.D.bakeryWheat; wheatT.text = shownW.ToString();
-            wheatT.color = shownW < Need ? new Color32(0xE8, 0x38, 0x3C, 255) : (Color)UIKit.Ink;
+            shownW = stock; wheatT.text = shownW.ToString();
+            wheatT.color = shownW < 1 ? new Color32(0xE8, 0x38, 0x3C, 255) : (Color)UIKit.Ink;
         }
 
-        // standing in the ring hands over wheat from the backpack
+        // standing in the ring hands over flour from the backpack
         giveT -= dt;
-        if (inside && giveT <= 0 && pl.inv.Remove(Item.Wheat))
+        if (inside && giveT <= 0)
         {
-            giveT = 0.05f;
-            Fx.Fly(Models.ItemMesh(Item.Wheat), Mats.Toon, pl.stack.TopWorld, () => transform.position + new Vector3(0.55f, 0.7f, -1.2f), 0.26f, 1.0f, 1.1f, () => { Save.D.bakeryWheat++; Save.Dirty(); });
+            if (sd.bakeryFlour < Balance.BakeryFlourCap(sd.bakeryLvl) && pl.inv.Remove(Item.Flour))
+            {
+                sd.bakeryFlour++;
+                giveT = 0.05f;
+                Save.Dirty();
+                Fx.Fly(Models.ItemMesh(Item.Flour), Mats.Toon, pl.stack.TopWorld, () => transform.position + new Vector3(0.55f, 0.7f, -1.2f), 0.26f, 1.0f, 1.1f, null);
+            }
         }
 
-        if (Save.D.bakeryWheat >= Need && !shelf.Full)
+        // kneading: flour becomes dough
+        if (sd.bakeryFlour > 0 && sd.bakeryDough < Balance.DoughCap)
+        {
+            kneadT += dt;
+            if (kneadT >= KneadTime) { kneadT = 0; sd.bakeryFlour--; sd.bakeryDough++; Save.Dirty(); }
+        }
+
+        // baking: dough becomes bread
+        if (sd.bakeryDough > 0 && !shelf.Full)
         {
             bakeT += dt;
             smokeT -= dt;
@@ -90,8 +108,9 @@ public class Bakery : MonoBehaviour
             if (bakeT >= BakeTime)
             {
                 bakeT = 0;
-                Save.D.bakeryWheat -= Need; Save.Dirty();
+                sd.bakeryDough--;
                 shelf.Push(Item.Bread);
+                Save.Dirty();
                 Sfx.Pop(0.9f);
             }
         }

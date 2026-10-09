@@ -78,6 +78,7 @@ public class Market : MonoBehaviour
             {
                 Fx.Float(pl.Chest + Vector3.up * 0.8f, "+" + gain, Mats.Hex(0xFFE04A));
                 gain = 0;
+                if (pl.inv.SellableCount == 0) Ads.Break("sale");       // everything is sold: a natural break
             }
         }
     }

@@ -8,13 +8,14 @@ using UnityEngine.Rendering.Universal;
 /// <summary>Entry point. The scene is empty: the whole game is assembled here at start-up.</summary>
 public class Game : MonoBehaviour
 {
-    public enum State { Playing, Mini, Map, Intro }
+    public enum State { Playing, Mini, Map, Intro, Cine }       // Cine: the ending is playing
     /// <summary>Set by the test bot to start straight in the game.</summary>
     public static bool SkipIntro;
 
     public static Game I;
-    /// <summary>Shows the "TEST" top-up button in Settings. Set to false before a store release.</summary>
-    public const bool TestTools = true;
+    /// <summary>Test mode (free purchases, test ads, a top-up button in Settings). It is the "testMode" switch in
+    /// Assets/Resources/services.json and must be off in a store build.</summary>
+    public static bool TestTools => Services.C.testMode;
     public static int TotalEarned;
 
     public State state;
@@ -30,7 +31,10 @@ public class Game : MonoBehaviour
     public bool raining;
     /// <summary>A window is open over the game.</summary>
     public bool PopupOpen => hud.PopupOpen;
-    public float incomeBoostT;          // seconds of "2x income" left (rewarded ad)
+    float goalT;
+    int iconFrame;
+    /// <summary>How many times the icons had to be drawn again (0 on a healthy device).</summary>
+    public static int iconRedraws;
     float rainIn = 150f, rainLeft;
 
     // keeps things correct when the editor enters play mode without a domain reload
@@ -56,8 +60,6 @@ public class Game : MonoBehaviour
         GameEvents.Clear();
         Balance.Check();
         GameEvents.CropHarvested += (crop, n, byPlayer) => AddCropXp(crop, n);
-        Ads.Init();
-        Store.Init();
 #if UNITY_WEBGL && !UNITY_EDITOR
         Application.targetFrameRate = -1;   // let the browser pace frames
 #else
@@ -72,6 +74,20 @@ public class Game : MonoBehaviour
 
         Save.Load();
         Loc.Init(Save.D.lang);
+        // listeners (they read the save, so they come after it is loaded)
+        Ads.Init();
+        Store.Init();
+        Progress.Init();
+        Stats.Init();
+        Quests.Init();
+        Achievements.Init();
+        Tutorial.Init();
+        Collection.Init();
+        Analytics.Init();
+        Haptics.Init();
+        Rating.Init();
+        Season.Init();
+        Notify.Init();
         Mats.Init();
         UIKit.Init();
 
@@ -89,6 +105,7 @@ public class Game : MonoBehaviour
         RenderSettings.ambientMode = AmbientMode.Flat;
         RenderSettings.ambientLight = Color.white;
         RenderSettings.fog = false;
+        DayNight.Create(this);
 
         // ---- camera
         var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
@@ -120,7 +137,7 @@ public class Game : MonoBehaviour
             if (module.actionsAsset == null) module.AssignDefaultActions();
         }
 
-        Sfx.Enabled = Save.D.sound;
+        Sfx.Enabled = Save.D.sound; Sfx.MusicOn = Save.D.music;
         Sfx.Create(transform);
         Fx.Create(transform);
 
@@ -132,8 +149,7 @@ public class Game : MonoBehaviour
         water.position = new Vector3(0, Island.WaterY, 0);
 
         // ---- far scenery
-        var lh = Models.Make("Lighthouse", Models.Lighthouse, Mats.Toon, transform);
-        lh.transform.position = new Vector3(2f, Island.WaterY, 64f);
+        // (the lighthouse that stood far out to the north as scenery is a real place now: see World.AddLighthouse)
         for (int i = 0; i < 6; i++)
         {
             var c = Models.Make("Cloud", Models.Cloud(i), Mats.Toon, transform, false);
@@ -143,6 +159,7 @@ public class Game : MonoBehaviour
 
         Icons.Init();
 
+        Pool.Reset(transform);
         world = new GameObject("World").AddComponent<World>();
         world.transform.SetParent(transform, false);
         world.Build();
@@ -181,7 +198,7 @@ public class Game : MonoBehaviour
     }
 
     // ================================================================== economy
-    public float MoveSpeed => player.riding != null ? Tractor.Speed : Balance.WalkSpeed * (1f + Balance.WalkSpeedPerLevel * Save.D.speedLvl) * (player.Boosted ? Player.VehicleSpeed(Save.D.vehicle) : 1f);
+    public float MoveSpeed => player.riding != null ? Tractor.Speed : Balance.WalkSpeed * Pet.WalkMul * (1f + Balance.WalkSpeedPerLevel * Save.D.speedLvl) * (player.Boosted ? Player.VehicleSpeed(Save.D.vehicle) : 1f);
 
     /// <summary>Crops level up as you harvest them; every level adds 15% to their price.</summary>
     public static int CropLevel(Item it)
@@ -213,16 +230,17 @@ public class Game : MonoBehaviour
     /// <summary>What an item is worth with the player's income upgrade and crop level, before any boost.</summary>
     public static float BasePrice(Item it)
     {
-        return Balance.Price[(int)it] * (1f + Balance.PricePerIncomeLevel * Save.D.priceLvl) * (1f + Balance.PricePerCropLevel * CropLevel(it));
+        return Balance.Price[(int)it] * (1f + Balance.PricePerIncomeLevel * Save.D.priceLvl) * (1f + Balance.PricePerCropLevel * CropLevel(it)) * Prestige.PriceMul;
     }
 
     public int PriceOf(Item it)
     {
-        return Mathf.CeilToInt(BasePrice(it) * (incomeBoostT > 0 ? Balance.IncomeBoostMul : 1f));
+        return Mathf.CeilToInt(BasePrice(it) * Boosts.CoinMul * Season.PriceMul(it) * Pet.PriceMul);
     }
 
     public void AddCoins(int n) { Save.D.coins += n; TotalEarned += n; Save.Dirty(); GameEvents.Coins(n); }
-    public void AddGems(int n) { Save.D.gems += n; Save.Dirty(); GameEvents.Gems(n); }
+    /// <summary>earned: emeralds won by playing, which also fill the piggy bank (not bought ones, the mine's, or the piggy bank's own).</summary>
+    public void AddGems(int n, bool earned = true) { Save.D.gems += n; if (earned) Store.FeedPiggy(n); Save.Dirty(); GameEvents.Gems(n); }
     public void AddBlocks(int n) { Save.D.blocks += n; Save.Dirty(); }
 
     public bool Spend(Cur cur, int n)
@@ -242,25 +260,16 @@ public class Game : MonoBehaviour
         return true;
     }
 
-    // backpack, speed, income, fishing rod
-
-    public int UpgradeLevel(int i) { return i == 0 ? Save.D.capLvl : i == 1 ? Save.D.speedLvl : i == 2 ? Save.D.priceLvl : Save.D.rodLvl; }
-    public int UpgradeMax(int i) { return Balance.UpgradeMax[i]; }
-    public int UpgradeCost(int i) { return Balance.UpgradeCost(i, UpgradeLevel(i)); }
-
-    public bool BuyUpgrade(int i)
-    {
-        if (UpgradeLevel(i) >= Balance.UpgradeMax[i] || !Spend(Cur.Coin, UpgradeCost(i))) return false;
-        if (i == 0) Save.D.capLvl++; else if (i == 1) Save.D.speedLvl++; else if (i == 2) Save.D.priceLvl++; else Save.D.rodLvl++;
-        Save.Dirty();
-        hud.RefreshInventory();
-        GameEvents.Upgrade(i, UpgradeLevel(i));
-        return true;
-    }
-
     public void ResetProgress()
     {
         Save.Reset();
+        Save.D.firstSeen = Offline.Now;
+        Restart();
+    }
+
+    /// <summary>Builds the whole game again from what is in the save now.</summary>
+    public void Restart()
+    {
         Tw.Clear();
         InputCtl.Locked = false;
         I = null;
@@ -269,15 +278,16 @@ public class Game : MonoBehaviour
     }
 
     // ================================================================== modes
+    float netT;
+
     public void ActionDown()
     {
-        if (state != State.Playing) return;
+        if (state != State.Playing || InputCtl.Blocked) return;
         switch (player.action)
         {
             case ActionKind.Tree: if (player.nearTree != null && player.nearTree.ripe) StartMini(player.nearTree); return;
             case ActionKind.Milk: if (player.nearCow != null) StartMini(player.nearCow); return;
-            case ActionKind.Fish: if (player.nearFishing != null) { Sfx.Tap(); player.nearFishing.Press(player); } return;
-            case ActionKind.Honey: if (player.nearHive != null) world.apiary.Harvest(player.nearHive, player); return;
+            case ActionKind.Fish: if (player.nearFishing != null) { hud.CloseKind("farm1"); Sfx.Tap(); player.nearFishing.Press(player); } return;
             case ActionKind.Tractor:
                 if (player.riding != null) player.riding.Dismount();
                 else if (player.nearTractor != null) player.nearTractor.Mount(player);
@@ -355,12 +365,23 @@ public class Game : MonoBehaviour
             }
         }
         player.frozen = rig.Peeking;
-        if (incomeBoostT > 0) incomeBoostT -= Time.unscaledDeltaTime;
+        if (state != State.Intro) Boosts.Tick(Time.unscaledDeltaTime);
         Ads.Tick(dt);
+        // without a connection the game waits (unless the offline pack was bought)
+        netT -= Time.unscaledDeltaTime;
+        if (netT <= 0) { netT = 1f; hud.ShowNoNet(state != State.Intro && !Net.MayPlay); }
         // what the staff earned while the game was closed is shown as soon as nothing else is on screen
         if (Offline.PendingCoins > 0 && state == State.Playing && !hud.PopupOpen && !hud.AdShowing && !rig.Peeking) hud.OpenOffline();
+        else if (Rating.Due && state == State.Playing && !hud.PopupOpen && !hud.AdShowing && !rig.Peeking) hud.OpenRate();
         Tw.Tick(dt);
         Save.Tick(Time.unscaledDeltaTime);
+        Analytics.Tick(Time.unscaledDeltaTime);
+        // icons are drawn before the first frame; on phones where that came out empty they are drawn again
+        iconFrame++;
+        if ((iconFrame == 3 || iconFrame == 40 || iconFrame == 200) && Icons.LooksBlank()) { Icons.Redraw(); iconRedraws++; }
+        // once a second: new customers arrive, and the day's quests are made when the date changes
+        goalT -= Time.unscaledDeltaTime;
+        if (goalT <= 0 && state != State.Intro) { goalT = 1f; Quests.Refresh(); Tutorial.Check(); if (Orders.Tick()) hud.OrdersChanged(); Ending.Check(); }
 
         if (state == State.Mini)
         {
@@ -386,7 +407,7 @@ public class Game : MonoBehaviour
 
         // Android back button / Esc
         var kb = Keyboard.current;
-        if (kb != null && kb.spaceKey.wasPressedThisFrame && state == State.Playing && player.action != ActionKind.None) ActionDown();
+        if (kb != null && kb.spaceKey.wasPressedThisFrame && state == State.Playing && player.action != ActionKind.None && !InputCtl.Blocked) ActionDown();
         if (kb != null && kb.eKey.wasPressedThisFrame) ActionAlt();
         if (kb != null && kb.escapeKey.wasPressedThisFrame)
         {
@@ -402,9 +423,9 @@ public class Game : MonoBehaviour
         water.position = new Vector3(Mathf.Round(f.x), Island.WaterY, Mathf.Round(f.z));
     }
 
-    void OnApplicationPause(bool paused) { Offline.Away(paused); if (paused) Save.Flush(); }
+    void OnApplicationPause(bool paused) { Offline.Away(paused); if (paused) { Analytics.SessionEnd(); Notify.Schedule(); Save.Flush(); } else Notify.Cancel(); }
     void OnApplicationFocus(bool focus) { if (!focus) Save.Flush(); }
-    void OnApplicationQuit() { Save.Flush(); }
+    void OnApplicationQuit() { Analytics.SessionEnd(); Notify.Schedule(); Save.Flush(); }
 }
 
 /// <summary>Starts a fresh Game one frame after the old one was torn down (progress reset).</summary>

@@ -15,6 +15,7 @@ public partial class Hud
             if (!Game.I.Spend(Cur.Coin, cost)) { Sfx.Error(); Toast(Loc.T("no_coins")); return; }
             bought();
             Save.Dirty();
+            GameEvents.Purchase(btn == Loc.T("upgrade") ? "upgrade" : btn == Loc.T("hire") ? "hire" : "buy", title);
             Reopen(rebuild);
         });
         Price(win.GetChild(win.childCount - 1), Loc.Num(cost));
@@ -22,24 +23,28 @@ public partial class Hud
 
     public void ShowPen(Pen pen, bool on)
     {
-        string kind = pen.ducks ? "ducks" : "hens";
+        string kind = PenKind(pen);
         if (!on) { if (popupKind == kind) Close(); return; }
         if (popup != null && popupKind != kind) return;
         BuildPen(pen);
     }
 
+    static string PenKind(Pen pen) { return pen.ducks ? "ducks" : pen.sheep ? "sheep" : "hens"; }
+
     void BuildPen(Pen pen)
     {
-        string kind = pen.ducks ? "ducks" : "hens";
-        var win = Open(kind, Loc.T(pen.ducks ? "duck_house" : "coop"), pen.ducks ? 330 : 666, false, -380);
-        string rate = Mathf.RoundToInt(pen.nest.interval) + " " + Loc.T("egg_rate");
-        BuyRow(win, -110, Icons.Get(pen.ducks ? "duck" : "hen"), Loc.T(pen.ducks ? "duck" : "hen") + "  " + pen.Count + "/" + pen.Max, rate, pen.BuyCost, pen.Count >= pen.Max, Loc.T("buy"), pen.Buy, () => BuildPen(pen));
-        if (!pen.ducks)
+        // the hen house has three rows (hens, feed, a hand), the sheep meadow two (sheep, the shepherd), a duck house one
+        bool hens = pen.kind == 0;
+        var win = Open(PenKind(pen), Loc.T(pen.ducks ? "duck_house" : pen.sheep ? "sheep_pen" : "coop"), pen.ducks ? 330 : pen.sheep ? 500 : 666, false, -380);
+        string animal = pen.ducks ? "duck" : pen.sheep ? "sheep" : "hen";
+        string rate = Mathf.RoundToInt(pen.nest.interval) + " " + Loc.T(pen.sheep ? "wool_rate" : "egg_rate");
+        BuyRow(win, -110, Icons.Get(animal), Loc.T(animal) + "  " + pen.Count + "/" + pen.Max, rate, pen.BuyCost, pen.Count >= pen.Max, Loc.T("buy"), pen.Buy, () => BuildPen(pen));
+        if (hens)
             BuyRow(win, -276, Icons.Get("feed"), Loc.T("feed") + "  " + Loc.T("lvl") + (Save.D.feedLvl + 1), Loc.T("feed_info"), Pen.FeedCost, Save.D.feedLvl >= Pen.MaxFeed, Loc.T("upgrade"), () => { Save.D.feedLvl++; pen.Sync(false); Sfx.Hire(); }, () => BuildPen(pen));
-        if (!pen.ducks)
-        {
-            if (Save.D.henWorker) Row(win, -442, Icons.Get("farmhand0"), Loc.T("farm_worker"), Loc.T("hired"), null, null, null, Color.white, Color.white, true, null);
-            else BuyRow(win, -442, Icons.Get("farmhand0"), Loc.T("farm_worker"), Loc.T("farm_worker_info"), Pen.WorkerCost, false, Loc.T("hire"), pen.HireWorker, () => BuildPen(pen));
-        }
+        if (pen.ducks) return;
+        float y = hens ? -442 : -276;
+        string icon = pen.sheep ? "shepherd" : "farmhand0", name = Loc.T(pen.sheep ? "shepherd" : "farm_worker");
+        if (pen.Hired) Row(win, y, Icons.Get(icon), name, Loc.T("hired"), null, null, null, Color.white, Color.white, true, null);
+        else BuyRow(win, y, Icons.Get(icon), name, Loc.T("farm_worker_info"), pen.WorkerCost, false, Loc.T("hire"), pen.HireWorker, () => BuildPen(pen));
     }
 }

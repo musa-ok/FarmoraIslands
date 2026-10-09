@@ -9,7 +9,7 @@ public class Barn : MonoBehaviour
 {
     public static Item[] Crops => Balance.Crops;
     public static int[] Costs => Balance.WorkerHireCost;
-    public static readonly uint[] Colors = { 0xFF8A2A, 0xF2304A, 0x4AA8F5, 0x9B6BF2, 0xF2B21C, 0x2FB86A, 0x7B3FD6, 0xE8281E, 0xC9A26B };
+    public static readonly uint[] Colors = { 0xF2C21C, 0xF2304A, 0x4AA8F5, 0x9B6BF2, 0xF2B21C, 0x2FB86A, 0x7B3FD6, 0xE8281E, 0xC9A26B, 0xE86A9A };
 
     /// <summary>Workers wear their crop colour; the chosen worker costume adds hat, accessory and trousers.</summary>
     public static Look WorkerLook(int i)
@@ -40,8 +40,13 @@ public class Barn : MonoBehaviour
     public static bool Full => Count >= Cap;
     public static int StoreUpgradeCost => Balance.StorageUpgradeCost(Save.D.storeLvl);
     public static int WorkerUpgradeCost(int i) { return Balance.WorkerUpgradeCost(i, Save.D.workerLvl[i]); }
-    public static float WorkerSpeed(int i) { return Balance.WorkerSpeed(Save.D.workerLvl[i]); }
-    public static int WorkerCap(int i) { return Balance.WorkerCarry(Save.D.workerLvl[i]); }
+    public static float WorkerSpeed(int i) { return Balance.WorkerSpeed(Save.D.workerLvl[i]) * Balance.HarvestMul(Save.D.harvestLvl) * Balance.TraitMul(i, Trait.Walk) * Boosts.WorkerMul; }
+    /// <summary>Seconds a worker spends on one cell.</summary>
+    public static float WorkerActTime(int i) { return Balance.WorkerActTime(Save.D.workerLvl[i]) / Balance.HarvestMul(Save.D.harvestLvl) / Balance.TraitMul(i, Trait.Harvest) / Boosts.WorkerMul; }
+    public static int WorkerCap(int i) { return Mathf.CeilToInt((Balance.WorkerCarry(Save.D.workerLvl[i]) + Balance.CarryPerLevel * Save.D.carryLvl) * Balance.TraitMul(i, Trait.Carry)); }
+    /// <summary>The worker's talent as text: its name, and what it gives.</summary>
+    public static string TraitName(int i) { return Loc.T("trait" + (int)Balance.WorkerTrait[i]); }
+    public static string TraitText(int i) { Trait t = Balance.WorkerTrait[i]; return "+%" + Mathf.RoundToInt(Balance.TraitBonus[(int)t] * 100f) + " " + Loc.T("trait_fx" + (int)t); }
 
     public static Barn Create(Transform parent, Vector3 pos, Vector3 storePos)
     {
@@ -91,6 +96,30 @@ public class Barn : MonoBehaviour
     /// <summary>Bin top where flying items land / take off.</summary>
     public Vector3 BinTop => storePos + new Vector3(0, 0.75f, 0);
 
+    /// <summary>What everything in the storage would bring at the market right now.</summary>
+    public static int StoreValue { get { int v = 0; var g = Game.I; foreach (int it in Save.D.store) v += g.PriceOf((Item)it); return v; } }
+
+    /// <summary>Sells everything in the storage on the spot, at market prices. Returns the coins paid.</summary>
+    public int SellAll()
+    {
+        var g = Game.I;
+        var store = Save.D.store;
+        if (store.Count == 0) return 0;
+        int total = 0;
+        foreach (int id in store)
+        {
+            int value = g.PriceOf((Item)id);
+            total += value;
+            Save.D.sold++;
+            GameEvents.Sold((Item)id, value);
+        }
+        store.Clear();
+        g.AddCoins(total);
+        Save.Dirty();
+        Refresh();
+        return total;
+    }
+
     public void Refresh()
     {
         int n = Count, cap = Cap;
@@ -111,11 +140,11 @@ public class Barn : MonoBehaviour
         label.color = n >= cap ? new Color32(0xE8, 0x38, 0x3C, 255) : (Color)UIKit.Ink;
         const int max = 18;
         int want = Mathf.Min(n, max);
-        while (shown.Count > want) { Destroy(shown[shown.Count - 1]); shown.RemoveAt(shown.Count - 1); }
+        while (shown.Count > want) { Pool.Release(shown[shown.Count - 1]); shown.RemoveAt(shown.Count - 1); }
         for (int i = shown.Count; i < want; i++)
         {
             Item it = (Item)Save.D.store[Mathf.Min(i, n - 1)];
-            var go = Models.Make("stored", Models.ItemMesh(it), Mats.Toon, transform.parent);
+            var go = Pool.Get("stored", Models.ItemMesh(it), Mats.Toon, transform.parent);
             go.transform.position = storePos + new Vector3((i % 4 - 1.5f) * 0.36f, 0.3f + (i / 12) * 0.2f, ((i / 4) % 3 - 1f) * 0.3f);
             go.transform.rotation = Quaternion.Euler(0, (i * 67) % 360, 0);
             Tw.Pop(go.transform, 1.1f, 0.25f);

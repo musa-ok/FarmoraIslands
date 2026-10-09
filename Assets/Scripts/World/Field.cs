@@ -36,9 +36,9 @@ public class Field : MonoBehaviour
         f.center = new Vector3(area.center.x, 0, area.center.y);
         go.transform.position = f.center;
         f.growTime = Balance.GrowTime[Mathf.Max(0, Balance.CropIndex(crop))];
-        f.size = crop == Item.Carrot ? 1.45f : crop == Item.Strawberry ? 1.25f : crop == Item.Pineapple ? 1.2f : crop == Item.Watermelon ? 1.5f : 1.3f;
+        f.size = crop == Item.Carrot ? 1.45f : crop == Item.Corn ? 1.25f : crop == Item.Strawberry ? 1.25f : crop == Item.Pineapple ? 1.2f : crop == Item.Watermelon ? 1.5f : crop == Item.SugarBeet ? 1.35f : 1.3f;
 
-        float cell = (crop == Item.Pineapple || crop == Item.Watermelon) ? 0.9f : 0.8f;
+        float cell = (crop == Item.Pineapple || crop == Item.Watermelon || crop == Item.SugarBeet || crop == Item.Cotton) ? 0.9f : 0.8f;
         f.cell = cell;
         int nx = Mathf.Max(1, Mathf.FloorToInt(area.width / cell + 0.01f)), nz = Mathf.Max(1, Mathf.FloorToInt(area.height / cell + 0.01f));
         Models.Make("base", Models.FieldBase(nx * cell, nz * cell, nx, nz, cell), Mats.Toon, go.transform, false);

@@ -26,13 +26,13 @@ public class StackView : MonoBehaviour
         while (same < shown.Count && same < want && types[same] == items[offset + same]) same++;
         for (int i = shown.Count - 1; i >= same; i--)
         {
-            Destroy(shown[i].gameObject);
+            Pool.Release(shown[i].gameObject);
             shown.RemoveAt(i); types.RemoveAt(i); lag.RemoveAt(i);
         }
         for (int i = same; i < want; i++)
         {
             Item it = items[offset + i];
-            var go = Models.Make("stack", Models.ItemMesh(it), MatFor(it), transform);
+            var go = Pool.Get("stack", Models.ItemMesh(it), MatFor(it), transform);
             go.transform.localPosition = new Vector3(0, i * Step + 0.06f, 0);
             go.transform.localRotation = Quaternion.Euler(0, (i * 47) % 360, 0);
             Tw.Pop(go.transform, 1.1f, 0.25f);

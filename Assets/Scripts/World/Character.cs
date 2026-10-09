@@ -161,6 +161,32 @@ public class Character : MonoBehaviour
         if (layer != 0) SetLayer(layer);
     }
 
+    /// <summary>Turns a dressed character into the girl of the lighthouse: a skirt, long hair with two tails and a bow.
+    /// (Call it after Dress; the look's shirt and pants should be the colour of her dress.)</summary>
+    public void AddGirlBits(Look l)
+    {
+        Add(body, Part("skirt" + l.shirt, b =>
+        {
+            b.C(l.shirt); b.Cyl(new Vector3(0, 0.0f, 0), 0.34f, 0.2f, 0.27f, 16, false, true);
+            b.C(0xFFFFFF); b.Torus(new Vector3(0, 0.02f, 0), 0.335f, 0.025f, 16, 5);
+            b.Torus(new Vector3(0, 0.27f, 0), 0.21f, 0.022f, 14, 5);
+        }), charMat);
+        Add(head, Part("girlhair" + l.hair, b =>
+        {
+            b.C(l.hair);
+            b.Sphere(new Vector3(0, 0.04f, -0.1f), new Vector3(0.21f, 0.27f, 0.15f), 14, 10);            // down the back
+            for (int s = -1; s <= 1; s += 2)
+            {
+                b.Sphere(new Vector3(s * 0.225f, 0.16f, -0.02f), 0.075f, 10, 8);
+                b.Capsule(new Vector3(s * 0.25f, 0.1f, -0.03f), new Vector3(s * 0.27f, -0.1f, -0.02f), 0.07f, 0.04f, 8, 3);       // a tail on each side
+            }
+            b.C(0xFF4F86);
+            for (int s = -1; s <= 1; s += 2) b.Sphere(new Vector3(s * 0.07f, 0.385f, 0.03f), new Vector3(0.07f, 0.05f, 0.04f), 8, 6);    // the bow
+            b.Sphere(new Vector3(0, 0.38f, 0.035f), 0.03f, 6, 5);
+        }), charMat);
+        if (gameObject.layer != 0) SetLayer(gameObject.layer);
+    }
+
     public void SetLayer(int layer)
     {
         foreach (var t in GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer;

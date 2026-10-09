@@ -1,17 +1,21 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>Hired farm hand: empties the farm's nests / crates and carries the goods to the barn storage.</summary>
+/// <summary>Hired farm hand: empties the farm's nests / crates and carries the goods to the barn storage; with
+/// nothing to carry he walks about the place.</summary>
 public class Carrier : MonoBehaviour
 {
-    const int Cap = Balance.CarrierCap;
+    static int Cap => Balance.CarrierCap + Balance.CarryPerLevel * Save.D.carryLvl;
     const float Speed = Balance.CarrierSpeed;
     public List<Producer> sources;
     public Vector3 home;
     Character ch; StackView stack;
     readonly List<Item> carry = new List<Item>();
     readonly List<Vector3> path = new List<Vector3>();
-    int pi, state;                  // 0 idle at home, 1 to a source, 2 loading, 3 to the barn, 4 unloading, 5 back home
+    int pi, state;                  // 0 idle at home, 1 to a source, 2 loading, 3 to the barn, 4 unloading, 5 back home, 6 strolling about
+    float strollT;
+    /// <summary>A hand sets out as soon as a nest, crate or shelf holds this many (or is full).</summary>
+    const int TripMin = 3;
     float timer;
     Producer src;
 
@@ -60,15 +64,27 @@ public class Carrier : MonoBehaviour
     {
         float dt = Time.deltaTime;
         var barn = Game.I.world.barn;
-        ch.move01 = Mathf.MoveTowards(ch.move01, (state == 1 || state == 3 || state == 5) ? 0.7f : 0f, dt * 6f);
+        ch.move01 = Mathf.MoveTowards(ch.move01, (state == 1 || state == 3 || state == 5) ? 0.7f : state == 6 ? 0.45f : 0f, dt * 6f);
         timer -= dt;
         switch (state)
         {
             case 0:
                 if (timer > 0) break;
                 timer = 0.8f;
-                src = FullOne();        // a trip starts once a nest / crate / shelf is full
-                if (src != null && barn != null && !Barn.Full && Go(src.center + new Vector3(0, 0, -0.7f))) state = 1;
+                // a trip starts once a nest / crate / shelf is full, or holds a few things already
+                src = FullOne() ?? Fullest(TripMin);
+                if (src != null && barn != null && !Barn.Full && Go(src.center + new Vector3(0, 0, -0.7f))) { state = 1; break; }
+                // nothing to carry yet: look after the place instead of standing still
+                strollT -= 0.8f;
+                if (strollT <= 0)
+                {
+                    strollT = Random.Range(2.5f, 5f);
+                    Vector3 spot = sources.Count > 0 && Random.value < 0.6f ? sources[Random.Range(0, sources.Count)].center + new Vector3(Random.Range(-0.9f, 0.9f), 0, -0.8f) : home + new Vector3(Random.Range(-1.2f, 1.2f), 0, Random.Range(-1.0f, 1.0f));
+                    if (Game.I.world.island.CanStand(spot.x, spot.z, 0.3f) && Go(spot)) state = 6;
+                }
+                break;
+            case 6:
+                if (Follow(dt)) { state = 0; timer = Random.Range(1.2f, 2.5f); ch.workT = 0.5f; }
                 break;
             case 1:
                 if (Follow(dt)) { state = 2; timer = 0.1f; }

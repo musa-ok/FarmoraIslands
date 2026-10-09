@@ -22,12 +22,13 @@ public class Pad : MonoBehaviour
     public int Remaining => cost - paid;
     public bool Affordable => (cur == Cur.Coin ? Save.D.coins : Save.D.blocks) >= Remaining;
     public Vector3 Pos => transform.position;
+    public Vector3 signAt; public float signW;      // where the signpost's board is and how wide (world units; 0 = no sign)
 
     public static Pad Create(Transform parent, string id, Vector3 pos, int cost, Cur cur, int reward, bool onLand = false, string title = null, Sprite sign = null)
     {
         var go = new GameObject("Pad_" + id);
         go.transform.SetParent(parent, false);
-        go.transform.position = new Vector3(pos.x, onLand ? 0.05f : Island.WaterY + 0.04f, pos.z);
+        go.transform.position = new Vector3(pos.x, onLand ? 0.05f + pos.y : pos.y != 0f ? pos.y : Island.WaterY + 0.04f, pos.z);     // (pos.y: the height of a pier's planks)
         var p = go.AddComponent<Pad>();
         p.id = id; p.cost = cost; p.cur = cur; p.reward = reward; p.title = title ?? "";
         p.paid = Mathf.Min(Save.PadPaid(id), cost - 1);
@@ -76,12 +77,14 @@ public class Pad : MonoBehaviour
             srt.localScale = Vector3.one * 0.0082f;
             srt.localPosition = new Vector3(0, h + 0.3f, 0.75f);
             float iw = sign != null ? 92f : 0f;
-            float w = 76f + iw + title.Length * 27f;
+            bool longTitle = title.Length > 15;            // a long name is written smaller, so that its board does not reach into a neighbour's
+            float w = 76f + iw + title.Length * (longTitle ? 22f : 27f);
             var bg = UIKit.Panel("bg", srt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(w, 100), new Color32(0xF6, 0xDD, 0xA8, 255), 26);
             var rim = UIKit.Panel("rim", bg.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(w - 12, 88), UIKit.Cream, 22);
             if (sign != null) UIKit.Icon("i", rim.transform, sign, new Vector2(-w * 0.5f + 62f, 0), 80);
-            UIKit.Label("t", rim.transform, title, 46, UIKit.Ink, TextAnchor.MiddleCenter, new Vector2(iw * 0.5f - 2f, 2), new Vector2(w, 90));
+            UIKit.Label("t", rim.transform, title, longTitle ? 38 : 46, UIKit.Ink, TextAnchor.MiddleCenter, new Vector2(iw * 0.5f - 2f, 2), new Vector2(w, 90));
             p.sign = srt;
+            p.signAt = srt.position; p.signW = w * 0.0082f;
         }
         p.Refresh();
         return p;

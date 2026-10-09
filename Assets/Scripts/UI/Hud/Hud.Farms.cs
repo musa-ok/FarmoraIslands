@@ -75,35 +75,60 @@ public partial class Hud
         var g = Game.I;
         int ci = f.CropIndex;
         Item outp = Factory.Outputs[f.index];
+        bool workshop = ci < 0;         // the mill and the dairy are fed by hand
         var win = Open("factory" + f.index, Loc.T("fac" + f.index), 668, false, -360);
-        Row(win, -110, Icons.Of(outp), Loc.T("drink" + f.index), Factory.Need + " " + Loc.Crop(Factory.Inputs[f.index]) + " → " + g.PriceOf(outp), null, null, null, Color.white, Color.white, true, null);
-        BuyRow(win, -276, Icons.Get("fac" + f.index), Loc.T("factory_word") + "  " + Loc.T("lvl") + (f.Lvl + 1),
+        Row(win, -110, Icons.Of(outp), Loc.T("drink" + f.index), f.Need + " → " + g.PriceOf(outp), Icons.Of(Factory.Inputs[f.index]), null, null, Color.white, Color.white, true, null);
+        BuyRow(win, -276, Icons.Get("fac" + f.index), Loc.T(workshop ? "fac" + f.index : "factory_word") + "  " + Loc.T("lvl") + (f.Lvl + 1),
             Loc.T("fast") + " +" + (f.Lvl * 50) + "%" + (f.Lvl >= Factory.MaxLvl ? "" : " → +" + ((f.Lvl + 1) * 50) + "%"),
             f.UpgradeCost, f.Lvl >= Factory.MaxLvl, Loc.T("upgrade"), () => { Save.D.factoryLvl[f.index]++; f.Rebuild(true); }, () => BuildFactory(f));
+        SecondLine(win.GetChild(win.childCount - 1), Loc.T("capacity_word") + " " + f.StockCap + (f.Lvl >= Factory.MaxLvl ? "" : " → " + Balance.FactoryStockCap(f.Lvl + 1)));
+        if (workshop)
+        {
+            Row(win, -442, Icons.Of(Factory.Inputs[f.index]), Loc.T("workshop_feed"), Loc.T("workshop_info" + f.index), null, null, null, Color.white, Color.white, true, null);
+            return;
+        }
         bool hired = Save.D.workers.Contains(ci);
         int wl = Save.D.workerLvl[ci];
         if (hired)
-            BuyRow(win, -442, Icons.Get("worker" + ci), Loc.T("worker") + "  " + Loc.T("lvl") + (wl + 1),
+            BuyRow(win, -442, Icons.Get("worker" + ci), Barn.TraitName(ci) + "  " + Loc.T("lvl") + (wl + 1),
                 Loc.T("fast") + " +" + (wl * 18) + "%" + (wl >= Barn.MaxWorkerLvl ? "" : " → +" + ((wl + 1) * 18) + "%"),
                 Barn.WorkerUpgradeCost(ci), wl >= Barn.MaxWorkerLvl, Loc.T("upgrade"), () => { Save.D.workerLvl[ci]++; Sfx.Hire(); }, () => BuildFactory(f));
-        else if (!g.world.WorkerUnlocked(ci)) Row(win, -442, Icons.Get("worker" + ci), Loc.T("worker"), Loc.T("need_field"), null, null, null, Color.white, Color.white, false, null);
-        else BuyRow(win, -442, Icons.Get("worker" + ci), Loc.T("worker"), Loc.T("fac_worker_info"), Barn.Costs[ci], false, Loc.T("hire"), () => { Save.D.workers.Add(ci); g.world.SpawnWorker(ci, true); }, () => BuildFactory(f));
+        else if (!g.world.WorkerUnlocked(ci)) Row(win, -442, Icons.Get("worker" + ci), Barn.TraitName(ci), Loc.T("need_field"), null, null, null, Color.white, Color.white, false, null);
+        else BuyRow(win, -442, Icons.Get("worker" + ci), Barn.TraitName(ci), Loc.T("fac_worker_info"), Barn.Costs[ci], false, Loc.T("hire"), () => { Save.D.workers.Add(ci); g.world.SpawnWorker(ci, true); }, () => BuildFactory(f));
+        TraitLine(win.GetChild(win.childCount - 1), ci);
     }
 
-    // ---- beehives
-    public bool ShowApiary(Apiary a, bool on)
+    /// <summary>Adds the worker's talent as a third line to the row that was just built.</summary>
+    static void TraitLine(Transform row, int crop) { SecondLine(row, "★ " + Barn.TraitText(crop)); }
+
+    /// <summary>A second, smaller line of text under a row's own (the row's texts move up a little to make room).</summary>
+    static void SecondLine(Transform row, string text)
     {
-        if (!on) { if (popupKind == "apiary") Close(); return true; }
-        if (popup != null && popupKind != "apiary") return false;
-        BuildApiary(a);
+        var t = row.Find("t"); var s = row.Find("s");
+        if (t != null) ((RectTransform)t).anchoredPosition += new Vector2(0, 14);
+        if (s != null) ((RectTransform)s).anchoredPosition += new Vector2(0, 16);
+        var si = row.Find("si"); if (si != null) ((RectTransform)si).anchoredPosition += new Vector2(0, 16);
+        UIKit.Label("trait", row, text, 28, UIKit.TealDark, TextAnchor.MiddleLeft, new Vector2(-60, -52), new Vector2(380, 36));
+    }
+
+    // ---- bee garden: hives are bought for the big tree, up to three
+    public bool ShowBeeTree(BeeTree tree, bool on)
+    {
+        if (!on) { if (popupKind == "beetree") Close(); return true; }
+        if (popup != null && popupKind != "beetree") return false;
+        BuildBeeTree(tree);
         return true;
     }
 
-    void BuildApiary(Apiary a)
+    void BuildBeeTree(BeeTree tree)
     {
-        var win = Open("apiary", Loc.T("apiary"), 500, false, -420);
-        Row(win, -110, Icons.Of(Item.Honey), Loc.T("prod_honey"), Loc.T("honey_info"), null, null, null, Color.white, Color.white, true, null);
-        if (Save.D.beekeeper) Row(win, -276, Icons.Get("beekeeper"), Loc.T("beekeeper"), Loc.T("hired"), null, null, null, Color.white, Color.white, true, null);
-        else BuyRow(win, -276, Icons.Get("beekeeper"), Loc.T("beekeeper"), Loc.T("beekeeper_info"), Apiary.KeeperCost, false, Loc.T("hire"), a.Hire, () => BuildApiary(a));
+        var win = Open("beetree", Loc.T("bee_tree"), 150 + 2 * 166, false, -360);
+        int hives = BeeTree.Hives;
+        bool maxed = hives >= BeeTree.MaxHives;
+        string each = string.Format(Loc.T("hive_rate"), Mathf.RoundToInt(BeeTree.Interval / 60f));
+        // every upgrade of the tree is one more hive
+        BuyRow(win, -110, Icons.Get("beetree"), Loc.T("bee_tree") + "  " + Loc.T("lvl") + (hives + 1),
+            Loc.T("hive_word") + " " + hives + (maxed ? "" : " → " + (hives + 1)), BeeTree.HiveCost, maxed, Loc.T("upgrade"), () => { tree.AddHive(); Sfx.Unlock(); }, () => BuildBeeTree(tree));
+        Row(win, -276, Icons.Of(Item.Honeycomb), Loc.T("hive_combs") + "  " + BeeTree.TotalCombs + "/" + hives * BeeTree.Cap, hives > 0 ? each : Loc.T("hive_none"), null, null, null, Color.white, Color.white, hives > 0, null);
     }
 }

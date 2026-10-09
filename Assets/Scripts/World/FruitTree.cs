@@ -1,13 +1,15 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>Fruit tree (orange tree or coconut palm) with the "shake the tree" mini-game.</summary>
+/// <summary>Fruit tree with the "shake the tree" mini-game. A tree stands on its land from the start, but it has to be
+/// bought (at the pad beside it) before it can be shaken; until then it is "locked": darkened, with a padlock over it.</summary>
 public class FruitTree : MonoBehaviour, IMiniGame
 {
     public bool ripe;
     public bool shaking;
+    public bool locked;
     public Item item;
-    public bool palm;
+    public bool palm, bush;
 
     Transform model;
     readonly List<Transform> fruits = new List<Transform>();
@@ -22,14 +24,15 @@ public class FruitTree : MonoBehaviour, IMiniGame
     public string Title => Loc.T("shake");
     public float Progress => progress;
     public Vector3 StandPos => transform.position + new Vector3(-0.72f, 0, -0.38f);
-    public Vector3 FocusPos => transform.position + new Vector3(-0.15f, palm ? 1.9f : 1.75f, 0);
+    public Vector3 FocusPos => transform.position + new Vector3(-0.15f, palm ? 1.9f : bush ? 0.95f : 1.75f, 0);
     public Vector3 CamOffset(float aspect) { return new Vector3(-0.7f, 2.9f, -Mathf.Clamp(4.3f / aspect, 7.2f, 12f)); }
 
     /// <summary>Leaf colour and whether it grows on a palm. How many fruits and how long they take is in Balance.Tree.</summary>
-    static void Kind(Item fruit, out int n, out float minutes, out uint leaf, out bool palm)
+    static void Kind(Item fruit, out int n, out float minutes, out uint leaf, out bool palm, out bool bush)
     {
         Balance.Tree(fruit, out n, out minutes);
         palm = false;
+        bush = fruit == Item.Blueberry || fruit == Item.Blackberry || fruit == Item.Raspberry || fruit == Item.Currant;      // berries grow on a big bush, not on a tree
         switch (fruit)
         {
             case Item.Orange: leaf = 0x4FBF5B; break;
@@ -39,30 +42,36 @@ public class FruitTree : MonoBehaviour, IMiniGame
             case Item.Lemon: leaf = 0x5FCF7A; break;
             case Item.Peach: leaf = 0x7AD08A; break;
             case Item.Fig: leaf = 0x6FA84A; break;
-            case Item.Blueberry: leaf = 0xDDEBFF; break;
+            case Item.Blueberry: leaf = 0x5FA862; break;
             case Item.Cherry: leaf = 0xF79AC0; break;
             case Item.Banana: leaf = 0; palm = true; break;
             case Item.Pomegranate: leaf = 0x7FBF4A; break;
             case Item.Coconut: leaf = 0; palm = true; break;
+            case Item.Blackberry: leaf = 0x4F9A5A; break;
+            case Item.Raspberry: leaf = 0x58AE52; break;
+            case Item.Currant: leaf = 0x6DB84E; break;
+            case Item.Cocoa: leaf = 0x3E9C56; break;
+            case Item.Mango: leaf = 0x3FA85E; break;
+            case Item.Avocado: leaf = 0x5AA356; break;
             default: leaf = 0x4A9A6A; break;      // dragon fruit
         }
     }
 
     public static FruitTree Create(Transform parent, Vector3 pos, int seed, Item fruit)
     {
-        int n; float minutes; uint leaf; bool palm;
-        Kind(fruit, out n, out minutes, out leaf, out palm);
+        int n; float minutes; uint leaf; bool palm, bush;
+        Kind(fruit, out n, out minutes, out leaf, out palm, out bush);
         var go = new GameObject("Tree_" + fruit);
         go.transform.SetParent(parent, false);
         go.transform.position = pos;
         var t = go.AddComponent<FruitTree>();
-        t.palm = palm;
+        t.palm = palm; t.bush = bush;
         t.item = fruit;
         t.n = n;
         t.regrowTime = minutes * 60f;
-        t.timer = UIKit.WorldTag(parent, pos + new Vector3(palm ? 0.45f : 0, palm ? 3.5f : 3.25f, 0), out t.timerRoot);
+        t.timer = UIKit.WorldTag(parent, pos + new Vector3(palm ? 0.45f : 0, palm ? 3.5f : bush ? 2.0f : 3.25f, 0), out t.timerRoot);
         t.timerRoot.gameObject.SetActive(false);
-        t.model = Models.Make("tree", palm ? Models.Palm(seed) : Models.Tree(seed, true, leaf), Mats.Canopy, go.transform).transform;
+        t.model = Models.Make("tree", palm ? Models.Palm(seed) : bush ? Models.BerryBush(seed, leaf) : Models.Tree(seed, true, leaf), Mats.Canopy, go.transform).transform;
         for (int i = 0; i < t.n; i++)
         {
             Vector3 p;
@@ -78,7 +87,7 @@ public class FruitTree : MonoBehaviour, IMiniGame
                 float a = i * 2.39996f + 0.6f;
                 float r = Mathf.Sqrt(1 - y * y);
                 Vector3 dir = new Vector3(Mathf.Cos(a) * r, y, -Mathf.Abs(Mathf.Sin(a) * r) * 0.9f - 0.1f).normalized;
-                p = Models.TreeSurface(seed, true, dir) + dir * 0.03f;
+                p = bush ? Models.BushCentre + Vector3.Scale(dir, Models.BushRadii) * 1.03f : Models.TreeSurface(seed, true, dir) + dir * 0.03f;
             }
             var fr = Models.Make("fruit", Models.ItemMesh(t.item), Mats.Toon, t.model);
             fr.transform.localPosition = p;
@@ -88,6 +97,57 @@ public class FruitTree : MonoBehaviour, IMiniGame
         }
         t.ripe = true;
         return t;
+    }
+
+    static readonly Color Dim = new Color(0.36f, 0.4f, 0.5f, 1f);       // a locked tree is this much darker
+    Transform padlock; Material dimLeaves, dimFruit; Vector3 padlockAt;
+
+    void Paint(Material leaves, Material fruit)
+    {
+        model.GetComponent<MeshRenderer>().sharedMaterial = leaves;
+        foreach (var fr in fruits) fr.GetComponent<MeshRenderer>().sharedMaterial = fruit;
+    }
+
+    /// <summary>
+    /// Locked: the tree stands there darkened, with a padlock floating over it, and cannot be shaken.
+    /// Unlocked: its colours come back, the padlock bursts and the fruit is ripe. fx plays that as a little show.
+    /// </summary>
+    public void SetLocked(bool on, bool fx = false)
+    {
+        locked = on;
+        ripe = !on;
+        if (on)
+        {
+            if (dimLeaves == null)
+            {
+                dimLeaves = new Material(Mats.Canopy); dimLeaves.SetColor("_Tint", Dim);
+                dimFruit = new Material(Mats.Toon); dimFruit.SetColor("_Tint", Dim);
+            }
+            Paint(dimLeaves, dimFruit);
+            if (padlock == null)
+            {
+                padlock = Models.Make("lock", Models.Padlock, Mats.Shiny, transform, false).transform;
+                padlockAt = new Vector3(palm ? 0.4f : 0f, palm ? 3.7f : bush ? 2.15f : 3.45f, -0.25f);
+                padlock.localPosition = padlockAt;
+                padlock.localScale = Vector3.one * 1.7f;
+            }
+            return;
+        }
+        if (padlock != null)
+        {
+            Transform p = padlock; padlock = null;
+            if (fx) { Fx.Sparkle(p.position, Mats.Hex(0xFFD23F), 14, 0.6f); Tw.Punch(p, 0.5f, 0.25f, 1.7f); Tw.Run(0.3f, k => { if (p != null) p.localScale = Vector3.one * 1.7f * (1f - k); }, () => { if (p != null) Destroy(p.gameObject); }, 0.22f, null, p); }
+            else Destroy(p.gameObject);
+        }
+        if (dimLeaves == null) return;
+        if (!fx) { Paint(Mats.Canopy, Mats.Toon); return; }
+        // the colours come back, the tree shakes itself and the fruit pops out one by one
+        Material dl = dimLeaves, df = dimFruit;
+        Tw.Run(0.8f, k => { Color c = Color.Lerp(Dim, Color.white, k); dl.SetColor("_Tint", c); df.SetColor("_Tint", c); }, () => Paint(Mats.Canopy, Mats.Toon), 0.15f, null, this);
+        Tw.Punch(transform, 0.16f, 0.5f);
+        wobble = 1.3f;
+        for (int i = 0; i < fruits.Count; i++) Tw.Pop(fruits[i], 1.25f, 0.4f, 0.3f + i * 0.06f);
+        Fx.Confetti(transform.position + Vector3.up * 2.2f, 40);
     }
 
     public void Begin(int capacity)
@@ -166,6 +226,12 @@ public class FruitTree : MonoBehaviour, IMiniGame
         wobT += dt * 34f;
         model.localRotation = Quaternion.Euler(Mathf.Sin(wobT) * wobble * 3.2f, 0, Mathf.Cos(wobT * 0.83f) * wobble * 3.2f);
 
+        if (locked)
+        {
+            // the padlock bobs and turns a little over the tree
+            if (padlock != null) { padlock.localPosition = padlockAt + new Vector3(0, Mathf.Sin(Time.time * 2.4f) * 0.09f, 0); padlock.localRotation = Quaternion.Euler(0, Mathf.Sin(Time.time * 1.6f) * 16f, 0); }
+            return;
+        }
         // countdown bubble while the fruit grows back
         bool counting = !ripe && !shaking;
         if (timerRoot.gameObject.activeSelf != counting) timerRoot.gameObject.SetActive(counting);

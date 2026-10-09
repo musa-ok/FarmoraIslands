@@ -9,7 +9,9 @@ using UnityEngine;
 /// </summary>
 public static class Offline
 {
-    public const float MinSeconds = Balance.OfflineMinSeconds, MaxSeconds = Balance.OfflineMaxSeconds, Share = Balance.OfflineShare;
+    public const float MinSeconds = Balance.OfflineMinSeconds, Share = Balance.OfflineShare;
+    /// <summary>Nothing more piles up after this long away; the Offline node of the upgrade tree raises it from 1 to 3 hours.</summary>
+    public static float MaxSeconds => Balance.OfflineHours(Save.D.offlineLvl) * 3600f;
 
     /// <summary>Waiting to be shown; the HUD opens the window as soon as nothing else is on screen.</summary>
     public static int PendingCoins;
@@ -60,6 +62,12 @@ public static class Offline
     /// <summary>Coins a minute the hired staff produce while the game is being played.</summary>
     public static float RatePerMinute()
     {
+        Boosts.Ignore = true;
+        try { return Rate(); } finally { Boosts.Ignore = false; }
+    }
+
+    static float Rate()
+    {
         var w = Game.I.world;
         float total = 0;
         // field workers: three passes over a cell (plant, water, cut) plus the walk to the barn or the factory
@@ -73,17 +81,17 @@ public static class Offline
             Factory fac = w.FactoryFor(crop);
             if (fac == null && w.barn == null) continue;
             float speed = Barn.WorkerSpeed(i);
-            float perCell = 3f * (Balance.WorkerActTime(Save.D.workerLvl[i]) + field.cell / speed + 0.05f);
+            float perCell = 3f * (Barn.WorkerActTime(i) + field.cell / speed + 0.05f);
             float trip = 2f * Distance(w, field.center, fac != null ? fac.dropPos : w.barn.dropPos) / speed / Barn.WorkerCap(i);
             float items = 60f / (perCell + trip + 0.07f);
-            if (fac != null) total += Mathf.Min(items / Factory.Need, 60f / fac.MakeTime) * Value(Factory.Outputs[fac.index]);
-            else total += items * Value(crop);
+            float away = Balance.TraitMul(i, Trait.Offline);        // the "night owl" talent
+            if (fac != null) total += Mathf.Min(items / fac.Need, 60f / fac.MakeTime) * Value(Factory.Outputs[fac.index]) * away;
+            else total += items * Value(crop) * away;
         }
-        // animals and hives that have somebody looking after them
-        if (Save.D.henWorker) foreach (var p in w.pens) if (p.kind == 0) total += PerMinute(p.nest);
+        // animals that have somebody looking after them
+        foreach (var p in w.pens) if (p.Hired) total += PerMinute(p.nest);
         foreach (var farm in w.farms) if (farm.Hired) foreach (var src in farm.sources) total += PerMinute(src);
         if (Save.D.milker && CowPen.HasMachine && w.cowPen != null) total += Save.D.cows * 60f / (CowPen.Refill + CowPen.MilkTime) * CowPen.Yield * Value(Item.Milk);
-        if (Save.D.beekeeper && w.apiary != null) total += w.apiary.hives.Count * 60f / Hive.FillTime * Hive.Yield * Value(Item.Honey);
         return total;
     }
 

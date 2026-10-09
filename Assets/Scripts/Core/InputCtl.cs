@@ -14,9 +14,12 @@ public static class InputCtl
     public static bool Held;              // joystick finger is down
     public static Vector2 Origin, Knob;   // screen pixels, for the on-screen joystick
     public static bool TapThisFrame;      // any fresh press that did not land on UI
+    public static bool Pressed;           // a finger or the mouse went down this frame, outside the UI...
+    public static Vector2 PressPos;       // ...here (screen pixels)
     public static bool ActionKey;         // Space held (desktop stand-in for the action button)
     public static Vector2 Override;       // set by the auto-play bot
     public static bool Locked;
+    public static bool Blocked;           // nothing at all gets through (the "no connection" notice is up)
 
     static bool active;
     static int touchId = -1;
@@ -40,13 +43,14 @@ public static class InputCtl
     {
         if (OverUI(pos)) return;
         TapThisFrame = true;
+        Pressed = true; PressPos = pos;
         if (Locked || active) return;
         active = true; touchId = id; Origin = pos; Knob = pos;
     }
 
     public static void Tick()
     {
-        TapThisFrame = false;
+        TapThisFrame = false; Pressed = false;
         Dir = Vector2.zero;
         ActionKey = false;
         Vector2 pos = Knob;
@@ -102,5 +106,6 @@ public static class InputCtl
         if (kb != null && kb.spaceKey.wasPressedThisFrame) TapThisFrame = true;
 
         if (Override != Vector2.zero && !Locked) Dir = Vector2.ClampMagnitude(Override, 1f);
+        if (Blocked) { Dir = Vector2.zero; Held = false; active = false; TapThisFrame = false; Pressed = false; ActionKey = false; }
     }
 }

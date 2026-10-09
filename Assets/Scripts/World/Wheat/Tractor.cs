@@ -115,10 +115,10 @@ public class Tractor : MonoBehaviour
     void SyncBales()
     {
         int want = Mathf.Min(12, Mathf.CeilToInt(load / 5f));
-        while (bales.Count > want) { Destroy(bales[bales.Count - 1]); bales.RemoveAt(bales.Count - 1); }
+        while (bales.Count > want) { Pool.Release(bales[bales.Count - 1]); bales.RemoveAt(bales.Count - 1); }
         for (int i = bales.Count; i < want; i++)
         {
-            var g = Models.Make("bale", Models.ItemMesh(Item.Wheat), Mats.Toon, transform, false);
+            var g = Pool.Get("bale", Models.ItemMesh(Item.Wheat), Mats.Toon, transform, false);
             g.transform.localPosition = new Vector3((i % 3 - 1) * 0.26f, 0.84f + (i / 6) * 0.2f, -0.86f - ((i / 3) % 2) * 0.24f);
             g.transform.localRotation = Quaternion.Euler(0, 90 + (i * 37) % 40, 0);
             g.transform.localScale = Vector3.one * 1.25f;

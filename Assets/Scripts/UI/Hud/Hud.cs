@@ -19,7 +19,8 @@ public partial class Hud : MonoBehaviour
     float shownCoins;
     int lastCoins = -1, lastGems = -1, lastBlocks = -1;
 
-    RectTransform invRoot, valuePill;
+    RectTransform invRoot, valuePill, invView, invContent, invMore, invArrow;
+    ScrollRect invScroll; Image invCatch; Text invMoreT; bool invOpen;
     readonly List<RectTransform> invRows = new List<RectTransform>();
     readonly List<Image> invIcons = new List<Image>();
     readonly List<Text> invTexts = new List<Text>();
@@ -38,13 +39,17 @@ public partial class Hud : MonoBehaviour
 
     GameObject popup;
     string popupKind;
-    bool resetArmed, quiet, forced;
+    bool quiet, forced;
     Rect lastSafe;
     Vector2Int lastScreen;
 
     static readonly Vector2 TL = new Vector2(0, 1), TR = new Vector2(1, 1), BR = new Vector2(1, 0), BC = new Vector2(0.5f, 0), TC = new Vector2(0.5f, 1), MC = new Vector2(0.5f, 0.5f);
 
     public bool PopupOpen => popup != null;
+    /// <summary>Which window is on screen ("" for none): for the test bot.</summary>
+    public string PopupKind => popup != null ? popupKind : "";
+    /// <summary>Closes the window of this kind, if that is the one on screen.</summary>
+    public void CloseKind(string kind) { if (popup != null && popupKind == kind) Close(); }
 
     public static Hud Create(Transform parent)
     {
@@ -69,8 +74,12 @@ public partial class Hud : MonoBehaviour
     {
         GameEvents.ToastRequested += Toast;
         GameEvents.PiggyChanged += PiggyChanged;
+        GameEvents.KeysChanged += OnKeys;
         GameEvents.CropLevelUp += (crop, level) => RefreshInventory();
         GameEvents.PanelHandler = OnPanel;
+        ListenFeedback();
+        ListenGoals();
+        ListenTutorial();
     }
 
     /// <summary>The player stepped into or out of a building's ring: open or close that building's panel.</summary>
@@ -82,8 +91,11 @@ public partial class Hud : MonoBehaviour
         if (owner is Silo) { ShowWheatFarm(inside); return true; }
         if (owner is Bakery) { ShowBakery(inside); return true; }
         if (owner is Farm) return ShowFarm((Farm)owner, inside);
-        if (owner is Apiary) return ShowApiary((Apiary)owner, inside);
         if (owner is Factory) return ShowFactory((Factory)owner, inside);
+        if (owner is BeeTree) return ShowBeeTree((BeeTree)owner, inside);
+        if (owner is Mine) return ShowMine((Mine)owner, inside);
+        if (owner is Harbor) return ShowHarbor(inside);
+        if (owner is Kennel) return ShowPets(inside);
         return true;
     }
 
@@ -111,6 +123,8 @@ public partial class Hud : MonoBehaviour
         gemT = Pill(new Vector2(-50, -254), 370, Icons.Get("gem"), out gemIcon);
         blockT = Pill(new Vector2(-50, -358), 250, Icons.Get("block"), out blockIcon);
         blockT.transform.parent.gameObject.SetActive(false);      // land blocks are gone: everything is bought with coins
+        BuildLevel();
+        BuildTutorialChip();
 
         // ---- left buttons
         var pig = UIKit.Panel("piggy", main, TL, TL, new Vector2(24, -366), new Vector2(104, 104), Color.white, 52, true);
@@ -125,14 +139,14 @@ public partial class Hud : MonoBehaviour
         RectTransform face;
         UIKit.Button("settings", main, TL, TL, new Vector2(26, -502), new Vector2(98, 98), UIKit.Grey, UIKit.GreyDark, 24, OpenSettings, out face);
         UIKit.Icon("i", face, UIKit.Gear, Vector2.zero, 64);
-        UIKit.Button("map", main, TL, TL, new Vector2(26, -616), new Vector2(98, 98), UIKit.Orange, UIKit.OrangeDark, 24, () => Game.I.ToggleMap(), out face);
+        mapBtn = (RectTransform)UIKit.Button("map", main, TL, TL, new Vector2(26, -616), new Vector2(98, 98), UIKit.Orange, UIKit.OrangeDark, 24, OpenMap, out face).transform;
         UIKit.Icon("i", face, UIKit.Map, Vector2.zero, 66);
         BuildExtraButtons();
 
         // ---- right buttons
         UIKit.Button("costume", main, BR, BR, new Vector2(18, 768), new Vector2(160, 150), UIKit.Teal, UIKit.TealDark, 30, OpenCostumes, out face);
         UIKit.Icon("i", face, Icons.Get("wardrobe"), new Vector2(-6, 0), 124);
-        UIKit.Button("shop", main, BR, BR, new Vector2(18, 600), new Vector2(160, 150), UIKit.Orange, UIKit.OrangeDark, 30, OpenShop, out face);
+        shopBtn = (RectTransform)UIKit.Button("shop", main, BR, BR, new Vector2(18, 600), new Vector2(160, 150), UIKit.Orange, UIKit.OrangeDark, 30, OpenShop, out face).transform;
         UIKit.Icon("i", face, Icons.Get("basket"), new Vector2(-6, 0), 122);
         UIKit.Button("bike", main, BR, BR, new Vector2(18, 432), new Vector2(160, 150), UIKit.Blue, UIKit.BlueDark, 30, OpenBike, out face);
         UIKit.Icon("i", face, Icons.Get("veh3"), new Vector2(-6, 0), 130);
@@ -141,22 +155,35 @@ public partial class Hud : MonoBehaviour
         boostT = UIKit.Label("t", bb.transform, "", 28, Color.white, TextAnchor.MiddleCenter, new Vector2(0, 1), new Vector2(104, 38));
         boostBadge.gameObject.SetActive(false);
 
-        // ---- carried items (top right)
+        // ---- carried items (top right): a few rows are shown; the "+N" pill under them opens the whole list, which scrolls
         invRoot = UIKit.Rect("inv", main, TR, TR, new Vector2(0, -70), new Vector2(300, 900));
         var vp = UIKit.Panel("value", invRoot, TR, TR, new Vector2(46, 0), new Vector2(236, 64), UIKit.Cream, 32);
         UIKit.Shadow(vp.transform, new Vector2(236, 64), 32, 0.16f);
         valuePill = (RectTransform)vp.transform;
         UIKit.Icon("i", vp.transform, Icons.Get("coin"), new Vector2(-74, 0), 52);
         valueT = UIKit.Label("t", vp.transform, "0", 38, UIKit.Ink, TextAnchor.MiddleLeft, new Vector2(12, 1), new Vector2(130, 64));
+        invView = UIKit.Rect("view", invRoot, TR, TR, new Vector2(46, -70), new Vector2(360, 500));
+        invCatch = UIKit.Img(invView, null, new Color(0, 0, 0, 0), true);      // takes the finger while the list is open, so it scrolls instead of steering
+        invView.gameObject.AddComponent<RectMask2D>();
+        invContent = UIKit.Rect("content", invView, TR, TR, Vector2.zero, new Vector2(360, 500));
+        invScroll = invView.gameObject.AddComponent<ScrollRect>();
+        invScroll.viewport = invView; invScroll.content = invContent; invScroll.horizontal = false;
+        invScroll.movementType = ScrollRect.MovementType.Clamped; invScroll.scrollSensitivity = 40;
+        invOpen = false;
         for (int i = 0; i < Balance.ItemCount; i++)
         {
-            var row = UIKit.Panel("row" + i, invRoot, TR, TR, new Vector2(46, -76 - i * 98), new Vector2(270, 88), UIKit.Cream, 44);
+            var row = UIKit.Panel("row" + i, invContent, TR, TR, new Vector2(0, -6 - i * InvPitch), new Vector2(270, 88), UIKit.Cream, 44);
             UIKit.Shadow(row.transform, new Vector2(270, 88), 44, 0.16f);
             invIcons.Add(UIKit.Icon("i", row.transform, Icons.Of((Item)i), new Vector2(-78, 0), 76));
             invTexts.Add(UIKit.Label("t", row.transform, "0", 52, UIKit.Ink, TextAnchor.MiddleCenter, new Vector2(18, 1), new Vector2(130, 88)));
             invRows.Add((RectTransform)row.transform);
             row.gameObject.SetActive(false);
         }
+        RectTransform mf;
+        invMore = (RectTransform)UIKit.Button("more", invRoot, TR, TR, new Vector2(46, -76), new Vector2(226, 70), UIKit.Blue, UIKit.BlueDark, 35, ToggleInventory, out mf).transform;
+        invMoreT = UIKit.Label("t", mf, "", 42, Color.white, TextAnchor.MiddleCenter, new Vector2(-44, 1), new Vector2(110, 60));
+        invArrow = UIKit.Icon("a", mf, UIKit.Pointer, new Vector2(34, 0), 34).rectTransform;
+        invMore.gameObject.SetActive(false);
         capT = UIKit.Label("cap", invRoot, "", 34, Color.white, TextAnchor.MiddleRight, Vector2.zero, new Vector2(220, 50));
         capT.rectTransform.anchorMin = capT.rectTransform.anchorMax = TR; capT.rectTransform.pivot = TR;
         var co = capT.gameObject.AddComponent<Outline>(); co.effectColor = new Color(0.05f, 0.25f, 0.5f, 0.7f); co.effectDistance = new Vector2(2, -2);
@@ -211,6 +238,8 @@ public partial class Hud : MonoBehaviour
         shownHint = null;
 
         popupLayer = UIKit.Fill("popups", safe);
+        feedbackLayer = UIKit.Fill("feedback", safe);
+        bannerQueue.Clear(); bannerNow = null; coinPool.Clear(); coinFlyWaiting = 0; xpShown = -1f; levelQueued = false; levelGems = levelCoins = 0; levelNew.Clear();
         RefreshInventory();
         PiggyChanged();
     }
@@ -225,13 +254,13 @@ public partial class Hud : MonoBehaviour
     }
 
     /// <summary>Renders the HUD through a camera at a fixed size (used when capturing screenshots off-screen).</summary>
-    public void SetCamera(Camera cam, int width)
+    public void SetCamera(Camera cam, int width, int height = 0)
     {
         canvas.renderMode = RenderMode.ScreenSpaceCamera;
         canvas.worldCamera = cam;
         canvas.planeDistance = 1.5f;
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
-        scaler.scaleFactor = width / 1080f;
+        scaler.scaleFactor = height > 0 && width / (float)height > 0.62f ? height / 1920f : width / 1080f;
         forced = true;
     }
 
@@ -245,6 +274,7 @@ public partial class Hud : MonoBehaviour
         {
             lastScreen = new Vector2Int(Screen.width, Screen.height);
             lastSafe = Screen.safeArea;
+            invDirty = true;
             float w = Mathf.Max(1, Screen.width), h = Mathf.Max(1, Screen.height);
             scaler.matchWidthOrHeight = w / h > 0.62f ? 1f : 0f;
             safe.anchorMin = new Vector2(lastSafe.xMin / w, lastSafe.yMin / h);
@@ -252,7 +282,10 @@ public partial class Hud : MonoBehaviour
         }
 
         TickExtra(g, dt);
-        bool hide = g.state == Game.State.Mini || g.state == Game.State.Intro;
+        TickCine(dt);
+        TickLevel(dt);
+        TickCoinFly(dt);
+        bool hide = g.state == Game.State.Mini || g.state == Game.State.Intro || g.state == Game.State.Cine;
         mainGroup.alpha = Mathf.MoveTowards(mainGroup.alpha, hide ? 0f : 1f, dt * 6f);
         mainGroup.blocksRaycasts = !hide;
 
@@ -276,11 +309,12 @@ public partial class Hud : MonoBehaviour
         }
 
         // action indicator
-        ActionKind want = g.state == Game.State.Playing && !PopupOpen ? g.player.action : ActionKind.None;
+        // (the fish farm's panel opens on the fishing pier: the rod button stays in reach beside it)
+        ActionKind want = g.state == Game.State.Playing && (!PopupOpen || popupKind == "farm1") ? g.player.action : ActionKind.None;
         if (want != ActionKind.None && (want != shownAction || g.player.actionItem != shownItem))
         {
             shownAction = want; shownItem = g.player.actionItem;
-            actionIcon.sprite = Icons.Get(want == ActionKind.Seed ? "seed" : want == ActionKind.Scythe ? "scythe" : want == ActionKind.Water ? "drop" : want == ActionKind.Milk ? "bucket" : want == ActionKind.Honey ? "item" + (int)Item.Honey : want == ActionKind.Fish ? "rod" : want == ActionKind.Tractor ? "tractor" : "tree");
+            actionIcon.sprite = Icons.Get(want == ActionKind.Seed ? "seed" : want == ActionKind.Scythe ? "scythe" : want == ActionKind.Water ? "drop" : want == ActionKind.Milk ? "bucket" : want == ActionKind.Fish ? "rod" : want == ActionKind.Tractor ? "tractor" : "tree");
             actionSub.sprite = Icons.Of(shownItem);
             actionSub.gameObject.SetActive(want == ActionKind.Seed || want == ActionKind.Tree);
             actionRiding = false;
@@ -306,7 +340,7 @@ public partial class Hud : MonoBehaviour
 
 
         // tutorial hint: pops in whenever the advice changes, then breathes and bobs
-        string hint = (g.state == Game.State.Playing && !PopupOpen && g.world.guide != null && Save.D.unlocked.Count < TutorialUnlocks) ? g.world.guide.hint : "";
+        string hint = (g.state == Game.State.Playing && !PopupOpen && g.world.guide != null && (Save.D.unlocked.Count < TutorialUnlocks || !Tutorial.Done)) ? g.world.guide.hint : "";
         if (hint != shownHint)
         {
             shownHint = hint;
@@ -373,21 +407,69 @@ public partial class Hud : MonoBehaviour
         toastT.gameObject.SetActive(true);
     }
 
-    public void RefreshInventory()
+    bool invDirty;
+    int[] invCount;
+    /// <summary>Asks for the carried-items list to be redrawn; however often this is called, it happens once, at the end of the frame.</summary>
+    // carried items list: where it starts below the top edge, what it must stay clear of at the bottom (the costume button's top + a gap),
+    // the height of everything but the rows (value pill + the "12/40" line), one row's step, and the "+N" pill's step.
+    // With more kinds than InvFew (+1), only InvFew rows are shown and the pill opens the rest as a list that scrolls.
+    const float InvTop = 70f, InvBottom = 934f, InvExtra = 130f, InvPitch = 98f, InvMoreStep = 84f;
+    const int InvFew = 5;
+
+    public void ToggleInventory() { invOpen = !invOpen; invDirty = true; }
+
+    public void RefreshInventory() { invDirty = true; }
+
+    void LateUpdate() { if (invDirty) { invDirty = false; DrawInventory(); } }
+
+    void DrawInventory()
     {
         var inv = Game.I != null && Game.I.player != null ? Game.I.player.inv : null;
+        if (invCount == null || invCount.Length != invRows.Count) invCount = new int[invRows.Count];
+        System.Array.Clear(invCount, 0, invCount.Length);
+        if (inv != null) for (int k = 0; k < inv.items.Count; k++) { int id = (int)inv.items[k]; if (id < invCount.Length) invCount[id]++; }
         int shown = 0, value = 0;
         for (int i = 0; i < invRows.Count; i++)
         {
-            int n = inv != null ? inv.CountOf((Item)i) : 0;
+            int n = invCount[i];
             bool on = n > 0;
             if (invRows[i].gameObject.activeSelf != on) { invRows[i].gameObject.SetActive(on); if (on) Tw.Pop(invRows[i], 1f, 0.25f); }
             if (!on) continue;
-            invRows[i].anchoredPosition = new Vector2(46, -76 - shown * 98);
             invTexts[i].text = n.ToString();
             value += n * Game.I.PriceOf((Item)i);
             shown++;
         }
+
+        // a few rows are shown; with more kinds than that the "+N" pill opens the whole list, which ends above the buttons
+        // on the right and scrolls if it is longer than that
+        float room = Mathf.Max(300f, main.rect.height - InvTop - InvBottom);
+        int fitAll = Mathf.Max(1, Mathf.FloorToInt((room - InvExtra) / InvPitch));
+        int fitOpen = Mathf.Max(1, Mathf.FloorToInt((room - InvExtra - InvMoreStep) / InvPitch));
+        int few = Mathf.Min(InvFew, fitOpen);
+        bool more = shown > Mathf.Min(few + 1, fitAll);
+        if (!more) invOpen = false;
+        int kinds = shown;
+        shown = !more ? kinds : invOpen ? Mathf.Min(kinds, fitOpen) : few;       // rows in view
+        for (int i = 0, k = 0; i < invRows.Count; i++)
+        {
+            if (invCount[i] <= 0) continue;
+            invRows[i].anchoredPosition = new Vector2(0, -6 - k * InvPitch);
+            k++;
+        }
+        invView.sizeDelta = new Vector2(360, shown * InvPitch + 6);
+        invContent.sizeDelta = new Vector2(360, kinds * InvPitch + 6);
+        bool scrolls = invOpen && kinds > shown;
+        invScroll.vertical = scrolls; invCatch.raycastTarget = invOpen;
+        if (!scrolls) { invScroll.StopMovement(); invContent.anchoredPosition = Vector2.zero; }
+        invMore.gameObject.SetActive(more);
+        if (more)
+        {
+            invMore.anchoredPosition = new Vector2(46, -76 - shown * InvPitch - 2);
+            invMoreT.text = invOpen ? "" : "+" + (kinds - few);
+            invArrow.anchoredPosition = new Vector2(invOpen ? -22 : 34, 0);
+            invArrow.localRotation = Quaternion.Euler(0, 0, invOpen ? 180 : 0);
+        }
+        float under = more ? InvMoreStep : 0f;
         valuePill.gameObject.SetActive(shown > 0);
         valueT.text = Loc.Num(value);
         capT.gameObject.SetActive(shown > 0);
@@ -395,7 +477,7 @@ public partial class Hud : MonoBehaviour
         {
             capT.text = inv.Count + "/" + inv.Cap;
             capT.color = inv.Count >= inv.Cap ? new Color(1f, 0.45f, 0.4f) : Color.white;
-            capT.rectTransform.anchoredPosition = new Vector2(-24, -80 - shown * 98);
+            capT.rectTransform.anchoredPosition = new Vector2(-24, -80 - shown * InvPitch - under);
         }
     }
 

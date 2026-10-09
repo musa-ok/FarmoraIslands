@@ -12,7 +12,7 @@ public static class BuildTools
     const string ScenePath = "Assets/Scenes/Main.unity";
     const string BundleId = "com.nexusys.farmland";
     const string IconPath = "Assets/Icon/AppIcon.png";
-    const int BuildNumber = 7;
+    const int BuildNumber = 12;
     const string IosTeamId = "67X96JGY7Z";      // Apple developer team used for signing the Xcode project
     const string PostFxPath = "Assets/Resources/PostFx.asset";
 
@@ -51,6 +51,9 @@ public static class BuildTools
         PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
         PlayerSettings.resizableWindow = true;
 
+        // reminders: the permission window comes when the game asks for it (Notify.Ask), not at the first launch
+        Unity.Notifications.NotificationSettings.iOSSettings.RequestAuthorizationOnAppLaunch = false;
+
         CreatePostFx();
 
         var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(IconPath);
@@ -87,6 +90,10 @@ public static class BuildTools
 
     static void Build(BuildTarget target, string path, BuildOptions options = BuildOptions.None)
     {
+        // a reminder, not a block: TestFlight builds are made in test mode on purpose
+        var cfg = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Resources/services.json");
+        if (cfg != null && cfg.text.Replace(" ", "").Contains("\"testMode\":true"))
+            Debug.LogWarning("[Farmland] TEST MODE IS ON (Assets/Resources/services.json): purchases are free and ads are the test card. Switch it off before a store release.");
         Setup();
         Directory.CreateDirectory(Path.GetDirectoryName(path));
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { ScenePath }, target = target, locationPathName = path, options = options });
