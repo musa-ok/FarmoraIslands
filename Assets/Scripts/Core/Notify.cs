@@ -43,7 +43,7 @@ public static class Notify
         if (!Usable) return;
         NotificationCenter.Initialize(new NotificationCenterArgs
         {
-            AndroidChannelId = Channel, AndroidChannelName = "Farmland", AndroidChannelDescription = Loc.T("notify_channel"),
+            AndroidChannelId = Channel, AndroidChannelName = Application.productName, AndroidChannelDescription = Loc.T("notify_channel"),
             PresentationOptions = NotificationPresentation.Alert | NotificationPresentation.Badge | NotificationPresentation.Sound,
         });
 #endif

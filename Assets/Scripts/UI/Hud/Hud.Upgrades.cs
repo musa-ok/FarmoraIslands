@@ -105,11 +105,12 @@ public partial class Hud
         int cost = Upgrades.Cost(u);
         bool can = Save.D.coins >= cost;
         RectTransform f;
-        UIKit.Button("buy", card, MC, MC, new Vector2(0, -98), new Vector2(228, 84), can ? UIKit.Green : UIKit.Grey, can ? UIKit.GreenDark : UIKit.GreyDark, 24, () =>
+        var bb = UIKit.Button("buy", card, MC, MC, new Vector2(0, -98), new Vector2(228, 84), can ? UIKit.Green : UIKit.Grey, can ? UIKit.GreenDark : UIKit.GreyDark, 24, () =>
         {
             if (!Upgrades.Buy(u)) { Sfx.Error(); Toast(Loc.T("no_coins")); return; }
             if (popupKind == "shop") Reopen(BuildUpgrades);
         }, out f);
+        if (can && !Tutorial.Done && Tutorial.Step == Tutorial.Upgrade && Tutorial.CheapestUpgrade() == (int)u) bb.name = TutTarget;      // (the upgrade lesson points here)
         UIKit.Icon("c", f, Icons.Get("coin"), new Vector2(-70, 0), 46);
         UIKit.Label("p", f, Loc.Num(cost), 38, Color.white, TextAnchor.MiddleCenter, new Vector2(22, 1), new Vector2(150, 50));
     }

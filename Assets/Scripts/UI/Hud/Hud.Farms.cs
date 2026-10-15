@@ -81,7 +81,8 @@ public partial class Hud
         BuyRow(win, -276, Icons.Get("fac" + f.index), Loc.T(workshop ? "fac" + f.index : "factory_word") + "  " + Loc.T("lvl") + (f.Lvl + 1),
             Loc.T("fast") + " +" + (f.Lvl * 50) + "%" + (f.Lvl >= Factory.MaxLvl ? "" : " → +" + ((f.Lvl + 1) * 50) + "%"),
             f.UpgradeCost, f.Lvl >= Factory.MaxLvl, Loc.T("upgrade"), () => { Save.D.factoryLvl[f.index]++; f.Rebuild(true); }, () => BuildFactory(f));
-        SecondLine(win.GetChild(win.childCount - 1), Loc.T("capacity_word") + " " + f.StockCap + (f.Lvl >= Factory.MaxLvl ? "" : " → " + Balance.FactoryStockCap(f.Lvl + 1)));
+        SecondLine(win.GetChild(win.childCount - 1), Loc.T("capacity_word") + " " + f.StockCap + (f.Lvl >= Factory.MaxLvl ? "" : " → " + Balance.FactoryStockCap(f.Lvl + 1))
+            + "   •   " + Loc.T("fac_price") + " +%" + Mathf.RoundToInt(Balance.FactoryPricePerLevel * f.Lvl * 100f) + (f.Lvl >= Factory.MaxLvl ? "" : " → +%" + Mathf.RoundToInt(Balance.FactoryPricePerLevel * (f.Lvl + 1) * 100f)));
         if (workshop)
         {
             Row(win, -442, Icons.Of(Factory.Inputs[f.index]), Loc.T("workshop_feed"), Loc.T("workshop_info" + f.index), null, null, null, Color.white, Color.white, true, null);
@@ -108,7 +109,8 @@ public partial class Hud
         if (t != null) ((RectTransform)t).anchoredPosition += new Vector2(0, 14);
         if (s != null) ((RectTransform)s).anchoredPosition += new Vector2(0, 16);
         var si = row.Find("si"); if (si != null) ((RectTransform)si).anchoredPosition += new Vector2(0, 16);
-        UIKit.Label("trait", row, text, 28, UIKit.TealDark, TextAnchor.MiddleLeft, new Vector2(-60, -52), new Vector2(380, 36));
+        var tl = UIKit.Label("trait", row, text, 28, UIKit.TealDark, TextAnchor.MiddleLeft, new Vector2(-60, -52), new Vector2(380, 36));
+        if (tl.preferredWidth > 384f) tl.fontSize = Mathf.Max(18, Mathf.FloorToInt(28f * 384f / tl.preferredWidth));       // (a long line is written smaller, clear of the button)
     }
 
     // ---- bee garden: hives are bought for the big tree, up to three

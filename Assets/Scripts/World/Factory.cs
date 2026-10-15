@@ -32,7 +32,7 @@ public class Factory : MonoBehaviour
     /// <summary>A drink factory's own worker with the "factory" talent makes it run faster.</summary>
     float WorkerMul => CropIndex >= 0 && Save.D.workers.Contains(CropIndex) ? Balance.TraitMul(CropIndex, Trait.Factory) : 1f;
     public float MakeTime => Balance.FactoryMakeTime(Lvl) / Boosts.ProductionMul / WorkerMul;
-    public int UpgradeCost => Balance.FactoryUpgradeCost[Mathf.Clamp(Lvl, 0, Balance.FactoryUpgradeCost.Length - 1)];
+    public int UpgradeCost => Balance.FactoryUpgradeCostOf(index, Lvl);
     public int CropIndex => Balance.CropIndex(Inputs[index]);
     /// <summary>Top of the tank, where delivered crops fly to.</summary>
     public Vector3 Hopper => transform.TransformPoint(new Vector3(-1.75f, 2.0f, 0.2f));

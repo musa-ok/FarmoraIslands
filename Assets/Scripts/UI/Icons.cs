@@ -9,6 +9,8 @@ public static class Icons
 {
     const int Layer = 31;
     const int Size = 192;
+    const int BigSize = 512;        // the large pictures of the offer windows
+    static int cur = Size;          // the size being drawn
     static readonly Dictionary<string, Sprite> cache = new Dictionary<string, Sprite>();
     static Camera cam;
     static RenderTexture rt, plain;
@@ -23,6 +25,7 @@ public static class Icons
 
     public static Sprite Get(string key)
     {
+        if (key == "ticket") return UIKit.Ticket;      // (drawn flat, not rendered from a model)
         Sprite s;
         return cache.TryGetValue(key, out s) ? s : null;
     }
@@ -110,6 +113,8 @@ public static class Icons
         Shot("gift", () => M(Models.Gift, Mats.Toon, Vector3.zero, new Vector3(0, 30, 0)), 24);
         Shot("beetree", () => { M(Models.BeeOak(3), Mats.Toon, Vector3.zero, Vector3.zero); M(Models.SkepHive, Mats.Toon, new Vector3(0.2f, 2.1f, -1.2f), Vector3.zero, 1.3f); }, 12);
         for (int i = 0; i < 3; i++) { int k = i; Shot("chest" + i, () => M(Models.Chest(k), k == 0 ? Mats.Toon : Mats.Shiny, Vector3.zero, new Vector3(0, 28, 0)), 22); }
+        // the same chests with the lid up (same angle: the window swaps one picture for the other as the chest bursts open)
+        for (int i = 0; i < 3; i++) { int k = i; Shot("chestopen" + i, () => M(Models.ChestOpen(k), k == 0 ? Mats.Toon : Mats.Shiny, Vector3.zero, new Vector3(0, 28, 0)), 22); }
         Shot("piggy", () => M(Models.Piggy, Mats.Shiny, Vector3.zero, new Vector3(0, 145, 0)), 20);
         Shot("scooter", () =>
         {
@@ -175,6 +180,49 @@ public static class Icons
         {
             int idx = i;
             Shot("outfit" + i, () => { var o = Character.WorkerOutfits[idx]; Bust(new Look("", "", Barn.Colors[idx % Barn.Colors.Length], o.pants, o.hair, o.hat, o.acc)); }, 10, 0.66f);
+        }
+
+        // ---- the large pictures of the offer windows and the harvest machine: drawn the same way, only bigger
+        {
+            var rtSmall = rt; var plainSmall = plain;
+            rt = new RenderTexture(BigSize * 2, BigSize * 2, 24, RenderTextureFormat.ARGB32) { antiAliasing = 1, filterMode = FilterMode.Bilinear };
+            plain = new RenderTexture(BigSize, BigSize, 0, RenderTextureFormat.ARGB32);
+            cam.targetTexture = rt; cur = BigSize;
+            Shot("big_farmer", () =>
+            {
+                var c = Character.Create("w", Character.Costumes[0]);
+                c.transform.SetParent(root, false);
+                c.transform.localRotation = Quaternion.Euler(0, 166, 0);
+                c.pose = Character.Pose.Wave;
+                c.Refresh();
+                c.SetLayer(Layer);
+            }, 8);
+            Shot("big_coins", () =>
+            {
+                // three stacks and a few loose ones in front
+                int[] hs = { 5, 8, 4 }; float[] xs = { -0.36f, 0.02f, 0.38f }, zs = { 0.04f, 0.2f, 0f };
+                for (int s = 0; s < 3; s++) for (int i = 0; i < hs[s]; i++) M(Models.Coin, Mats.Shiny, new Vector3(xs[s] + (i % 2) * 0.012f, i * 0.072f, zs[s]), new Vector3(0, i * 37f, 0));
+                M(Models.Coin, Mats.Shiny, new Vector3(-0.12f, 0.13f, -0.36f), new Vector3(-66, 0, 12));
+                M(Models.Coin, Mats.Shiny, new Vector3(0.3f, 0.02f, -0.34f), new Vector3(-14, 0, 6));
+                M(Models.Coin, Mats.Shiny, new Vector3(-0.52f, 0.0f, -0.3f), new Vector3(-8, 30, -4));
+            }, 24);
+            Shot("big_gems", () =>
+            {
+                M(Models.Gem, Mats.Gem, new Vector3(0, 0.06f, 0), new Vector3(-12, 28, 0), 1.5f);
+                M(Models.Gem, Mats.Gem, new Vector3(-0.33f, -0.08f, -0.14f), new Vector3(-14, -24, 12));
+                M(Models.Gem, Mats.Gem, new Vector3(0.34f, -0.1f, -0.1f), new Vector3(-10, 60, -10), 0.9f);
+            }, 20);
+            Shot("big_coin", () => M(Models.Coin, Mats.Shiny, Vector3.zero, new Vector3(-62, 0, 14)), 14);
+            Shot("big_gem", () => M(Models.Gem, Mats.Gem, Vector3.zero, new Vector3(-12, 28, 0)), 20);
+            Shot("big_gift", () => M(Models.Gift, Mats.Toon, Vector3.zero, new Vector3(0, 30, 0)), 24);
+            Shot("big_chest", () => M(Models.ChestOpen(2), Mats.Shiny, Vector3.zero, new Vector3(0, 28, 0)), 22);
+            Shot("big_tractor", () => { M(Models.TractorBody, Mats.Toon, Vector3.zero, new Vector3(0, 140, 0)); M(Models.TractorReel, Mats.Toon, Quaternion.Euler(0, 140, 0) * new Vector3(0, 0.5f, 1.55f), new Vector3(0, 140, 0)); }, 18);
+            for (int i = 0; i < Character.Costumes.Length; i++) if (Character.Costumes[i].rarity == 3) { int idx = i; Shot("big_costume" + i, () => Bust(Character.Costumes[idx]), 10, 0.66f); }
+            cur = Size;
+            cam.targetTexture = null;
+            rt.Release(); UnityEngine.Object.Destroy(rt);
+            plain.Release(); UnityEngine.Object.Destroy(plain);
+            rt = rtSmall; plain = plainSmall;
         }
 
         cam.targetTexture = null;
@@ -261,7 +309,7 @@ public static class Icons
         cam.Render();
         Graphics.Blit(rt, plain);
         RenderTexture.active = plain;
-        tex.ReadPixels(new Rect(0, 0, Size, Size), 0, 0);
+        tex.ReadPixels(new Rect(0, 0, cur, cur), 0, 0);
         return tex.GetPixels32();
     }
 
@@ -298,7 +346,7 @@ public static class Icons
         var prev = RenderTexture.active;
         // when icons are drawn again, the same textures are filled, so every sprite already on screen updates by itself
         Sprite old;
-        Texture2D tex = cache.TryGetValue(key, out old) && old != null ? old.texture : new Texture2D(Size, Size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "icon_" + key };
+        Texture2D tex = cache.TryGetValue(key, out old) && old != null ? old.texture : new Texture2D(cur, cur, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = "icon_" + key };
         Color32[] px;
         if (!matte)
         {
@@ -329,6 +377,6 @@ public static class Icons
         tex.SetPixels32(px);
         tex.Apply(false, false);
         RenderTexture.active = prev;
-        if (old == null) cache[key] = Sprite.Create(tex, new Rect(0, 0, Size, Size), new Vector2(0.5f, 0.5f), 100);
+        if (old == null) cache[key] = Sprite.Create(tex, new Rect(0, 0, cur, cur), new Vector2(0.5f, 0.5f), 100);
     }
 }

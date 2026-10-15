@@ -65,6 +65,10 @@ public partial class World : MonoBehaviour
 
     readonly List<Def> defs = new List<Def>();
     readonly List<PadDef> padDefs = new List<PadDef>();
+    /// <summary>The purchase that must be made before this one (null for the first ones).</summary>
+    public string RequiresOf(string id) { foreach (var p in padDefs) if (p.id == id) return p.requires; return null; }
+    /// <summary>What a purchase costs in all (whether its pad is out yet or not).</summary>
+    public int CostOf(string id) { foreach (var p in padDefs) if (p.id == id) return p.cost; return 0; }
     readonly List<Vector3> obstacles = new List<Vector3>();     // x, z, radius
     readonly List<BridgeInfo> bridges = new List<BridgeInfo>();
     readonly List<Chunk> chunks = new List<Chunk>();

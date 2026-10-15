@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>What came out of a chest.</summary>
 public class Loot
 {
-    public int coins, gems;
+    public int coins, gems, tickets;
     public readonly List<Boost> boosts = new List<Boost>();
 }
 
@@ -25,6 +25,7 @@ public static class Chests
     public static int GemsMax(ChestKind k) { return Balance.ChestLoot[(int)k][3]; }
     public static int BoostChance(ChestKind k) { return Balance.ChestLoot[(int)k][4]; }
     public static int BoostMax(ChestKind k) { return Balance.ChestLoot[(int)k][5]; }
+    public static int TicketChance(ChestKind k) { return Balance.ChestTicketChance[(int)k]; }
 
     /// <summary>Opens one chest of the kind and hands over what was inside. Null if there is none.</summary>
     public static Loot Open(ChestKind k)
@@ -41,6 +42,7 @@ public static class Chests
         g.AddCoins(loot.coins);
         if (loot.gems > 0) g.AddGems(loot.gems);
         foreach (var b in loot.boosts) Boosts.Give(b, 1);
+        if (Random.Range(0, 100) < Balance.ChestTicketChance[(int)k]) { loot.tickets = 1; Cards.GiveTickets(1); }
         Save.Dirty();
         return loot;
     }

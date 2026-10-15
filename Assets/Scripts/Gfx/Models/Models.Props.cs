@@ -160,19 +160,41 @@ public static partial class Models
     });
 
     /// <summary>Reward chest: 0 wood, 1 silver, 2 gold.</summary>
-    public static Mesh Chest(int kind)
+    public static Mesh Chest(int kind) { return Get("chest" + kind, b => ChestParts(b, kind, false)); }
+
+    /// <summary>The same chest with its lid thrown back and the treasure heaped up to the rim.</summary>
+    public static Mesh ChestOpen(int kind) { return Get("chestopen" + kind, b => ChestParts(b, kind, true)); }
+
+    static void ChestParts(MeshB b, int kind, bool open)
     {
         uint[] body = { 0xB5763A, 0xC9D1DC, 0xFFC928 }, band = { 0x7A4A24, 0x8D99AA, 0xE08A1A }, lid = { 0xC98A4A, 0xE1E7EE, 0xFFD95A };
-        return Get("chest" + kind, b =>
+        b.C(body[kind]); b.RBox(V(0, 0.19f, 0), V(0.62f, 0.38f, 0.44f), 0.05f, 2);
+        b.C(band[kind]);
+        for (int s = -1; s <= 1; s += 2) b.RBox(V(s * 0.2f, 0.19f, 0), V(0.07f, 0.4f, 0.47f), 0.02f, 1);
+        b.RBox(V(0, 0.36f, 0), V(0.68f, 0.045f, 0.5f), 0.02f, 1);
+        b.C(kind == 2 ? 0xFFFFFFu : 0xFFC928u); b.RBox(V(0, 0.34f, -0.25f), V(0.12f, 0.15f, 0.05f), 0.03f, 1);
+        b.C(0x4A3426); b.Sphere(V(0, 0.33f, -0.28f), V(0.022f, 0.03f, 0.01f), 6, 4);
+        // the lid turns on its back edge
+        b.Push(V(0, 0.36f, 0.24f), V(open ? 72 : 0, 0, 0));
+        b.C(lid[kind]); b.RBox(V(0, 0.1f, -0.24f), V(0.66f, 0.22f, 0.48f), 0.1f, 3);
+        b.C(band[kind]);
+        for (int s = -1; s <= 1; s += 2) b.RBox(V(s * 0.2f, 0.1f, -0.24f), V(0.07f, 0.24f, 0.51f), 0.03f, 1);
+        b.Pop();
+        if (!open) return;
+        // the treasure: a heap of gold with coins lying on it and a few jewels
+        b.C(0xE8A91C); b.RBox(V(0, 0.385f, 0), V(0.54f, 0.05f, 0.36f), 0.02f, 1);
+        b.C(0xFFD23F); b.Sphere(V(-0.06f, 0.4f, 0.02f), V(0.2f, 0.09f, 0.14f), 12, 6); b.Sphere(V(0.13f, 0.4f, -0.02f), V(0.13f, 0.07f, 0.12f), 10, 6);
+        float[] cx = { -0.18f, 0.02f, 0.19f, -0.07f, 0.11f }, cz = { -0.08f, -0.12f, -0.07f, 0.07f, 0.08f }, cy = { 0.43f, 0.47f, 0.44f, 0.485f, 0.455f }, tilt = { 18, -14, 24, 8, -22 };
+        for (int i = 0; i < cx.Length; i++)
         {
-            b.C(body[kind]); b.RBox(V(0, 0.19f, 0), V(0.62f, 0.38f, 0.44f), 0.05f, 2);
-            b.C(lid[kind]); b.RBox(V(0, 0.46f, 0), V(0.66f, 0.22f, 0.48f), 0.1f, 3);
-            b.C(band[kind]);
-            for (int s = -1; s <= 1; s += 2) { b.RBox(V(s * 0.2f, 0.19f, 0), V(0.07f, 0.4f, 0.47f), 0.02f, 1); b.RBox(V(s * 0.2f, 0.46f, 0), V(0.07f, 0.24f, 0.51f), 0.03f, 1); }
-            b.RBox(V(0, 0.36f, 0), V(0.68f, 0.045f, 0.5f), 0.02f, 1);
-            b.C(kind == 2 ? 0xFFFFFFu : 0xFFC928u); b.RBox(V(0, 0.34f, -0.25f), V(0.12f, 0.15f, 0.05f), 0.03f, 1);
-            b.C(0x4A3426); b.Sphere(V(0, 0.33f, -0.28f), V(0.022f, 0.03f, 0.01f), 6, 4);
-        });
+            b.Push(V(cx[i], cy[i], cz[i]), V(tilt[i], i * 47, tilt[i] * 0.6f));
+            b.C(0xFFE04A); b.Cyl(V(0, 0, 0), 0.062f, 0.062f, 0.018f, 12, true, true);
+            b.C(0xF2A91C); b.Cyl(V(0, 0.018f, 0), 0.04f, 0.04f, 0.004f, 10, true);
+            b.Pop();
+        }
+        b.C(0x2FD08A); b.Push(V(-0.02f, 0.5f, -0.03f), V(0, 30, 0)); b.Cyl(V(0, 0, 0), 0.045f, 0f, 0.07f, 6, false, false, false); b.Cyl(V(0, -0.04f, 0), 0f, 0.045f, 0.04f, 6, false, false, false); b.Pop();
+        if (kind > 0) { b.C(0xFF5A7A); b.Push(V(0.17f, 0.48f, 0.03f), V(0, 10, 0)); b.Cyl(V(0, 0, 0), 0.036f, 0f, 0.055f, 6, false, false, false); b.Cyl(V(0, -0.03f, 0), 0f, 0.036f, 0.03f, 6, false, false, false); b.Pop(); }
+        if (kind > 1) { b.C(0x5AB8FF); b.Push(V(-0.2f, 0.47f, 0.05f), V(0, 50, 0)); b.Cyl(V(0, 0, 0), 0.036f, 0f, 0.055f, 6, false, false, false); b.Cyl(V(0, -0.03f, 0), 0f, 0.036f, 0.03f, 6, false, false, false); b.Pop(); }
     }
 
     public static Mesh Gift => Get("gift", b =>

@@ -16,8 +16,8 @@ Shader "Farm/ToonOutline"
         _Wind("Wind", Float) = 0
         _Bend("Bend", Float) = 0
         _Outline("Outline Width", Float) = 0.02
-        _RampLo("Ramp Lo", Float) = -0.1
-        _RampHi("Ramp Hi", Float) = 0.5
+        _RampLo("Ramp Lo", Float) = -0.32
+        _RampHi("Ramp Hi", Float) = 0.82
         _Flash("Flash", Range(0,1)) = 0
     }
     SubShader

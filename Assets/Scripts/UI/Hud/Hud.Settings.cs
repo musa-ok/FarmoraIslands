@@ -13,6 +13,8 @@ public partial class Hud
     {
         Loc.Lang = ((lang % Loc.Count) + Loc.Count) % Loc.Count; Save.D.lang = Loc.Lang; Save.Dirty();
         Build();
+        // the world's own writing too: signposts, the name plates over the islands still to be bought
+        if (Game.I != null && Game.I.world != null) Game.I.world.Relabel();
     }
 
     /// <summary>The list of languages: tap one to switch to it (opened from the Language row of Settings).</summary>
@@ -33,7 +35,7 @@ public partial class Hud
     {
         bool test = Game.TestTools;
         var cfg = Services.C;
-        var win = Open("settings", Loc.T("settings"), 150 + 6 * 166 + 70 + 110 + (test ? 140 : 0));
+        var win = Open("settings", Loc.T("settings"), 150 + 6 * 166 + 70 + 110);
         Toggle(win, -214, -110, UIKit.Play, UIKit.Pink, Loc.T("music"), Save.D.music, () => { Save.D.music = !Save.D.music; Sfx.SetMusic(Save.D.music); });
         Toggle(win, 214, -110, UIKit.Bolt, UIKit.Orange, Loc.T("sound"), Save.D.sound, () => { Save.D.sound = !Save.D.sound; Sfx.SetEnabled(Save.D.sound); });
         Toggle(win, -214, -276, UIKit.Dot, UIKit.Teal, Loc.T("haptics"), Save.D.haptics, () => { Save.D.haptics = !Save.D.haptics; Haptics.Medium(); });
@@ -75,18 +77,7 @@ public partial class Hud
             }
             fy -= 110;
         }
-        Top(UIKit.Label("ver", win, "Farmland  v" + Application.version + (test ? "  •  TEST  •  " + SystemInfo.graphicsDeviceType + "  •  ikon " + (Icons.LooksBlank() ? "BOŞ" : "ok") + " " + Game.iconRedraws : ""), 28, Soil, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(600, 40)).rectTransform, 0, fy);
-        if (!test) return;
-        RectTransform tf;
-        UIKit.Button("test", win, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 50), new Vector2(620, 110), UIKit.Orange, UIKit.OrangeDark, 28, () =>
-        {
-            Game.I.AddCoins(1000000); Game.I.AddGems(100, false);
-            Save.D.piggy = Mathf.Min(Store.PiggyMax, Save.D.piggy + 100); PiggyChanged();
-            Sfx.Unlock();
-            Toast("+1.000.000  +100");
-        }, out tf);
-        UIKit.Icon("c", tf, Icons.Get("coin"), new Vector2(-190, 0), 52); UIKit.Label("c1", tf, "+1M", 38, Color.white, TextAnchor.MiddleLeft, new Vector2(-82, 2), new Vector2(150, 60));
-        UIKit.Icon("g", tf, Icons.Get("gem"), new Vector2(60, 0), 52); UIKit.Label("g1", tf, "+100", 38, Color.white, TextAnchor.MiddleLeft, new Vector2(158, 2), new Vector2(130, 60));
+        Top(UIKit.Label("ver", win, Application.productName + "  v" + Application.version + (test ? "  •  TEST  •  " + SystemInfo.graphicsDeviceType + "  •  ikon " + (Icons.LooksBlank() ? "BOŞ" : "ok") + " " + Game.iconRedraws + "\naçılış sesi: " + Hud.VoiceReport : ""), 28, Soil, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(860, 80)).rectTransform, 0, fy - 14);
     }
 
     /// <summary>Half a settings row: an icon, a name and an on / off button. Two of them stand side by side.</summary>

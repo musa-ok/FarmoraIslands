@@ -1,16 +1,18 @@
 {
-  "testMode": true,
-  "privacyUrl": "",
+  "testMode": false,
+  "privacyUrl": "https://musa-ok.github.io/farmora-legal/privacy.html",
   "termsUrl": "",
-  "supportEmail": "",
+  "supportEmail": "nexusys.dev@gmail.com",
   "analyticsKey": "",
   "appStoreId": "",
   "ads": {
-    "androidAppId": "",
-    "iosAppId": "",
-    "rewardedAndroid": "",
-    "rewardedIos": "",
-    "interstitialAndroid": "",
-    "interstitialIos": ""
+    "androidAppId": "ca-app-pub-0000000000000000~2546158233",
+    "iosAppId": "ca-app-pub-0000000000000000~8435855722",
+    "rewardedAndroid": "ca-app-pub-0000000000000000/8919994896",
+    "rewardedIos": "ca-app-pub-0000000000000000/1790556327",
+    "interstitialAndroid": "ca-app-pub-0000000000000000/7606913228",
+    "interstitialIos": "ca-app-pub-0000000000000000/3783218281",
+    "live": true,
+    "testUnits": false
   }
 }

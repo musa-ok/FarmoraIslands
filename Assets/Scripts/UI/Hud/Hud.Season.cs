@@ -32,7 +32,7 @@ public partial class Hud
         offerT.text = left;
         if (offerWinT != null && popupKind == "offer") offerWinT.text = left;
         var g = Game.I;
-        if (!Save.D.offerSeen && g.state == Game.State.Playing && !PopupOpen && !AdShowing && !g.rig.Peeking && Offline.PendingCoins <= 0 && Tutorial.Step >= 2) OpenOffer();
+        if (!Save.D.offerSeen && g.state == Game.State.Playing && !PopupOpen && !AdShowing && !g.rig.Peeking && Offline.PendingCoins <= 0 && Tutorial.Step >= 2 && !Tutorial.Guided) OpenOffer();
     }
 
     public void OpenOffer()
@@ -57,7 +57,7 @@ public partial class Hud
         UIKit.Button("buy", win, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 60), new Vector2(520, 130), UIKit.Green, UIKit.GreenDark, 32, () =>
             Store.Buy(offer, ok =>
             {
-                if (!ok) { Sfx.Error(); Toast(Loc.T("store_soon")); return; }
+                if (!ok) { StoreFailed(); return; }
                 Sfx.Unlock(); Fx.Confetti(Game.I.player.Chest + Vector3.up, 40);
                 Toast(Loc.T("pack_starter") + "!");
                 Close();
@@ -71,8 +71,8 @@ public partial class Hud
     void BuildSeasonButton()
     {
         RectTransform face;
-        UIKit.Button("season", main, TL, TL, new Vector2(26, -1186), new Vector2(98, 98), UIKit.Orange, UIKit.OrangeDark, 24, OpenSeason, out face);
-        UIKit.Icon("i", face, UIKit.Star, Vector2.zero, 74);
+        UIKit.Button("season", main, TL, TL, new Vector2(26, -1186), new Vector2(98, 98), UIKit.Blue, UIKit.BlueDark, 24, OpenSeason, out face);
+        PassEmblem(face, new Vector2(0, -2), 88);
         seasonDot = UIKit.Icon("dot", face, UIKit.Dot, new Vector2(42, 40), 30, new Color(1f, 0.22f, 0.28f)).rectTransform;
         seasonDot.gameObject.SetActive(false);
     }
@@ -99,15 +99,42 @@ public partial class Hud
         else if (locked) { ic.color = new Color(ic.color.r, ic.color.g, ic.color.b, 0.45f); UIKit.Icon("lock", cell, Icons.Get("lock"), new Vector2(112, 0), 56); }
     }
 
+    /// <summary>The FarmPass emblem: a gold-rimmed orange medal with a white star, two leaves over it and, when it is
+    /// large enough to read, a red ribbon with "PASS" across its foot. Drawn from the kit's shapes, at any size.</summary>
+    public static RectTransform PassEmblem(Transform parent, Vector2 pos, float size, bool dim = false)
+    {
+        var root = UIKit.Rect("emblem", parent, MC, MC, pos, new Vector2(size, size));
+        Color rim = dim ? new Color32(0xC8, 0xC2, 0xB6, 255) : new Color32(0xFF, 0xD2, 0x3F, 255), body = dim ? new Color32(0xA9, 0xA2, 0x96, 255) : new Color32(0xFF, 0x8A, 0x1E, 255);
+        UIKit.Icon("shadow", root, UIKit.Dot, new Vector2(0, -size * 0.05f), size * 0.98f, new Color(0.2f, 0.1f, 0.02f, 0.28f));
+        for (int sx = -1; sx <= 1; sx += 2)
+        {
+            var leaf = UIKit.Icon("leaf", root, UIKit.Dot, new Vector2(sx * size * 0.2f, size * 0.42f), size, dim ? (Color)new Color32(0x9A, 0xA8, 0x94, 255) : (Color)new Color32(0x5C, 0xC6, 0x4E, 255));
+            leaf.preserveAspect = false; leaf.rectTransform.sizeDelta = new Vector2(size * 0.42f, size * 0.22f); leaf.rectTransform.localRotation = Quaternion.Euler(0, 0, sx * -32f);
+        }
+        UIKit.Icon("rim", root, UIKit.Dot, Vector2.zero, size * 0.92f, rim);
+        UIKit.Icon("body", root, UIKit.Dot, Vector2.zero, size * 0.76f, body);
+        var gloss = UIKit.Icon("gloss", root, UIKit.Dot, new Vector2(-size * 0.1f, size * 0.15f), size, new Color(1f, 1f, 1f, 0.28f));
+        gloss.preserveAspect = false; gloss.rectTransform.sizeDelta = new Vector2(size * 0.42f, size * 0.22f); gloss.rectTransform.localRotation = Quaternion.Euler(0, 0, 24f);
+        UIKit.Icon("star", root, UIKit.Star, new Vector2(0, size * 0.03f), size * 0.5f, Color.white);
+        if (size >= 110f)
+        {
+            var rb = UIKit.Panel("ribbon", root, MC, MC, new Vector2(0, -size * 0.36f), new Vector2(size * 0.92f, size * 0.25f), dim ? (Color)new Color32(0x8E, 0x88, 0x7E, 255) : (Color)new Color32(0xE8, 0x42, 0x5A, 255), size * 0.09f);
+            UIKit.Panel("ribbonHi", rb.transform, MC, MC, new Vector2(0, size * 0.02f), new Vector2(size * 0.86f, size * 0.17f), dim ? (Color)new Color32(0xA4, 0x9E, 0x94, 255) : (Color)new Color32(0xFF, 0x5F, 0x76, 255), size * 0.07f);
+            UIKit.Label("t", rb.transform, "PASS", Mathf.RoundToInt(size * 0.17f), Color.white, TextAnchor.MiddleCenter, new Vector2(0, size * 0.01f), new Vector2(size * 0.9f, size * 0.25f));
+        }
+        return root;
+    }
+
     public void OpenSeason() { BuildSeason(); }
 
     void BuildSeason()
     {
         Season.Refresh();
         var d = Save.D;
-        var win = Open("season", Loc.T("season") + " " + Season.Number, 1340);
-        // the days left and how far the next tier is
-        Top(UIKit.Label("left", win, string.Format(Loc.T("season_left"), Season.DaysLeft), 32, Soil, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(820, 44)).rectTransform, 0, -96);
+        var win = Open("season", "FarmPass", 1340);
+        // the emblem beside the name; which season it is, the days left, and how far the next tier is
+        Top(PassEmblem(win, Vector2.zero, 150), -366, 52);
+        Top(UIKit.Label("left", win, Loc.T("season") + " " + Season.Number + "   •   " + string.Format(Loc.T("season_left"), Season.DaysLeft), 32, Soil, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(820, 44)).rectTransform, 0, -96);
         int tier = Season.Tier;
         var bar = UIKit.Panel("bar", win, TC, TC, new Vector2(0, -150), new Vector2(700, 40), new Color32(0xE4, 0xDC, 0xCC, 255), 20).transform;
         var fill = UIKit.Panel("fill", bar, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(4, 0), new Vector2(Mathf.Max(32, 692 * Season.TierFraction), 32), UIKit.Orange, 16);
@@ -121,15 +148,32 @@ public partial class Hud
             UIKit.Label("t", wk, Loc.T("week_item") + "  +%" + Mathf.RoundToInt(Balance.WeekItemBonus * 100f), 32, UIKit.Ink, TextAnchor.MiddleLeft, new Vector2(40, 1), new Vector2(680, 50));
         }
         // column heads
-        Top(UIKit.Label("hf", win, Loc.T("season_free"), 30, Soil, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(300, 40)).rectTransform, -66, -296);
-        Top(UIKit.Label("hp", win, Loc.T("season_pass"), 30, UIKit.Orange, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(300, 40)).rectTransform, 252, -296);
-        // six tiers: from the first one with something left to collect
+        Top(UIKit.Label("hf", win, Loc.T("season_free"), 30, Soil, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(300, 40)).rectTransform, -66, -314);
         bool pass = Season.HasPass;
+        Top(UIKit.Label("hp", win, Loc.T("season_pass"), 30, UIKit.Orange, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(240, 40)).rectTransform, 276, -314);
+        Top(PassEmblem(win, Vector2.zero, 52, !pass), 138, -314);
+        // every tier, in a list that scrolls: it opens at the first one with something left to collect, and the ones
+        // before it (already collected) are a pull away
+        const float pitch = 118f, viewH = 6 * 118f;
+        var view = UIKit.Rect("view", win, TC, TC, new Vector2(0, -344), new Vector2(840, viewH));
+        UIKit.Img(view, null, new Color(0, 0, 0, 0), true);
+        view.gameObject.AddComponent<RectMask2D>();
+        var list = UIKit.Rect("list", view, TC, TC, Vector2.zero, new Vector2(840, Balance.SeasonTiers * pitch));
+        var scroll = view.gameObject.AddComponent<ScrollRect>();
+        scroll.viewport = view; scroll.content = list; scroll.horizontal = false;
+        scroll.movementType = ScrollRect.MovementType.Elastic; scroll.elasticity = 0.08f; scroll.scrollSensitivity = 60; scroll.decelerationRate = 0.12f;
         int first = Mathf.Clamp(Mathf.Min(d.seasonFree, pass ? d.seasonPaid : d.seasonFree), 0, Balance.SeasonTiers - 6);
-        for (int k = 0; k < 6; k++)
+        Vector2 at = new Vector2(0, first * pitch);
+        list.anchoredPosition = at;
+        if (!quiet)
         {
-            int i = first + k;
-            var row = UIKit.Panel("tier", win, TC, TC, new Vector2(0, -386 - k * 118), new Vector2(820, 110), i < tier ? CardOn : CardOff, 28).transform;
+            // (not while the window pops in: the list would be pushed about)
+            scroll.enabled = false;
+            Tw.After(0.34f, () => { if (list != null) { list.anchoredPosition = at; scroll.velocity = Vector2.zero; scroll.enabled = true; } }, list);
+        }
+        for (int i = 0; i < Balance.SeasonTiers; i++)
+        {
+            var row = UIKit.Panel("tier", list, TC, TC, new Vector2(0, -4 - i * pitch), new Vector2(820, 110), i < tier ? CardOn : CardOff, 28).transform;
             var badge = UIKit.Icon("b", row, UIKit.Dot, new Vector2(-350, 0), 84, i < tier ? UIKit.Orange : (Color)new Color32(0xB8, 0xB0, 0xA4, 255));
             UIKit.Label("n", badge.transform, (i + 1).ToString(), 40, Color.white, TextAnchor.MiddleCenter, new Vector2(0, 1), new Vector2(84, 60));
             SeasonCell(row, -66, Balance.SeasonFree(i), i < d.seasonFree, i < tier, false);
@@ -152,13 +196,14 @@ public partial class Hud
             UIKit.Button("pass", win, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(212, 56), new Vector2(400, 124), UIKit.Orange, UIKit.OrangeDark, 30, () =>
                 Store.Buy(p, ok =>
                 {
-                    if (!ok) { Sfx.Error(); Toast(Loc.T("store_soon")); return; }
+                    if (!ok) { StoreFailed(); return; }
                     Sfx.Unlock(); Fx.Confetti(Game.I.player.Chest + Vector3.up, 40);
                     Toast(Loc.T("pack_season") + "!");
                     if (popupKind == "season") Reopen(BuildSeason);
                 }), out f);
-            UIKit.Label("t", f, Loc.T("pack_season"), 34, Color.white, TextAnchor.MiddleCenter, new Vector2(0, 24), new Vector2(390, 44));
-            UIKit.Label("p", f, Store.PriceText(p), 40, Color.white, TextAnchor.MiddleCenter, new Vector2(0, -22), new Vector2(390, 50));
+            PassEmblem(f, new Vector2(-140, 2), 96);
+            UIKit.Label("t", f, Loc.T("pack_season"), 34, Color.white, TextAnchor.MiddleCenter, new Vector2(46, 24), new Vector2(280, 44));
+            UIKit.Label("p", f, Store.PriceText(p), 40, Color.white, TextAnchor.MiddleCenter, new Vector2(46, -22), new Vector2(280, 50));
         }
     }
 

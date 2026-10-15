@@ -200,9 +200,9 @@ public partial class World
             Prop(Models.Rock(13), Mats.Toon, -0.9f, 16.6f, 40, 0.8f);
             Tufts(-6, 14, 8, 8, 12);
         };
-        P("lav", "bridge1", 3f, 18f, 500, "pad_lav", "item" + (int)Item.Lavender);
-        T("lav", Item.Plum, 1.0f, 21.0f, 17, 700, -0.1f, -1.95f);
-        F("lav", Item.Lavender, -4.9f, 15.1f, 4.0f, 4.4f, 600);
+        P("lav", "bridge1", 3f, 18f, 1200, "pad_lav", "item" + (int)Item.Lavender);
+        T("lav", Item.Plum, 1.0f, 21.0f, 17, 600, -0.1f, -1.95f);
+        F("lav", Item.Lavender, -4.9f, 15.1f, 4.0f, 4.4f, 900);
 
         // ================================================================ bee garden (clover), west of the lavender: one big tree, hives bought at its ring
         d = D("bee", Island.Clover);
@@ -233,8 +233,8 @@ public partial class World
             Prop(Models.Reeds(3), Mats.Plant, 7.2f, 31.0f);
             Prop(Models.Rock(8), Mats.Toon, 6.8f, 25.7f, 30);
         };
-        P("fowl", "bridge1", 12f, 24f, 1500, "fowl_farm", "duck");
-        T("fowl", Item.Pear, 17.8f, 28.3f, 22, 900, -0.1f, -1.95f);
+        P("fowl", "bridge1", 12f, 24f, 8000, "fowl_farm", "duck");
+        T("fowl", Item.Pear, 17.8f, 28.3f, 22, 2500, -0.1f, -1.95f);
 
         // ================================================================ fish farm (ice)
         d = D("ice", Island.Snow);
@@ -255,7 +255,7 @@ public partial class World
             Posy(17.3f, 41.4f, 2, 25);
             Prop(Models.Snowman, Mats.Toon, 8.0f, 38.5f, 150, 1f);       // (out of the way of the bridge to the tropical island)
         };
-        P("ice", "fowl", 13f, 35.3f, 2600, "fish_farm", "item" + (int)Item.Salmon);
+        P("ice", "fowl", 13f, 35.3f, 65000, "fish_farm", "item" + (int)Item.Salmon);
 
         // ================================================================ animal island (beach): one tidy rectangle (x 18..32, z -8..11).
         // The roads from the three bridges (home to the west, the grape island to the east, the wheat island to the north)
@@ -275,7 +275,7 @@ public partial class World
             AddGrandMarket(29.0f, 9.2f);
             AddPlaza(25f, 5f);
         };
-        P("bridge2", "east", 15.4f, 6.0f, 1200, "pad_animal", "hen");       // (on its bridge, like every island's pad)
+        P("bridge2", "east", 15.4f, 6.0f, 2500, "pad_animal", "hen");       // (on its bridge, like every island's pad)
 
         // the hen house and its yard, in the north-west corner of the first piece (bought on its own)
         d = D("hens", Island.Beach);
@@ -286,19 +286,19 @@ public partial class World
         d.plots = new[] { R(18, -8, 7, 7) };
         d.paths = new[] { new[] { 19.3f, -1.6f, 25f, -1.6f } };
         d.content = () => AddCowPen(21.5f, -5.5f);
-        P("cow", "bridge2", 21.5f, -2.1f, 2200, "cow_pen", "cow");
+        P("cow", "bridge2", 21.5f, -2.1f, 30000, "cow_pen", "cow");
 
         // the dairy turns milk into cheese; it is built on the first piece, by the road down to the cows
         d = D("cow_fac", Island.Beach);
         d.content = () => AddFactory(Balance.Dairy, 20.6f, 2.2f, -90f);      // its front, its counter and its ring face the road to the east
-        padDefs.Add(new PadDef { id = "cow_fac", requires = "cow", pos = new Vector3(20.6f, 0, 2.2f), cost = 3200, cur = Cur.Coin, onLand = true, title = "fac" + Balance.Dairy, icon = "item" + (int)Item.Cheese });
+        padDefs.Add(new PadDef { id = "cow_fac", requires = "cow", pos = new Vector3(20.6f, 0, 2.2f), cost = 50000, cur = Cur.Coin, onLand = true, title = "fac" + Balance.Dairy, icon = "item" + (int)Item.Cheese });
 
         // the sheep paddock (its id is from the days when this piece of land was just called "snow")
         d = D("snow", Island.Beach);
         d.plots = new[] { R(25, -8, 7, 7) };
         d.paths = new[] { new[] { 25f, -1f, 25f, -1.6f, 31f, -1.6f } };
         d.content = () => AddSheepPen(28.5f, -5.5f);
-        P("snow", "bridge2", 28.5f, -2.1f, 1700, "sheep_pen", "sheep");
+        P("snow", "bridge2", 28.5f, -2.1f, 24000, "sheep_pen", "sheep");
 
         // ================================================================ wheat island (clay): one island sold piece by piece.
         // The field with its tractor and silo is in the south; the yard in the north holds the mill and the bakery side by side.
@@ -307,10 +307,10 @@ public partial class World
         d.bridge = R(23, 11, 2, 6); d.hasBridge = true; d.bridgeAlongZ = true;
         d.paths = new[] { new[] { 24f, 17f, 24f, 20.3f, 25.6f, 20.3f }, new[] { 26.4f, 25.6f, 40.2f, 25.6f } };
         d.content = () => { Posy(40.5f, 26.3f, 3, 33); Posy(23.7f, 26.3f, 1, 20); };
-        P("wheat", "snow", 24f, 12.3f, 2000, "pad_wheat", "tractor");
+        P("wheat", "snow", 24f, 12.3f, 27000, "pad_wheat", "tractor");
         d = D("wheat_f", Island.Clay);
         d.content = AddWheat;
-        padDefs.Add(new PadDef { id = "wheat_f", requires = "wheat", pos = new Vector3(33.6f, 0, 21.4f), cost = 1700, cur = Cur.Coin, onLand = true, title = "wheat_farm", icon = "item" + (int)Item.Wheat });
+        padDefs.Add(new PadDef { id = "wheat_f", requires = "wheat", pos = new Vector3(33.6f, 0, 21.4f), cost = 25000, cur = Cur.Coin, onLand = true, title = "wheat_farm", icon = "item" + (int)Item.Wheat });
         // extra land for the wheat field, added when the field is expanded from the wheat farm panel
         d = D("wheat_x1", Island.Clay); d.plots = new[] { R(26, 15, 15, 2) };
         d = D("wheat_x2", Island.Clay); d.plots = new[] { R(26, 13, 15, 2) };
@@ -328,7 +328,7 @@ public partial class World
             Prop(Models.Sunflowers(2), Mats.Plant, 29.2f, 28.0f, 0, 1.2f); Prop(Models.Sunflowers(4), Mats.Plant, 32.2f, 27.9f, 90, 1.2f);
             Prop(Models.Flowers(19), Mats.Plant, 24.0f, 28.0f);
         };
-        padDefs.Add(new PadDef { id = "wheat_f_fac", requires = "wheat_f", pos = new Vector3(27.4f, 0, 26.0f), cost = 2800, cur = Cur.Coin, onLand = true, title = "fac" + Balance.Mill, icon = "item" + (int)Item.Flour });
+        padDefs.Add(new PadDef { id = "wheat_f_fac", requires = "wheat_f", pos = new Vector3(27.4f, 0, 26.0f), cost = 90000, cur = Cur.Coin, onLand = true, title = "fac" + Balance.Mill, icon = "item" + (int)Item.Flour });
 
         // the yard, east half: the bakery and a market stall for what it bakes
         d = D("bakery", Island.Clay);
@@ -343,7 +343,7 @@ public partial class World
             Prop(Models.Flowers(10), Mats.Plant, 37.3f, 34.4f);
             Posy(33.0f, 28.1f, 0, 21);
         };
-        padDefs.Add(new PadDef { id = "bakery", requires = "wheat_f_fac", pos = new Vector3(36.4f, 0, 26.0f), cost = 4500, cur = Cur.Coin, onLand = true, title = "bakery", icon = "item" + (int)Item.Bread });
+        padDefs.Add(new PadDef { id = "bakery", requires = "wheat_f_fac", pos = new Vector3(36.4f, 0, 26.0f), cost = 50000, cur = Cur.Coin, onLand = true, title = "bakery", icon = "item" + (int)Item.Bread });
 
         // ================================================================ grape island (savanna): vineyard and grape juice factory
         d = D("grape", Island.Savanna);
@@ -356,10 +356,10 @@ public partial class World
             Prop(Models.Bush(12), Mats.Plant, 36.7f, 2.3f, 30, 0.7f);
             Posy(36.4f, 0.9f, 3, 32);
         };
-        P("grape", "cow", 33f, 4f, 3600, "pad_grape", "item" + (int)Item.Grape);
-        T("grape", Item.Pomegranate, 43.0f, 2.0f, 25, 1600, -1.9f, -0.6f);
-        F("grape", Item.Grape, 35.2f, 5.8f, 3.2f, 3.2f, 2500, "grape_f");
-        Fac("grape", 0, 41.3f, 7.7f, 3400);
+        P("grape", "cow", 33f, 4f, 170000, "pad_grape", "item" + (int)Item.Grape);
+        T("grape", Item.Pomegranate, 43.0f, 2.0f, 25, 14000, -1.9f, -0.6f);
+        F("grape", Item.Grape, 35.2f, 5.8f, 3.2f, 3.2f, 100000, "grape_f");
+        Fac("grape", 0, 41.3f, 7.7f, 125000);
 
         // ================================================================ sugar beet island (mint, big): a large field and the sugar factory.
         // (It was the watermelon island: its ids are from then. The watermelons grow on an island of their own further north.)
@@ -376,10 +376,10 @@ public partial class World
             Prop(Models.Rock(14), Mats.Toon, 48.2f, 2.4f, 20);
             Tufts(47, -1, 12, 4, 10);
         };
-        P("melon", "grape", 45.4f, 4f, 4800, "pad_beet", "item" + (int)Item.SugarBeet);
-        T("melon", Item.Lemon, 57.4f, 1.4f, 20, 1500, -1.9f, -0.7f);
-        F("melon", Item.SugarBeet, 48.0f, 5.5f, 5.4f, 4.5f, 3600, "melon_f");
-        Fac("melon", 5, 56.2f, 7.9f, 4200);
+        P("melon", "grape", 45.4f, 4f, 420000, "pad_beet", "item" + (int)Item.SugarBeet);
+        T("melon", Item.Lemon, 57.4f, 1.4f, 20, 20000, -1.9f, -0.7f);
+        F("melon", Item.SugarBeet, 48.0f, 5.5f, 5.4f, 4.5f, 230000, "melon_f");
+        Fac("melon", 5, 56.2f, 7.9f, 300000);
 
         // ================================================================ watermelon island (blossom), north of the sugar beet island: the big
         // watermelon field and the melon juice factory (both stood on the island to the south before)
@@ -394,10 +394,10 @@ public partial class World
             Posy(57.0f, 24.2f, 0, 81); Posy(46.8f, 24.4f, 0, 83);
             Tufts(46, 15, 12, 2, 6);
         };
-        P("wmelon", "melon", 52f, 12.6f, 7500, "pad_wmelon", "item" + (int)Item.Watermelon);
-        F("wmelon", Item.Watermelon, 47.2f, 18.7f, 5.4f, 5.4f, 4500, "wmelon_f");
-        Fac("wmelon", 1, 55.4f, 21.6f, 5200);
-        T("wmelon", Item.Raspberry, 56.6f, 15.95f, 43, 3000, -1.95f, 0.05f);        // a raspberry bush by the bridge
+        P("wmelon", "melon", 52f, 12.6f, 2400000, "pad_wmelon", "item" + (int)Item.Watermelon);
+        F("wmelon", Item.Watermelon, 47.2f, 18.7f, 5.4f, 5.4f, 1000000, "wmelon_f");
+        Fac("wmelon", 1, 55.4f, 21.6f, 1350000);
+        T("wmelon", Item.Raspberry, 56.6f, 15.95f, 43, 110000, -1.95f, 0.05f);        // a raspberry bush by the bridge
 
         // ================================================================ cotton island (honey), north of the watermelon island: the cotton field and the cloth factory
         d = D("cotton", Island.Honey);
@@ -411,10 +411,10 @@ public partial class World
             Prop(Models.HayBale, Mats.Toon, 57.0f, 38.0f, 30, 0.95f, 0.4f); Posy(46.8f, 38.4f, 0, 87);
             Tufts(46, 29, 12, 2, 6);
         };
-        P("cotton", "wmelon", 52f, 26.6f, 9500, "pad_cotton", "item" + (int)Item.Cotton);
-        F("cotton", Item.Cotton, 47.2f, 32.7f, 5.4f, 5.4f, 5500, "cotton_f");
-        Fac("cotton", 6, 55.4f, 35.6f, 6500);
-        T("cotton", Item.Currant, 56.6f, 29.95f, 45, 3600, -1.95f, 0.05f);         // a currant bush by the bridge
+        P("cotton", "wmelon", 52f, 26.6f, 5500000, "pad_cotton", "item" + (int)Item.Cotton);
+        F("cotton", Item.Cotton, 47.2f, 32.7f, 5.4f, 5.4f, 2100000, "cotton_f");
+        Fac("cotton", 6, 55.4f, 35.6f, 2900000);
+        T("cotton", Item.Currant, 56.6f, 29.95f, 45, 245000, -1.95f, 0.05f);         // a currant bush by the bridge
 
         // ================================================================ tropical island (lush green), west of the fish farm.
         // A long blue lagoon lies in its middle with a ring road round it. Seven fruit trees (each bought on its own)
@@ -464,16 +464,16 @@ public partial class World
             Prop(Models.Tulips(3), Mats.Plant, 0.2f, 42.2f); Prop(Models.Tulips(6), Mats.Plant, -1.6f, 35.2f); Prop(Models.Flowers(39), Mats.Plant, 3.4f, 40.2f);
             Tufts(-13, 34, 18, 3, 8); Tufts(-13, 43, 14, 2, 5); Tufts(-1, 38, 6, 5, 6);
         };
-        P("coco", "ice", 6f, 41f, 12000, "pad_coco", "item" + (int)Item.Mango);
+        P("coco", "ice", 6f, 41f, 15000000, "pad_coco", "item" + (int)Item.Mango);
         // north row: the pads lie in front of the trees, on the ring road's north side
-        T("coco", Item.Blackberry, -11.6f, 44.2f, 37, 1800, 0.1f, -1.95f);
-        T("coco", Item.Cocoa, -8.9f, 44.2f, 39, 2600, 0.1f, -1.95f);
-        T("coco", Item.Mango, -6.2f, 44.2f, 33, 2800, 0.1f, -1.95f);
-        T("coco", Item.Avocado, -3.2f, 44.2f, 35, 3200, 0.1f, -1.95f);
+        T("coco", Item.Blackberry, -11.6f, 44.2f, 37, 1400000, 0.1f, -1.95f);
+        T("coco", Item.Cocoa, -8.9f, 44.2f, 39, 1100000, 0.1f, -1.95f);
+        T("coco", Item.Mango, -6.2f, 44.2f, 33, 1000000, 0.1f, -1.95f);
+        T("coco", Item.Avocado, -3.2f, 44.2f, 35, 1100000, 0.1f, -1.95f);
         // south row: the pads lie in front of the trees, by the shore
-        T("coco", Item.Blueberry, -11.3f, 36.9f, 41, 1600, 0.1f, -1.95f);
-        T("coco", Item.DragonFruit, -7.4f, 36.9f, 26, 2000, 0.1f, -1.95f);
-        T("coco", Item.Coconut, -3.6f, 36.9f, 31, 2400, 0.1f, -1.95f);
+        T("coco", Item.Blueberry, -11.3f, 36.9f, 41, 1300000, 0.1f, -1.95f);
+        T("coco", Item.DragonFruit, -7.4f, 36.9f, 26, 1000000, 0.1f, -1.95f);
+        T("coco", Item.Coconut, -3.6f, 36.9f, 31, 820000, 0.1f, -1.95f);
 
         // ================================================================ the lighthouse, far out to the north of the tropical island: the ending.
         // It stands there from the first day (it used to be scenery), but nothing leads to it. Every island gives a key;
@@ -507,9 +507,9 @@ public partial class World
             Prop(Models.Palm(21), Mats.Canopy, 34.9f, -5.2f, 30, 0.7f, 0.3f); Prop(Models.Palm(23), Mats.Canopy, 46.3f, -5.6f, 210, 0.75f, 0.3f);
             Prop(Models.Flowers(41), Mats.Plant, 42.6f, -11.6f); Prop(Models.Flowers(43), Mats.Plant, 44.8f, -12.6f);
         };
-        P("chili", "grape", 39f, -1f, 6000, "pad_pine", "item" + (int)Item.Pineapple);
-        F("chili", Item.Pineapple, 35.1f, -13.0f, 5.4f, 7.2f, 4000, "chili_f");
-        Fac("chili", 2, 44.0f, -7.3f, 5000);
+        P("chili", "grape", 39f, -1f, 1400000, "pad_pine", "item" + (int)Item.Pineapple);
+        F("chili", Item.Pineapple, 35.1f, -13.0f, 5.4f, 7.2f, 600000, "chili_f");
+        Fac("chili", 2, 44.0f, -7.3f, 880000);
     }
 
     /// <summary>

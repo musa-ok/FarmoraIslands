@@ -6,17 +6,24 @@ public class Pack
     public string id, title, price, icon;
     public int gems, coins, costume = -1;
     public bool noAds, once;
+    public int tickets;         // lucky-card tickets
+    public int goldChests, silverChests;
+    public bool deal;           // a special offer: sold in its own window (Deals), not in the store's list
+    public int step;            // a step of the harvest ladder
     public bool hidden;         // not in the store's list: sold in a window of its own
     public bool season;         // the season pass
     public bool piggy;          // opens the piggy bank: pays out the emeralds saved in it
     public int pet = -1;        // a pet that comes with it
+    public int boosts;          // this many of each kind of boost
+    public int vehicle = -1;    // a vehicle that comes with it
+    public string badge;        // a ribbon over its card in the store ("most popular", ...), or null
 }
 
 /// <summary>
-/// Real-money products and the piggy bank. Purchases go through Services.Store, so the real billing SDK plugs in
-/// there. Until one is connected the stand-in store is used: in test mode it grants every pack for free, otherwise
-/// the buttons answer "store coming soon". The packs and their placeholder prices are in Balance; once a store is
-/// connected the price shown is the one the store reports for this player.
+/// Real-money products and the piggy bank. Purchases go through Services.Store: on phones the real store (IapStore),
+/// elsewhere the stand-in, which grants every pack for free in test mode and otherwise answers "couldn't reach the store".
+/// The packs and their placeholder prices are in Balance; once the store is connected the price shown is the one the
+/// store reports for this player.
 /// </summary>
 public static class Store
 {
@@ -38,8 +45,21 @@ public static class Store
     /// <summary>How many emeralds the piggy bank paid out the last time it was opened.</summary>
     public static int LastPiggy { get; private set; }
 
+    /// <summary>How many coins a pack gives this player right now: its base amount grown with the farm (Balance.CoinScale),
+    /// rounded to two leading figures.</summary>
+    public static int CoinsOf(Pack p)
+    {
+        if (p.coins <= 0) return 0;
+        float v = p.coins * Balance.CoinScale(Save.D.unlocked.Count);
+        float step = Mathf.Pow(10f, Mathf.Floor(Mathf.Log10(v)) - 1f);
+        return Mathf.RoundToInt(Mathf.Round(v / step) * step);
+    }
+
     public static bool Connected => Services.Store != null && Services.Store.Ready;
-    public static bool Owned(Pack p) { return p.season ? Season.HasPass : p.once && Save.D.packs.Contains(p.id); }
+    public enum Fail { NotReady, Cancelled, Deferred, Failed }
+    /// <summary>Why the last purchase did not go through (the store backend tells it; the HUD words its message after it).</summary>
+    public static Fail LastFail;
+    public static bool Owned(Pack p) { return p.season ? Season.HasPass : p.once && (Save.D.packs.Contains(p.id) || (p.vehicle >= 0 && Save.D.vehicles.Contains(p.vehicle))); }      // (a car bought with emeralds before it was sold for money stays owned)
     public static Pack Find(string id) { foreach (var p in Packs) if (p.id == id) return p; return null; }
     static bool busy;
 
@@ -53,7 +73,8 @@ public static class Store
     /// <summary>Starts a purchase. The pack is granted only when the store confirms it; done(false) otherwise.</summary>
     public static void Buy(Pack p, Action<bool> done)
     {
-        if (busy || !Connected || Owned(p) || (p.piggy && !PiggyReady)) { done(false); return; }
+        LastFail = Fail.NotReady;
+        if (busy || !Connected || Owned(p) || (p.piggy && !PiggyReady) || (p.deal && !Deals.CanBuy(p))) { done(false); return; }
         busy = true;
         Services.Store.Purchase(p.id, ok =>
         {
@@ -81,6 +102,7 @@ public static class Store
                     if (p.costume >= 0 && !Save.D.costumes.Contains(p.costume)) Save.D.costumes.Add(p.costume);
                     if (p.noAds) Save.D.noAds = true;
                     if (p.pet >= 0 && !Save.D.pets.Contains(p.pet)) Save.D.pets.Add(p.pet);
+                    if (p.vehicle >= 0 && !Save.D.vehicles.Contains(p.vehicle)) Save.D.vehicles.Add(p.vehicle);
                     Save.D.packs.Add(p.id);
                     n++;
                 }
@@ -99,11 +121,17 @@ public static class Store
             if (LastPiggy > 0) g.AddGems(LastPiggy, false);
             GameEvents.Piggy();
         }
-        if (p.coins > 0) g.AddCoins(p.coins);
+        if (p.coins > 0) g.AddCoins(CoinsOf(p));
+        if (p.boosts > 0) for (int b = 0; b < Balance.BoostSeconds.Length; b++) Boosts.Give((Boost)b, p.boosts);
         if (p.costume >= 0 && !Save.D.costumes.Contains(p.costume)) Save.D.costumes.Add(p.costume);
         if (p.noAds) Save.D.noAds = true;
         if (p.season) Season.GivePass();
         if (p.pet >= 0) { if (!Save.D.pets.Contains(p.pet)) Save.D.pets.Add(p.pet); Save.D.pet = p.pet; if (g.world != null) g.world.SyncPet(true); }
+        if (p.tickets > 0) Cards.GiveTickets(p.tickets);
+        if (p.goldChests > 0) Chests.Give(ChestKind.Gold, p.goldChests);
+        if (p.silverChests > 0) Chests.Give(ChestKind.Silver, p.silverChests);
+        if (p.deal) Deals.Bought(p);
+        if (p.vehicle >= 0) { if (!Save.D.vehicles.Contains(p.vehicle)) Save.D.vehicles.Add(p.vehicle); if (g.player != null) g.player.SetVehicle(p.vehicle); }
         if (p.once && !Save.D.packs.Contains(p.id)) Save.D.packs.Add(p.id);
         if (p.id == "starter_offer" && !Save.D.packs.Contains("starter")) Save.D.packs.Add("starter");       // the offer IS the starter pack
         Save.Dirty();

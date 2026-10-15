@@ -8,6 +8,9 @@ public partial class Hud
     // ================================================================== popups
     bool popupModal;
 
+    static readonly Color Frame = new Color32(0xE2, 0xA8, 0x5E, 255), FrameDark = new Color32(0xB9, 0x78, 0x3A, 255), Plank = new Color32(0xB8, 0x6C, 0x34, 255), PlankDark = new Color32(0x7E, 0x45, 0x1E, 255),
+        PlankLight = new Color(0.86f, 0.56f, 0.3f, 0.75f), Leaf = new Color32(0x5F, 0xC2, 0x4E, 255), LeafDark = new Color32(0x3F, 0x9E, 0x3C, 255);
+
     RectTransform Open(string kind, string title, float height, bool dim = true, float y = 0)
     {
         Shut();
@@ -21,14 +24,32 @@ public partial class Hud
             d.GetComponent<Button>().transition = Selectable.Transition.None;
             InputCtl.Locked = true;
         }
-        var win = UIKit.Panel("win", root, MC, MC, new Vector2(0, y), new Vector2(900, height), UIKit.Cream, 48, true);
-        UIKit.Shadow(win.transform, new Vector2(900, height), 48, 0.3f);
+        // the window: a wooden frame round a cream sheet (lighter towards the top), over a soft shadow
+        var win = UIKit.Panel("win", root, MC, MC, new Vector2(0, y), new Vector2(900, height), Frame, 54, true);
+        UIKit.Shadow(win.transform, new Vector2(900, height), 54, 0.42f);
+        UIKit.Panel("frameLo", win.transform, MC, MC, new Vector2(0, -5), new Vector2(888, height - 14), FrameDark, 48);
+        UIKit.Panel("sheet", win.transform, MC, MC, new Vector2(0, 2), new Vector2(876, height - 28), UIKit.Cream, 42);
+        var sheen = UIKit.Panel("sheen", win.transform, TC, TC, new Vector2(0, -18), new Vector2(840, Mathf.Min(220f, height * 0.3f)), new Color(1f, 1f, 1f, 0.55f), 36);
+        sheen.sprite = UIKit.Grad; sheen.type = Image.Type.Simple;
         if (title != null)
         {
-            var head = UIKit.Panel("head", win.transform, TC, TC, new Vector2(0, 26), new Vector2(560, 104), UIKit.Teal, 52);
-            UIKit.Label("t", head.transform, title, title.Length > 17 ? 40 : title.Length > 13 ? 48 : 58, Color.white, TextAnchor.MiddleCenter, new Vector2(0, 3), new Vector2(540, 104));
+            // the title on a wooden plank with a leaf at each end
+            // (it rides high on the window's top edge, so that whatever a window starts with has room under it)
+            var head = UIKit.Panel("head", win.transform, TC, TC, new Vector2(0, 56), new Vector2(604, 108), PlankDark, 32);
+            UIKit.Panel("plank", head.transform, MC, MC, new Vector2(0, 6), new Vector2(604, 96), Plank, 30);
+            UIKit.Panel("grain1", head.transform, MC, MC, new Vector2(0, 38), new Vector2(560, 11), PlankLight, 6);
+            UIKit.Panel("grain2", head.transform, MC, MC, new Vector2(-40, -24), new Vector2(420, 5), new Color(0.45f, 0.24f, 0.1f, 0.25f), 3);
+            for (int sx = -1; sx <= 1; sx += 2)
+            {
+                var l1 = UIKit.Icon("leaf", head.transform, UIKit.Dot, new Vector2(sx * 292, 40), 60, Leaf); l1.rectTransform.sizeDelta = new Vector2(74, 38); l1.rectTransform.localRotation = Quaternion.Euler(0, 0, sx * -32);
+                var l2 = UIKit.Icon("leaf2", head.transform, UIKit.Dot, new Vector2(sx * 268, 54), 60, LeafDark); l2.rectTransform.sizeDelta = new Vector2(56, 30); l2.rectTransform.localRotation = Quaternion.Euler(0, 0, sx * 20);
+            }
+            var tl = UIKit.Label("t", head.transform, title, title.Length > 17 ? 40 : title.Length > 13 ? 48 : 58, Color.white, TextAnchor.MiddleCenter, new Vector2(0, 8), new Vector2(560, 96));
+            var to = tl.gameObject.AddComponent<Outline>(); to.effectColor = new Color(0.36f, 0.19f, 0.07f, 0.9f); to.effectDistance = new Vector2(3, -3);
+            var ts = tl.gameObject.AddComponent<Shadow>(); ts.effectColor = new Color(0.25f, 0.12f, 0.04f, 0.55f); ts.effectDistance = new Vector2(0, -6);
         }
         RectTransform face;
+        UIKit.Panel("xRim", win.transform, TR, MC, new Vector2(-18, -20), new Vector2(108, 110), Color.white, 54);
         UIKit.Button("x", win.transform, TR, MC, new Vector2(-18, -18), new Vector2(92, 92), UIKit.Pink, UIKit.PinkDark, 46, Close, out face);
         UIKit.Icon("i", face, UIKit.Cross, Vector2.zero, 56);
         if (!quiet) Tw.Pop(win.transform, 1f, 0.3f);
@@ -65,11 +86,14 @@ public partial class Hud
     /// <summary>One list row: icon, two text lines and an action button on the right.</summary>
     void Row(Transform parent, float y, Sprite icon, string title, string sub, Sprite subIcon, string btnText, Sprite btnIcon, Color face, Color lip, bool enabled, Action onClick, Color? tint = null)
     {
-        var row = UIKit.Panel("row", parent, TC, TC, new Vector2(0, y), new Vector2(820, 150), enabled ? new Color32(0xFF, 0xE9, 0xC4, 255) : new Color32(0xE4, 0xE0, 0xD8, 255), 30);
-        var av = UIKit.Icon("avatar", row.transform, UIKit.Dot, new Vector2(-330, 0), 122, tint ?? new Color32(0xFF, 0xD9, 0xA6, 255));
+        var row = UIKit.Panel("row", parent, TC, TC, new Vector2(0, y), new Vector2(820, 150), enabled ? new Color32(0xF2, 0xD3, 0x9E, 255) : new Color32(0xCF, 0xCA, 0xC0, 255), 32);
+        UIKit.Panel("rowFace", row.transform, MC, MC, new Vector2(0, 4), new Vector2(812, 138), enabled ? new Color32(0xFF, 0xEE, 0xCF, 255) : new Color32(0xE8, 0xE4, 0xDC, 255), 28);
+        UIKit.Icon("avatarRim", row.transform, UIKit.Dot, new Vector2(-330, 0), 132, Color.white);
+        var av = UIKit.Icon("avatar", row.transform, UIKit.Dot, new Vector2(-330, 0), 120, tint ?? new Color32(0xFF, 0xD9, 0xA6, 255));
         var ic = UIKit.Icon("i", row.transform, icon, new Vector2(-330, 2), 108);
         if (!enabled) ic.color = new Color(1, 1, 1, 0.5f);
-        UIKit.Label("t", row.transform, title, 46, UIKit.Ink, TextAnchor.MiddleLeft, new Vector2(-60, sub != null || subIcon != null ? 26 : 0), new Vector2(380, 60));
+        UIKit.Label("t", row.transform, title, btnText != null && title.Length > 20 ? 34 : btnText != null && title.Length > 16 ? 40 : 46, UIKit.Ink, TextAnchor.MiddleLeft,       // (a long name is written smaller, clear of the button)
+            new Vector2(-60, sub != null || subIcon != null ? 26 : 0), new Vector2(380, 60));
         if (subIcon != null) UIKit.Icon("si", row.transform, subIcon, new Vector2(-222, -30), 58);
         if (sub != null) UIKit.Label("s", row.transform, sub, 32, new Color32(0x6A, 0x6A, 0x7A, 255), TextAnchor.MiddleLeft, new Vector2(subIcon != null ? 14 : -60, -30), new Vector2(380, 44));
         if (btnText == null) return;

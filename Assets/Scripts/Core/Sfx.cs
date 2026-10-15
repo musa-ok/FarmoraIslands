@@ -147,6 +147,7 @@ public class Sfx : MonoBehaviour
     /// </summary>
     System.Collections.IEnumerator BuildMusic()
     {
+        while (HoldMusic) yield return null;            // (not while the opening's voice is speaking: the work would also make its frames stutter)
         const double beat = 60.0 / 92.0, bar = beat * 4, eighth = beat / 2;
         const int bars = 8;
         int n = (int)(bars * bar * SR);
@@ -213,9 +214,43 @@ public class Sfx : MonoBehaviour
         return clip;
     }
 
+    /// <summary>Told about every effect as it is played (the trailer bot writes the sound track from this).</summary>
+    public static Action<AudioClip, float, float> Heard;
+    public static AudioClip MusicClip => I != null && I.music != null ? I.music.clip : null;
+    public static float MusicVolume => I != null && I.music != null ? I.music.volume : 0f;
+
+    /// <summary>While set, the music is neither made nor started (the opening sets it for its first picture).</summary>
+    public static bool HoldMusic;
+    /// <summary>For the opening's log: how many of the effect players are sounding right now, and how far the longest is.</summary>
+    public static string Probe()
+    {
+        if (I == null) return "no sound object";
+        int n = 0; float far = 0f; foreach (var s in I.pool) if (s.isPlaying) { n++; far = Mathf.Max(far, s.time); }
+        return n + " effects playing, voice at " + SayTime.ToString("0.00") + "s, output " + AudioSettings.outputSampleRate + " Hz, sound clock " + AudioSettings.dspTime.ToString("0.00") + "s";
+    }
+
+    AudioSource voice;
+    /// <summary>Plays a ready-made recording (the voice that calls the studio's name) on a player of its own, which
+    /// nothing else takes over and which is not silenced when the game's sound is paused for a moment.</summary>
+    public static void Say(AudioClip clip, float vol = 1f)
+    {
+        if (!I || !Enabled || clip == null) return;
+        if (I.voice == null)
+        {
+            I.voice = I.gameObject.AddComponent<AudioSource>();
+            I.voice.playOnAwake = false; I.voice.spatialBlend = 0; I.voice.priority = 0; I.voice.ignoreListenerPause = true; I.voice.bypassEffects = true; I.voice.bypassListenerEffects = true; I.voice.bypassReverbZones = true;
+        }
+        if (Heard != null) Heard(clip, vol, 1f);
+        I.voice.Stop(); I.voice.clip = clip; I.voice.volume = vol; I.voice.pitch = 1f; I.voice.time = 0f;
+        I.voice.Play();
+    }
+    /// <summary>How far the voice has got (seconds), or -1 when it is not sounding.</summary>
+    public static float SayTime => I && I.voice != null && I.voice.isPlaying ? I.voice.time : -1f;
+
     void Play(AudioClip clip, float vol = 1f, float pitch = 1f)
     {
         if (!Enabled || clip == null) return;
+        if (Heard != null) Heard(clip, vol, pitch);
         var s = pool[next];
         next = (next + 1) % pool.Length;
         s.pitch = pitch;

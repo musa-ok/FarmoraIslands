@@ -8,7 +8,7 @@ using UnityEngine;
 /// Development bot: when the FARM_AUTOSHOT environment variable names a folder, it plays through
 /// the game on its own and writes screenshots there. Never active in a normal run.
 /// </summary>
-public class AutoShot : MonoBehaviour
+public partial class AutoShot : MonoBehaviour
 {
     static int W = 540, H = 1170;      // FARM_SIZE=WxH renders at another screen shape
     static string dir;
@@ -23,7 +23,7 @@ public class AutoShot : MonoBehaviour
         if (string.IsNullOrEmpty(dir)) return;
         DayNight.Frozen = true;         // the bot keeps the light at noon so that its pictures compare
         Save.Disabled = true;
-        Game.SkipIntro = Environment.GetEnvironmentVariable("FARM_QUICK") != "4";
+        Game.SkipIntro = Environment.GetEnvironmentVariable("FARM_QUICK") != "4" && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("FARM_TRAILER"));
         Ending.Auto = false;        // the ending plays only where a test asks for it
         Ads.Enabled = false;
         var go = new GameObject("AutoShot");
@@ -31,9 +31,10 @@ public class AutoShot : MonoBehaviour
         go.AddComponent<AutoShot>();
     }
 
-    IEnumerator Shot(string name)
+    IEnumerator Shot(string name, Action before = null)
     {
         yield return null;
+        if (before != null) { before(); Canvas.ForceUpdateCanvases(); }
         g.rig.cam.Render();
         var prev = RenderTexture.active;
         RenderTexture.active = rt;
@@ -136,6 +137,7 @@ public class AutoShot : MonoBehaviour
     /// Plays the game from a fresh save with a simple "sensible player" policy and logs when each
     /// thing gets unlocked, so the pacing can be judged from numbers instead of guesses.
     /// </summary>
+    string econDoing = "-", econAvoid = ""; Vector3 econLast; float econMoved, econAvoidUntil; int econStuck;
     IEnumerator Econ(float minutes)
     {
         float t0 = Time.time, limit = minutes * 60f, lastReport = 0;
@@ -144,14 +146,41 @@ public class AutoShot : MonoBehaviour
         int orderCoins = 0;
         bool econUpgrades = Environment.GetEnvironmentVariable("FARM_ECON_UP") == "1";
         System.Action<string> log = m => Debug.Log("[Econ] " + Clock(Time.time - t0) + "  " + m + "   (coins " + Save.D.coins + ", blocks " + Save.D.blocks + ")");
+        // what was sold and what the workers cut, thing by thing (to see what each island brings in a minute)
+        var soldN = new int[Balance.ItemCount]; var soldC = new long[Balance.ItemCount]; var cutN = new int[Balance.ItemCount];
+        GameEvents.ItemSold += (it, c) => { soldN[(int)it]++; soldC[(int)it] += c; };
+        GameEvents.CropHarvested += (it, n2, byPlayer) => cutN[(int)it] += n2;
+        if (Environment.GetEnvironmentVariable("FARM_ECON_ALL") == "1")
+        {
+            // a farm with everything open and its staff hired and half trained: what does each part of it earn?
+            g.world.UnlockAll();
+            for (int i = 0; i < Balance.Crops.Length; i++) if (Balance.CropGrown(i) && !Save.D.workers.Contains(i)) { Save.D.workers.Add(i); g.world.SpawnWorker(i, false); }
+            Save.D.henWorker = Save.D.sheepWorker = Save.D.fowlWorker = Save.D.fishWorker = Save.D.bakeryWorker = true;
+            Save.D.capLvl = 5; Save.D.storeLvl = 6; Save.D.level = 30;
+            log("ALL OPEN: " + Save.D.unlocked.Count + " things, " + g.world.workers.Count + " field workers, " + g.world.fields.Count + " fields, " + g.world.factories.Count + " factories, " + g.world.trees.Count + " trees");
+            yield return Wait(2f);
+        }
         while (Time.time - t0 < limit)
         {
             float now = Time.time - t0;
+            // windows that come up by themselves (the starter offer, "rate the game") are closed, as a player would
+            if (g.hud.PopupOpen) { g.hud.Close(); yield return null; yield return null; }
+            // a bot that has stood on one spot for half a minute is stuck (boxed in by something just built, or sent
+            // somewhere it cannot walk to): it is put back at the first field, and the errand it was on is left for a while
+            if ((g.player.transform.position - econLast).sqrMagnitude > 0.25f) { econLast = g.player.transform.position; econMoved = now; }
+            else if (now - econMoved > 30f)
+            {
+                var f0 = g.world.fields[0];
+                Teleport(f0.center.x - f0.w * 0.5f - 0.8f, f0.center.z);
+                econStuck++; econAvoid = econDoing; econAvoidUntil = now + 120f; econMoved = now; econLast = g.player.transform.position;
+                log("UNSTUCK (was doing: " + econDoing + ")");
+                yield return null;
+            }
             foreach (string id in Save.D.unlocked) if (owned.Add(id)) log("UNLOCK " + id);
             if (now - lastReport >= 60f)
             {
                 lastReport = now;
-                log("income last minute: " + (Game.TotalEarned - lastEarned) + "   workers " + Save.D.workers.Count + "  bag " + g.player.inv.Cap + "  LEVEL " + Progress.Level);
+                log("income last minute: " + (Game.TotalEarned - lastEarned) + "   workers " + Save.D.workers.Count + "  bag " + g.player.inv.Cap + "  LEVEL " + Progress.Level + "  [" + g.state + (g.hud.PopupOpen ? " popup" : "") + (InputCtl.Locked ? " locked" : "") + ", carrying " + g.player.inv.Count + " (" + g.player.inv.SellableCount + " to sell), at " + g.player.transform.position.x.ToString("0.0") + "," + g.player.transform.position.z.ToString("0.0") + ", doing " + econDoing + "]");
                 lastEarned = Game.TotalEarned;
             }
             var pl = g.player;
@@ -180,6 +209,7 @@ public class AutoShot : MonoBehaviour
             Market m = g.world.NearestMarket(pl.transform.position);
             if (m != null && pl.inv.SellableCount > 0 && (!pl.inv.HasSpace || pl.inv.SellableCount >= pl.inv.Cap * 0.7f || !anyRipe))
             {
+                econDoing = "sell";
                 yield return Walk(m.sellPos);
                 float w = 0; while (pl.inv.SellableCount > 0 && w < 6f) { w += Time.deltaTime; yield return null; }
                 yield return Wait(0.5f);
@@ -194,18 +224,23 @@ public class AutoShot : MonoBehaviour
                 Vector3 spot;
                 if (StandNear(best.Pos, 1.4f, 1.9f, out spot))
                 {
+                    econDoing = "buy " + best.id;
                     yield return Walk(spot);
                     float w = 0; while (best != null && g.world.pads.Contains(best) && w < 8f) { w += Time.deltaTime; yield return null; }
+                    // (a pad the bot cannot quite stand on, such as one on a bridge: it is paid for and built all the same, as a player would)
+                    if (best != null && g.world.pads.Contains(best) && best.Affordable && g.Spend(best.cur, best.cost)) { g.world.CompletePad(best); log("BOUGHT (from beside it) " + best.id); }
                     yield return Wait(1.2f);
                     continue;
                 }
+                // (no place found to stand beside it, such as a pad on a bridge: a player walks onto it; the bot pays and builds)
+                if (g.Spend(best.cur, best.cost)) { g.world.CompletePad(best); log("BOUGHT (pad out of the bot's reach) " + best.id); yield return Wait(1.2f); continue; }
             }
 
             // empty the barn storage
-            if (g.world.barn != null && Barn.Count >= 10 && pl.inv.HasSpace)
+            if (g.world.barn != null && Barn.Count >= 10 && pl.inv.HasSpace && !(econAvoid == "barn" && now < econAvoidUntil))
             {
                 Vector3 spot;
-                if (StandNear(g.world.barn.storePos, 1.2f, 1.7f, out spot)) { yield return Walk(spot); yield return Wait(1.5f); continue; }
+                if (StandNear(g.world.barn.storePos, 1.2f, 1.7f, out spot)) { econDoing = "barn"; yield return Walk(spot); yield return Wait(1.5f); continue; }
             }
 
             // farm: nearest field that needs hands and has no worker
@@ -220,6 +255,7 @@ public class AutoShot : MonoBehaviour
             }
             if (todo != null)
             {
+                econDoing = "field " + todo.crop;
                 yield return Walk(todo.center + new Vector3(-todo.w * 0.5f + 0.4f, 0, -todo.h * 0.5f + 0.5f));
                 pl.autoAct = true;
                 yield return Sweep(todo);
@@ -229,12 +265,13 @@ public class AutoShot : MonoBehaviour
 
             // fruit trees while the crops grow
             FruitTree tree = null;
-            foreach (var t in g.world.trees) if (t.ripe && pl.inv.Free >= 4) tree = t;
+            if (!(econAvoid == "tree" && now < econAvoidUntil)) foreach (var t in g.world.trees) if (t.ripe && pl.inv.Free >= 4) tree = t;
             if (tree != null)
             {
                 Vector3 spot;
                 if (StandNear(tree.transform.position, 0.9f, 1.4f, out spot))
                 {
+                    econDoing = "tree";
                     yield return Walk(spot);
                     g.StartMini(tree);
                     float w = 0;
@@ -245,15 +282,21 @@ public class AutoShot : MonoBehaviour
             }
             // eggs and milk stands
             Producer prod = null;
-            foreach (var p in g.world.producers) if (p.Count >= 3 && pl.inv.HasSpace) prod = p;
+            if (!(econAvoid == "producer" && now < econAvoidUntil)) foreach (var p in g.world.producers) if (p.Count >= 3 && pl.inv.HasSpace) prod = p;
             if (prod != null)
             {
                 Vector3 spot;
-                if (StandNear(prod.center, 0.8f, 1.3f, out spot)) { yield return Walk(spot); yield return Wait(1f); continue; }
+                if (StandNear(prod.center, 0.8f, 1.3f, out spot)) { econDoing = "producer"; yield return Walk(spot); yield return Wait(1f); continue; }
             }
             yield return Wait(0.5f);
         }
         Debug.Log("[Econ] orders paid " + orderCoins + " of " + Game.TotalEarned + " earned; level " + Progress.Level + " gems " + Save.D.gems);
+        {
+            float mins = Mathf.Max(1f, (Time.time - t0) / 60f); string per = "";
+            for (int i = 0; i < Balance.ItemCount; i++) if (soldN[i] > 0 || cutN[i] > 0) per += (Item)i + " sold " + soldN[i] + " for " + soldC[i] + " (" + (soldC[i] / mins).ToString("0") + "/min, " + (soldN[i] / mins).ToString("0.0") + " a min)" + (cutN[i] > 0 ? " cut " + (cutN[i] / mins).ToString("0.0") + " a min" : "") + "; ";
+            Debug.Log("[Econ] BY ITEM over " + mins.ToString("0") + " min: " + per);
+        }
+        Debug.Log("[Econ] the bot was stuck and put back " + econStuck + " times");
         Debug.Log("[Econ] END  earned " + Game.TotalEarned + "  unlocked " + Save.D.unlocked.Count + "  workers " + Save.D.workers.Count + "  coins " + Save.D.coins + "  blocks " + Save.D.blocks);
     }
 
@@ -294,16 +337,30 @@ public class AutoShot : MonoBehaviour
         }
         if (Environment.GetEnvironmentVariable("FARM_ICONS_ONLY") == "1") { Quit(); yield break; }
         string econ = Environment.GetEnvironmentVariable("FARM_ECON");
-        if (!string.IsNullOrEmpty(econ)) { g.rig.cam.enabled = false; Time.captureFramerate = 15; yield return Econ(float.Parse(econ, System.Globalization.CultureInfo.InvariantCulture)); Quit(); yield break; }
+        if (!string.IsNullOrEmpty(econ)) { g.rig.cam.enabled = false; Time.captureFramerate = 15; Application.targetFrameRate = 5000; QualitySettings.vSyncCount = 0;       // (as many frames a second as the machine can: hours of play in minutes)
+            yield return Econ(float.Parse(econ, System.Globalization.CultureInfo.InvariantCulture)); Quit(); yield break; }
         string size = Environment.GetEnvironmentVariable("FARM_SIZE");
         if (!string.IsNullOrEmpty(size)) { var wh = size.Split('x'); W = int.Parse(wh[0]); H = int.Parse(wh[1]); }
         rt = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
         g.rig.cam.targetTexture = rt;
         g.hud.SetCamera(g.rig.cam, W, H);
+        if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("FARM_TRAILER"))) { yield return Trailer(Environment.GetEnvironmentVariable("FARM_TRAILER")); Quit(); yield break; }
+        if (Environment.GetEnvironmentVariable("FARM_STORESHOTS") == "1") { yield return StoreShots(); Quit(); yield break; }
         if (Environment.GetEnvironmentVariable("FARM_QUICK") == "4")
         {
             // the opening: title, swoop, first hint
-            yield return Wait(1.1f); yield return Shot("intro_title");
+            // the opening: the studio's picture, the passage, the game's picture with its loading bar, then the camera comes down
+            bool stShown = g.hud.StudioShowing; string stStages = ""; int stN = 0; float stT = 0;
+            while (g.hud.StudioShowing && stN < 26)
+            {
+                yield return Wait(0.42f); stT += 0.42f;
+                if (!g.hud.StudioShowing) break;
+                stStages += g.hud.StudioStage; yield return Shot("opening_" + (stN++).ToString("00") + "_stage" + g.hud.StudioStage);
+            }
+            Debug.Log("[StudioTest] opening shown at the start=" + stShown + " (company " + Application.companyName + ", game " + Application.productName + "), stages seen " + stStages + ", it ended by itself after about " + stT.ToString("0.0") + "s, the game still in its opening=" + (g.state == Game.State.Intro)
+                + ", voice found=" + (Resources.Load<AudioClip>("Studio/voice") != null));
+            yield return Wait(0.3f); yield return Shot("intro_title");
+            Debug.Log("[StudioTest] after the fade the opening is gone=" + (g.hud.transform.Find("studio") == null));
             yield return Wait(1.2f); yield return Shot("intro_swoop");
             yield return Wait(1.6f); yield return Shot("intro_end");
             yield return Goto(g.world.fields[0].center.x - 1.2f, g.world.fields[0].center.z - 0.6f);
@@ -373,7 +430,8 @@ public class AutoShot : MonoBehaviour
         yield return Wait(2.5f);
         yield return Shot("sold");
 
-        // land first, then the field on it
+        // land first, then the field on it (suites that are not about the tutorial play with it finished: it would hold these purchases up)
+        { string tq = Environment.GetEnvironmentVariable("FARM_QUICK"); if (tq != "4" && tq != "12" && tq != "30") { Save.D.tutStep = Tutorial.Steps; Save.Dirty(); } }
         g.AddCoins(300);
         yield return Goto(3f, 7.6f);
         yield return Goto(7.0f, 6.6f);            // beside the "north" pad
@@ -385,6 +443,354 @@ public class AutoShot : MonoBehaviour
         yield return Goto(11.5f, 4.4f);           // onto the field pad
         yield return Wait(3.5f);
         yield return Shot("field_bought");
+        if (Environment.GetEnvironmentVariable("FARM_QUICK") == "31")
+        {
+            // the special offers: each window, what buying gives, the order of the ladder, the king'wS draws, one plus six, the endless chains, the pop-up rules
+            yield return Wait(3.2f); g.hud.Close();
+            System.Action<string> dClick = path => { var tr = g.hud.transform.Find("safe/popups/" + path); if (tr != null) { var bt = tr.GetComponent<UnityEngine.UI.Button>(); if (bt != null) bt.onClick.Invoke(); } else Debug.Log("[DealTest] MISSING " + path); };
+            System.Func<string> purse = () => Save.D.coins + " coins, " + Save.D.gems + " gems, " + Cards.Tickets + " tickets, chests " + Chests.Owned(ChestKind.Wood) + "/" + Chests.Owned(ChestKind.Silver) + "/" + Chests.Owned(ChestKind.Gold);
+            Debug.Log("[DealTest] a button on the screen=" + (g.hud.transform.Find("safe/main/deals") != null));
+            g.hud.OpenDealsHub(); yield return Wait(0.8f); yield return Shot("deals_a_hub");
+            // the harvest offer
+            g.hud.OpenDeal("harvest"); yield return Wait(1.2f); yield return Shot("deals_b_harvest");
+            string wB0 = purse(); dClick("popup_deal_harvest/win/buy"); yield return Wait(1.2f);
+            Debug.Log("[DealTest] harvest offer: was on, " + wB0 + " -> " + purse() + " | over=" + !Deals.HarvestOn + ", window closed=" + !g.hud.PopupOpen);
+            // the ladder: step 3 cannot come before 1; five bought, the sixth free; then a new week, all at once
+            g.hud.OpenDeal("ladder"); yield return Wait(1.0f); yield return Shot("deals_c_ladder");
+            bool wSkip = true; Store.Buy(Deals.LadderPack(3), ok => wSkip = ok);
+            string wFree = "";
+            for (int wS = 1; wS <= 6; wS++) { wFree += Deals.LadderFree(wS) ? wS + " " : ""; dClick("popup_ladder/win/step" + wS + "/buy"); yield return Wait(0.7f); if (wS == 2) yield return Shot("deals_d_ladder_two"); }
+            yield return Wait(0.3f); yield return Shot("deals_e_ladder_done");
+            Debug.Log("[DealTest] ladder: free steps " + wFree + "| a free step can be bought for money=" + Deals.CanBuy(Deals.LadderPack(1)));
+            Debug.Log("[DealTest] ladder: step 3 wFirst allowed=" + wSkip + " | after five bought and the free one: step " + Deals.LadderStep + " | " + purse());
+            Save.D.dLadderWeek = -1; g.hud.OpenDeal("ladder"); yield return Wait(0.8f);
+            string wB1 = purse(); dClick("popup_ladder/win/all"); yield return Wait(0.9f);
+            Debug.Log("[DealTest] ladder all at once: step " + Deals.LadderStep + " | " + wB1 + " -> " + purse());
+            g.hud.Close(); yield return Wait(0.4f);
+            // the king'wS board: four draws (the fourth pays a bonus)
+            g.hud.OpenDeal("king"); yield return Wait(1.0f); yield return Shot("deals_f_king");
+            string wB2 = purse();
+            bool wKf = Deals.KingFree;
+            for (int wD = 0; wD < 4; wD++) { dClick("popup_king/win/draw"); yield return Wait(1.3f); if (wD == 0) yield return Shot("deals_g_king_spin"); yield return Wait(3.0f); }
+            Debug.Log("[DealTest] king: a free draw on a new board=" + wKf + ", still free after drawing=" + Deals.KingFree);
+            yield return Shot("deals_h_king_after");
+            Debug.Log("[DealTest] king: 4 draws, prizes left " + Deals.KingLeft + "/" + Deals.KingTiles + ", picks " + Deals.KingPicks + " | " + wB2 + " -> " + purse());
+            { int[] wFirst = new int[Deals.KingTiles]; for (int wR = 0; wR < 6000; wR++) { Save.D.dKingTaken = 0; Save.D.dKingPicks = 1; bool wBo; int wPk = Deals.KingDraw(out wBo); if (wPk >= 0) wFirst[wPk]++; } string wFl = ""; foreach (int wF in wFirst) wFl += (100f * wF / 6000).ToString("0.0") + " "; Debug.Log("[DealTest] king: which prize the wFirst draw gives over 6000 boards (each should be ~8.3%): " + wFl); Save.D.dKingTaken = 0; Save.D.dKingPicks = 0; }
+            g.hud.Close(); yield return Wait(0.4f);
+            // one plus six
+            g.hud.OpenDeal("one6"); yield return Wait(1.0f); yield return Shot("deals_i_one6");
+            bool wEarly = Deals.ClaimOne6();
+            string wB3 = purse(); dClick("popup_one6/win/buy"); yield return Wait(0.9f);
+            for (int wI = 0; wI < 6; wI++) { dClick("popup_one6/win/free" + wI + "/claim" + wI); yield return Wait(0.6f); if (wI == 2) yield return Shot("deals_j_one6_three"); }
+            Debug.Log("[DealTest] one plus six: a free one before buying=" + wEarly + " | bought and all six taken: " + Deals.One6Claimed + "/6 | " + wB3 + " -> " + purse());
+            g.hud.Close(); yield return Wait(0.4f);
+            // the endless chains: seven cards of the wFirst (paid, free, free, paid, ...), seven of the second
+            for (int wCh = 0; wCh < 2; wCh++)
+            {
+                g.hud.OpenDeal("endless" + wCh); yield return Wait(1.0f); yield return Shot("deals_k_endless" + wCh);
+                string wB4 = purse(); int wBonusN = 0, wPaidN = 0;
+                for (int wN = 0; wN < 7; wN++) { if (Deals.EndPaid(wCh, Deals.EndStep(wCh))) wPaidN++; int wPts0 = Deals.EndPoints(wCh); dClick("popup_endless" + wCh + "/win/card0/go"); yield return Wait(0.7f); if (Deals.EndPoints(wCh) < wPts0) wBonusN++; }
+                yield return Shot("deals_l_endless" + wCh + "_after");
+                Debug.Log("[DealTest] endless " + wCh + ": 7 cards taken (" + wPaidN + " paid), step " + Deals.EndStep(wCh) + ", points " + Deals.EndPoints(wCh) + "/" + Balance.DealEndlessGoal[wCh] + ", bonus bars " + wBonusN + " | " + wB4 + " -> " + purse());
+                g.hud.Close(); yield return Wait(0.4f);
+            }
+            // how much more each offer gives
+            string wPct = ""; foreach (var wPk in Store.Packs) if (wPk.deal && !string.IsNullOrEmpty(wPk.price)) wPct += wPk.id + " %" + Deals.BonusPercent(wPk) + "  ";
+            Debug.Log("[DealTest] bonus percents: " + wPct);
+            // the chain: all the offers that are on, one after the other, the next when one is closed
+            {
+                var wList = Deals.Active(); string wSeen = "";
+                g.hud.StartDealChain(); yield return Wait(1.0f);
+                for (int wN = 0; wN < 10 && g.hud.PopupOpen; wN++)
+                {
+                    foreach (Transform c in g.hud.transform.Find("safe/popups")) wSeen += c.name.Replace("popup_", "") + " ";
+                    if (wN == 1) yield return Shot("deals_m_chain_second");
+                    dClick(""); var xs = g.hud.transform.Find("safe/popups"); Transform wX = null; foreach (Transform c in xs) wX = c.Find("win/x");
+                    if (wX != null) wX.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                    yield return Wait(1.0f);
+                }
+                Debug.Log("[DealTest] chain: " + wList.Count + " offers on (" + string.Join(" ", wList.ToArray()) + ") | shown one after the other: " + wSeen + "| all closed=" + !g.hud.PopupOpen);
+            }
+            Quit(); yield break;
+        }
+        if (Environment.GetEnvironmentVariable("FARM_QUICK") == "29")
+        {
+            // lucky cards: a whole run taken home zAt the first checkpoint, a run lost to zBombs (gone on twice for emeralds),
+            // a run played to the end, and the odds measured
+            yield return Wait(3.2f); g.hud.Close();
+            string cw = "safe/popups/popup_cards/win/";
+            System.Action<string> cClick = path => { var tr = g.hud.transform.Find(path); if (tr != null) tr.GetComponent<UnityEngine.UI.Button>().onClick.Invoke(); else Debug.Log("[CardTest] MISSING " + path); };
+            Debug.Log("[CardTest] a button on the screen=" + (g.hud.transform.Find("safe/main/cards") != null) + " | tickets at the start " + Cards.Tickets);
+            g.hud.OpenCards(); yield return Wait(0.7f); yield return Shot("cards_a_start");
+            cClick(cw + "start"); yield return Wait(0.7f); yield return Shot("cards_b_stage1");
+            int k0 = Save.D.coins, kg0 = Save.D.gems;
+            for (int s = 1; s <= 5; s++) { cClick(cw + "card" + ((Cards.BombAt + 1) % 4)); yield return Wait(1.5f); if (s == 3) yield return Shot("cards_c_stage4"); }
+            yield return Shot("cards_d_checkpoint");
+            int potC = Cards.PotCoins(Cards.Cleared), potG = Cards.PotGems(Cards.Cleared);
+            Debug.Log("[CardTest] five safe cards: waiting zAt the checkpoint=" + Cards.Waiting + ", cleared " + Cards.Cleared + ", pot " + potC + " coins + " + potG + " emeralds (unit " + Save.D.cardUnit + ")");
+            cClick(cw + "take"); yield return Wait(0.6f);
+            Debug.Log("[CardTest] pot taken: coins +" + (Save.D.coins - k0) + ", emeralds +" + (Save.D.gems - kg0) + ", run over=" + !Cards.Active + ", tickets left " + Cards.Tickets);
+            // no ticket: buy one, or watch three videos (one ticket a day)
+            g.hud.OpenCards(); yield return Wait(0.6f); yield return Shot("cards_e2_no_ticket");
+            int zTk0 = Cards.Tickets; bool zA1 = Cards.WatchedAd(), zA2 = Cards.WatchedAd(), zA3 = Cards.WatchedAd(), zA4 = Cards.WatchedAd();
+            Debug.Log("[CardTest] videos: ticket after the 1st/2nd/3rd/4th = " + zA1 + "/" + zA2 + "/" + zA3 + "/" + zA4 + ", tickets " + zTk0 + " -> " + Cards.Tickets + ", today's ticket taken=" + Cards.AdTicketTaken);
+            int zTk1 = Cards.Tickets; Store.Buy(Store.Find("ticket5"), ok => { }); yield return Wait(0.3f);
+            Debug.Log("[CardTest] 5-ticket pack bought: tickets " + zTk1 + " -> " + Cards.Tickets + " | packs in the store: " + Store.Find("ticket1").price + " / " + Store.Find("ticket5").price + " / " + Store.Find("ticket25").price + " / " + Store.Find("ticket100").price);
+            // chests: how often a ticket comes out of each kind
+            { int[] zGot = new int[3]; int zKc = Save.D.coins, zKg = Save.D.gems, zTk2 = Cards.Tickets; var zKeepBo = new System.Collections.Generic.List<int>(Save.D.boostOwned);
+              for (int zCk = 0; zCk < 3; zCk++) for (int zN2 = 0; zN2 < 4000; zN2++) { Chests.Give((ChestKind)zCk, 1); var zLt = Chests.Open((ChestKind)zCk); if (zLt != null && zLt.tickets > 0) zGot[zCk]++; }
+              Save.D.coins = zKc; Save.D.gems = zKg; Save.D.cardTickets = zTk2; Save.D.boostOwned = zKeepBo;
+              Debug.Log("[CardTest] tickets from 4000 chests each: wood " + (zGot[0] / 40f).ToString("0.0") + "% (1), silver " + (zGot[1] / 40f).ToString("0.0") + "% (30), gold " + (zGot[2] / 40f).ToString("0.0") + "% (50)"); }
+            yield return Shot("cards_e_after");
+            // a run started for an ad, lost to a bomb, gone on twice for emeralds, then given up
+            bool kStart = Cards.Start(); g.hud.OpenCards(); yield return Wait(0.6f);
+            cClick(cw + "card" + ((Cards.BombAt + 1) % 4)); yield return Wait(1.5f);
+            Save.D.gems = 1000;
+            cClick(cw + "card" + Cards.BombAt); yield return Wait(1.9f); yield return Shot("cards_f_bomb");
+            int rc1 = Cards.ReviveCost, kg1 = Save.D.gems; bool lost1 = Cards.Lost;
+            cClick(cw + "revive"); yield return Wait(0.6f);
+            int paid1 = kg1 - Save.D.gems;
+            cClick(cw + "card" + Cards.BombAt); yield return Wait(1.9f);
+            int rc2 = Cards.ReviveCost, kg2 = Save.D.gems;
+            cClick(cw + "revive"); yield return Wait(0.6f);
+            int paid2 = kg2 - Save.D.gems, stageNow = Cards.Stage;
+            cClick(cw + "card" + Cards.BombAt); yield return Wait(1.9f);
+            int kc3 = Save.D.coins, rc3 = Cards.ReviveCost;
+            cClick(cw + "giveup"); yield return Wait(0.6f);
+            Debug.Log("[CardTest] run for an ad started=" + kStart + " | bomb: lost=" + lost1 + ", going on cost " + rc1 + " (paid " + paid1 + "), then " + rc2 + " (paid " + paid2 + "), then " + rc3 + " | still on stage " + stageNow + " | given up: run over=" + !Cards.Active + ", nothing paid out=" + (Save.D.coins == kc3));
+            // a run to the end: safe cards all the way, going on zAt every checkpoint
+            Cards.Start(); g.hud.OpenCards(); yield return Wait(0.6f);
+            int kc4 = Save.D.coins, kg4 = Save.D.gems, kch4 = Chests.Owned(ChestKind.Gold);
+            int expC = 0, expG = 0;
+            for (int s = 1; s <= Balance.CardStages; s++)
+            {
+                if (s == Balance.CardStages) { expC = Cards.PotCoins(Balance.CardStages) + Cards.GrandCoins; expG = Cards.PotGems(Balance.CardStages) + Balance.CardGrandGems; }
+                cClick(cw + "card" + ((Cards.BombAt + 1) % 4)); yield return Wait(1.3f);
+                if (Cards.Waiting) { cClick(cw + "goon"); yield return Wait(0.5f); }
+                if (s == 12) yield return Shot("cards_g_stage13");
+            }
+            yield return Wait(0.6f); yield return Shot("cards_h_grand");
+            Debug.Log("[CardTest] all twenty cleared: coins +" + (Save.D.coins - kc4) + " (expected " + expC + "), emeralds +" + (Save.D.gems - kg4) + " (expected " + expG + "), gold chests +" + (Chests.Owned(ChestKind.Gold) - kch4) + " | run over=" + !Cards.Active + ", tickets left " + Cards.Tickets);
+            g.hud.Close();
+            // the odds: a card turned zAt random, many times
+            int zBombs = 0, zN = 40000; int[] zAt = new int[4];
+            int kc5 = Save.D.coins, kg5 = Save.D.gems; int zDay = Save.D.cardTickets;
+            for (int i = 0; i < zN; i++)
+            {
+                Save.D.cardTickets = 1; Cards.Start(); zAt[Cards.BombAt]++;
+                if (Cards.Pick(UnityEngine.Random.Range(0, 4)) == Cards.Result.Bomb) { zBombs++; Cards.GiveUp(); }
+                else { Save.D.cardStage = 0; Save.D.cardWait = false; }
+            }
+            Save.D.cardTickets = zDay; Save.D.coins = kc5; Save.D.gems = kg5;
+            Debug.Log("[CardTest] " + zN + " cards turned: bomb " + (100f * zBombs / zN).ToString("0.0") + "% (written 25%) | where the bomb lay: " + zAt[0] + " " + zAt[1] + " " + zAt[2] + " " + zAt[3]);
+            Quit(); yield break;
+        }
+        if (Environment.GetEnvironmentVariable("FARM_QUICK") == "30")
+        {
+            // the first part of the game, led by the hand: until the barn is open and a worker hired nothing else can be done
+            yield return Wait(3.2f); g.hud.Close();
+            System.Func<string, float> shown = n => { var tr = g.hud.transform.Find("safe/main/" + n); if (tr == null) return -1f; var cg = tr.GetComponent<CanvasGroup>(); return cg != null ? cg.alpha : 1f; };
+            System.Func<string, RectTransform> tutIn = k => { var w = g.hud.transform.Find("safe/popups/popup_" + k); if (w == null) return null; foreach (var c in w.GetComponentsInChildren<RectTransform>()) if (c.name == "tut_target") return c; return null; };
+            Debug.Log("[TutTest] start: lesson " + Tutorial.Step + ", led=" + Tutorial.Guided + " | side buttons shown: store " + shown("store") + ", map " + shown("map") + ", wheel " + shown("wheel") + ", settings " + shown("settings")
+                + " | may be bought: market " + Tutorial.PadAllowed("market") + ", north " + Tutorial.PadAllowed("north") + ", east " + Tutorial.PadAllowed("east") + " | a window open by itself=" + g.hud.PopupOpen);
+            yield return Shot("tut_a_start");
+            // the worker lesson, no coins yet: only the way to the barn is open, the chip counts the coins for it
+            Save.D.tutStep = Tutorial.Worker; Save.D.coins = 0; yield return Wait(1.3f);
+            Debug.Log("[TutTest] barn lesson: may be bought: north " + Tutorial.PadAllowed("north") + ", barn " + Tutorial.PadAllowed("bridge1") + ", east " + Tutorial.PadAllowed("east") + ", market " + Tutorial.PadAllowed("market") + " | the barn and the land before it cost " + Tutorial.BarnNeed());
+            yield return Shot("tut_b_saving");
+            Pad zEast = g.world.PadFor("east");
+            if (zEast != null) { g.AddCoins(500); int zP0 = Save.PadPaid("east"); Teleport(zEast.Pos.x, zEast.Pos.z); yield return Wait(2.5f); Debug.Log("[TutTest] stood on 'east' with coins: paid " + (Save.PadPaid("east") - zP0)); yield return Shot("tut_c_shut"); Save.D.coins = 0; }
+            // the land before the barn, then the barn, with just a little more than they cost: the first worker's coins are made up
+            foreach (string zId in new[] { "north", "bridge1" })
+            {
+                var zPad = g.world.PadFor(zId);
+                if (zPad == null) { Debug.Log("[TutTest] MISSING pad " + zId); continue; }
+                Save.D.coins = zPad.Remaining + (zId == "bridge1" ? 30 : 0);
+                Teleport(zPad.Pos.x, zPad.Pos.z - 1.2f); yield return Goto(zPad.Pos.x, zPad.Pos.z);
+                float zT = 0; while (!Save.D.unlocked.Contains(zId) && zT < 10f) { zT += Time.deltaTime; yield return null; }
+                yield return Wait(1.2f);
+            }
+            Debug.Log("[TutTest] barn bought=" + (g.world.barn != null) + ": coins now " + Save.D.coins + " (first worker costs " + Tutorial.FirstWorkerCost() + ") | other areas still shut=" + !Tutorial.PadAllowed("east"));
+            if (g.world.barn != null)
+            {
+                var zHp = g.world.barn.hirePos;
+                Teleport(zHp.x, zHp.z + 1.5f); yield return Goto(zHp.x, zHp.z);
+                float zT = 0; while (!g.hud.PopupOpen && zT < 4f) { zT += Time.deltaTime; yield return null; }
+                yield return Wait(1.0f);
+                Debug.Log("[TutTest] at the barn's ring: points at " + (g.hud.FocusName ?? "nothing"));
+                yield return Shot("tut_d_hire");
+                var zHb = tutIn("hire"); int zW0 = Save.D.workers.Count;
+                if (zHb != null) zHb.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                yield return Wait(1.2f);
+                Debug.Log("[TutTest] worker hired=" + (Save.D.workers.Count > zW0) + ": lesson now " + Tutorial.Step + " (upgrade = " + Tutorial.Upgrade + "), led=" + Tutorial.Guided + ", areas open=" + Tutorial.PadAllowed("east") + ", side buttons shown: store " + shown("store") + ", shop " + shown("shop"));
+                g.hud.Close(); Teleport(3f, 7.6f); yield return Wait(0.5f);
+            }
+            // the upgrade lesson: the upgrades button, then the upgrade
+            g.AddCoins(500); yield return Wait(1.0f);
+            Debug.Log("[TutTest] upgrade lesson: points at " + (g.hud.FocusName ?? "nothing"));
+            yield return Shot("tut_e_shop_button");
+            var zShop = g.hud.transform.Find("safe/main/shop"); if (zShop != null) zShop.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+            yield return Wait(1.0f);
+            Debug.Log("[TutTest] upgrades window: points at " + (g.hud.FocusName ?? "nothing"));
+            yield return Shot("tut_f_upgrade");
+            var zUb = tutIn("shop"); if (zUb != null) zUb.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+            yield return Wait(1.0f);
+            Debug.Log("[TutTest] upgrade bought: lesson now " + Tutorial.Step + " (factory = " + Tutorial.Factory + ")");
+            g.hud.Close(); yield return Wait(0.4f);
+            // the new-area lesson: the map, then its "go"
+            Save.D.tutStep = Tutorial.NewArea; Save.D.tutBase = Save.D.unlocked.Count; g.AddCoins(100000);
+            yield return Wait(1.0f);
+            Debug.Log("[TutTest] new-area lesson: points at " + (g.hud.FocusName ?? "nothing"));
+            var zMap = g.hud.transform.Find("safe/main/map"); if (zMap != null) zMap.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+            yield return Wait(1.0f);
+            Debug.Log("[TutTest] map open: points at " + (g.hud.FocusName ?? "nothing"));
+            yield return Shot("tut_g_map");
+            Quit(); yield break;
+        }
+        if (Environment.GetEnvironmentVariable("FARM_QUICK") == "28")
+        {
+            // the store: every real-money purchase as a card with its price button under it, in a window that scrolls
+            yield return Wait(3.2f); g.hud.Close();
+            bool sBtn = g.hud.transform.Find("safe/main/store") != null;
+            g.hud.OpenPacks(); yield return Wait(0.8f); yield return Shot("store_a_top");
+            var sContent = (RectTransform)g.hud.transform.Find("safe/popups/popup_packs/win/view/content");
+            int sCards = 0, sButtons = 0; string sIds = "";
+            foreach (Transform c in sContent) if (c.name.StartsWith("card_")) { sCards++; sIds += c.name.Substring(5) + " "; if (c.Find("buy") != null) sButtons++; }
+            int sListed = 0; foreach (var sp in Store.Packs) if (sp.id != "starter_offer" && !sp.deal) sListed++;
+            Debug.Log("[StoreTest] a store button on the screen=" + sBtn + " | cards " + sCards + " for " + sListed + " things on sale (" + sIds.Trim() + "), with a price button under " + sButtons + " | list is " + sContent.sizeDelta.y.ToString("0") + " high in a view of " + ((RectTransform)sContent.parent).sizeDelta.y.ToString("0"));
+            float sMax = sContent.sizeDelta.y - ((RectTransform)sContent.parent).sizeDelta.y;
+            sContent.anchoredPosition = new Vector2(0, sMax * 0.36f); yield return Wait(0.3f); yield return Shot("store_b_gems");
+            sContent.anchoredPosition = new Vector2(0, sMax * 0.72f); yield return Wait(0.3f); yield return Shot("store_c_coins");
+            sContent.anchoredPosition = new Vector2(0, sMax); yield return Wait(0.3f); yield return Shot("store_d_special");
+            // a bundle is bought with its own button: emeralds, coins and boosts come at once, and the list stays where it was
+            int sG0 = Save.D.gems, sC0 = Save.D.coins, sB0 = Save.D.boostOwned[0] + Save.D.boostOwned[1] + Save.D.boostOwned[2];
+            sContent.anchoredPosition = new Vector2(0, 300f);
+            sContent.Find("card_bundle2/buy").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+            yield return Wait(0.5f);
+            var sContent2 = (RectTransform)g.hud.transform.Find("safe/popups/popup_packs/win/view/content");
+            Debug.Log("[StoreTest] harvest pack bought: emeralds +" + (Save.D.gems - sG0) + ", coins +" + (Save.D.coins - sC0) + ", boosts +" + (Save.D.boostOwned[0] + Save.D.boostOwned[1] + Save.D.boostOwned[2] - sB0) + " | the store stayed open=" + (g.hud.PopupOpen && sContent2 != null) + ", still scrolled to " + (sContent2 != null ? sContent2.anchoredPosition.y.ToString("0") : "-") + ", it can be bought again=" + (sContent2 != null && sContent2.Find("card_bundle2/buy") != null));
+            // one-time things show "owned" afterwards; the piggy bank cannot be opened before it holds enough
+            sContent2.Find("card_noads/buy").GetComponent<UnityEngine.UI.Button>().onClick.Invoke(); yield return Wait(0.3f);
+            sContent2 = (RectTransform)g.hud.transform.Find("safe/popups/popup_packs/win/view/content");
+            sContent2.Find("card_unicorn/buy").GetComponent<UnityEngine.UI.Button>().onClick.Invoke(); yield return Wait(0.3f);
+            sContent2 = (RectTransform)g.hud.transform.Find("safe/popups/popup_packs/win/view/content");
+            int sPig0 = Save.D.piggy, sG1 = Save.D.gems;
+            sContent2.Find("card_piggy/buy").GetComponent<UnityEngine.UI.Button>().onClick.Invoke(); yield return Wait(0.3f);
+            bool sPigRefused = Save.D.gems == sG1;
+            Save.D.piggy = Store.PiggyMin + 30; g.hud.OpenPacks(); yield return Wait(0.4f);
+            sContent2 = (RectTransform)g.hud.transform.Find("safe/popups/popup_packs/win/view/content");
+            sG1 = Save.D.gems;
+            sContent2.Find("card_piggy/buy").GetComponent<UnityEngine.UI.Button>().onClick.Invoke(); yield return Wait(0.3f);
+            sContent2 = (RectTransform)g.hud.transform.Find("safe/popups/popup_packs/win/view/content");
+            Debug.Log("[StoreTest] no ads bought: owned=" + Save.D.noAds + ", its card has no button now=" + (sContent2.Find("card_noads/buy") == null) + " | unicorn bought: owned=" + Save.D.pets.Contains(7) + ", no button now=" + (sContent2.Find("card_unicorn/buy") == null)
+                + " | piggy bank with " + sPig0 + " emeralds refused=" + sPigRefused + ", with " + (Store.PiggyMin + 30) + " it paid +" + (Save.D.gems - sG1) + " and holds " + Save.D.piggy);
+            sContent2.anchoredPosition = new Vector2(0, sContent2.sizeDelta.y - ((RectTransform)sContent2.parent).sizeDelta.y); yield return Wait(0.3f); yield return Shot("store_e_owned");
+            g.hud.Close(); yield return Wait(0.6f); yield return Shot("store_f_button");
+            {
+                var cPlus = g.hud.transform.Find("safe/main/pill/plus");
+                bool cHas = false; foreach (Transform c in g.hud.transform.Find("safe/main")) if (c.name == "pill" && c.Find("plus") != null && c.Find("i") != null && c.Find("i").GetComponent<UnityEngine.UI.Image>().sprite == Icons.Get("coin")) { cHas = true; cPlus = c.Find("plus"); }
+                if (cPlus != null) cPlus.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                yield return Wait(0.9f); yield return Shot("store_g_coins_plus");
+                var cContent = g.hud.transform.Find("safe/popups/popup_packs/win/view/content") as RectTransform;
+                var cCard = cContent != null ? cContent.Find("card_coins1") as RectTransform : null;
+                Debug.Log("[StoreTest] a plus on the coin counter=" + cHas + ": it opens the store=" + (cContent != null) + ", scrolled so that the coin packs are at the top=" + (cCard != null && Mathf.Abs(-cCard.anchoredPosition.y - cContent.anchoredPosition.y) < 140f) + " (list at " + (cContent != null ? cContent.anchoredPosition.y.ToString("0") : "-") + ", first coin card at " + (cCard != null ? (-cCard.anchoredPosition.y).ToString("0") : "-") + ")");
+                g.hud.Close(); yield return Wait(0.4f);
+            }
+            {
+                // a ring's window opens only for a farmer who stops in it: passing through opens nothing
+                var kn = g.world.kennel;
+                Teleport(kn.ringPos.x + 2.6f, kn.ringPos.z); yield return Wait(0.5f);
+                bool rOpened = false; float rMin = 99f;
+                // in from the east, across its middle, and straight back out without stopping
+                for (int rf = 0; rf < 130; rf++)
+                {
+                    float rx = g.player.transform.position.x - kn.ringPos.x;
+                    if (rf < 65 && rx > -0.25f) InputCtl.Override = new Vector2(-1f, 0f); else InputCtl.Override = new Vector2(1f, 0f);
+                    yield return null;
+                    rMin = Mathf.Min(rMin, Vector3.Distance(g.player.transform.position, new Vector3(kn.ringPos.x, g.player.transform.position.y, kn.ringPos.z))); if (g.hud.PopupOpen) rOpened = true;
+                }
+                InputCtl.Override = Vector2.zero; yield return Wait(0.6f);
+                bool rAfter = g.hud.PopupOpen;
+                Teleport(kn.ringPos.x + 1.6f, kn.ringPos.z); yield return Wait(0.3f);
+                yield return Goto(kn.ringPos.x, kn.ringPos.z); float rT = 0; while (!g.hud.PopupOpen && rT < 2f) { rT += Time.deltaTime; yield return null; }
+                Debug.Log("[RingTest] walked straight through the kennel's ring (came within " + rMin.ToString("0.00") + " of its middle): a window opened on the way=" + rOpened + ", after walking on=" + rAfter + " | walked in and stopped: window opened=" + g.hud.PopupOpen + " after standing " + rT.ToString("0.00") + "s");
+                yield return Shot("ring_stopped"); g.hud.Close();
+            }
+            Quit(); yield break;
+        }
+        if (Environment.GetEnvironmentVariable("FARM_QUICK") == "27")
+        {
+            // a chest is opened with a show: it drops in, rattles, bursts open, the loot flies out
+            yield return Wait(3.2f); g.hud.Close();
+            Chests.Give(ChestKind.Wood, 2); Chests.Give(ChestKind.Silver, 1); Chests.Give(ChestKind.Gold, 2);
+            int chC0 = Save.D.coins, chG0 = Save.D.gems, chN0 = Chests.Owned(ChestKind.Gold);
+            g.hud.OpenChest(ChestKind.Gold);
+            int chC1 = Save.D.coins, chG1 = Save.D.gems;
+            var chWin = g.hud.transform.Find("safe/popups/popup_chestopen/win");
+            var chOk = chWin.Find("ok"); var chPic = chWin.Find("i").GetComponent<UnityEngine.UI.Image>(); string chPic0 = chPic.sprite.name;
+            bool chOkHidden = chOk.localScale.x < 0.01f, chRowsHidden = chWin.Find("loot").localScale.x < 0.01f;
+            yield return Wait(0.25f); yield return Shot("chest_a_drop"); yield return Wait(0.75f); yield return Shot("chest_b_rattle");
+            yield return Wait(0.6f); yield return Shot("chest_c_burst"); yield return Wait(0.35f); yield return Shot("chest_d_fly");
+            bool chSwapped = chPic.sprite != null && chPic.sprite == Icons.Get("chestopen2");
+            yield return Wait(2.6f); yield return Shot("chest_e_gold");
+            int chRows = 0; bool chAllShown = true; foreach (Transform c in chWin) if (c.name == "loot") { chRows++; if (c.localScale.x < 0.99f) chAllShown = false; }
+            Debug.Log("[ChestShow] gold chest: owned " + chN0 + " -> " + Chests.Owned(ChestKind.Gold) + ", loot given at once (coins +" + (chC1 - chC0) + ", emeralds +" + (chG1 - chG0) + "), at the start the lines hidden=" + chRowsHidden + " and OK hidden=" + chOkHidden
+                + " | after the show: picture is the open chest=" + chSwapped + " (was " + chPic0 + "), " + chRows + " lines all shown=" + chAllShown + ", OK shown=" + (chOk.localScale.x > 0.99f) + ", left-over flying pictures=" + (chWin.Find("fly") != null) + ", stars left=" + (chWin.Find("star") != null));
+            g.hud.OpenChest(ChestKind.Silver); yield return Wait(4.2f); yield return Shot("chest_f_silver");
+            g.hud.OpenChest(ChestKind.Wood); yield return Wait(4.2f); yield return Shot("chest_g_wood");
+            // closing in the middle of the show leaves nothing behind
+            g.hud.OpenChest(ChestKind.Wood); yield return Wait(1.6f); g.hud.Close(); yield return Wait(1.2f);
+            Debug.Log("[ChestShow] closed in the middle of the show: window open=" + g.hud.PopupOpen + ", wood chests left " + Chests.Owned(ChestKind.Wood));
+            g.hud.OpenChests(); yield return Wait(0.6f); yield return Shot("chest_h_list");
+            Quit(); yield break;
+        }
+        if (Environment.GetEnvironmentVariable("FARM_QUICK") == "26")
+        {
+            // a costume is drawn with a little show: the light hops, stops, the costume is revealed
+            yield return Wait(3.2f); g.hud.Close(); Save.D.gems = 500;
+            g.hud.OpenCostumes(); yield return Wait(0.8f);
+            int cN0 = Save.D.costumes.Count, cG0 = Save.D.gems;
+            var cBtn = g.hud.transform.Find("safe/popups/popup_costumes/win/unlock");
+            cBtn.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+            int cN1 = Save.D.costumes.Count; int cNew = g.hud.LastDraw;
+            var cTile = g.hud.transform.Find("safe/popups/popup_costumes/win/c" + cNew);
+            string cNameAtOnce = cTile.Find("n").GetComponent<UnityEngine.UI.Text>().text;
+            cBtn.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();        // a second press during the show
+            yield return Wait(0.5f); yield return Shot("costume_hop1"); yield return Wait(0.9f); yield return Shot("costume_hop2");
+            float cT = 0; while (cTile != null && cTile.Find("n").GetComponent<UnityEngine.UI.Text>().text == "?" && cT < 6f) { cT += Time.deltaTime; yield return null; }
+            yield return Wait(0.25f); yield return Shot("costume_reveal");
+            Debug.Log("[CostumeTest] one press: costumes " + cN0 + " -> " + cN1 + " at once (paid " + (cG0 - Save.D.gems) + " emeralds, a second press during the show bought nothing more=" + (Save.D.costumes.Count == cN1) + "), its name hidden at first=" + (cNameAtOnce == "?") + ", shown after " + (1.4f + cT).ToString("0.0") + " s");
+            yield return Wait(1.6f); yield return Shot("costume_after");
+            var cTile2 = g.hud.transform.Find("safe/popups/popup_costumes/win/c" + cNew);
+            g.hud.Close();
+            {
+                // the rarities: a thousand draws by the same rule, counted; and every costume put on and photographed
+                int[] cGot = new int[4]; var cRnd = new System.Random(3); int cPity = 0, cLongest = 0, cSince = 0;
+                for (int cd = 0; cd < 1000; cd++)
+                {
+                    int cRoll = cRnd.Next(0, 100), cR = cRoll < Balance.CostumeOdds[2] ? 3 : cRoll < Balance.CostumeOdds[2] + Balance.CostumeOdds[1] ? 2 : 1;
+                    cSince++; if (cSince >= Balance.CostumePity) { cR = 3; cPity++; }
+                    if (cR == 3) { cLongest = Mathf.Max(cLongest, cSince); cSince = 0; }
+                    cGot[cR]++;
+                }
+                int[] cHave = new int[4]; foreach (var cl in Character.Costumes) cHave[cl.rarity]++;
+                Debug.Log("[CostumeTest] rarities: " + cHave[1] + " rare, " + cHave[2] + " epic, " + cHave[3] + " legendary (+" + cHave[0] + " plain); odds " + Balance.CostumeOdds[0] + "/" + Balance.CostumeOdds[1] + "/" + Balance.CostumeOdds[2] + "; 1000 draws gave " + cGot[1] + " rare, " + cGot[2] + " epic, " + cGot[3] + " legendary (" + cPity + " of them by the " + Balance.CostumePity + "-draw promise, longest wait " + cLongest + "); the last draw was a " + (g.hud.LastDraw >= 0 ? Character.Costumes[g.hud.LastDraw].en + " (rarity " + Character.Costumes[g.hud.LastDraw].rarity + ", again=" + g.hud.LastDrawDup + ")" : "-"));
+                g.hud.Close();
+                foreach (int cShow in new[] { 6, 15, 5, 10, 7, 9 })
+                {
+                    g.player.ch.Dress(Character.Costumes[cShow]); yield return Wait(0.4f); yield return Shot("costume_worn_" + Character.Costumes[cShow].en.ToLowerInvariant());
+                }
+                g.player.ch.Dress(Character.Costumes[Save.D.costume]);
+                for (int cAll = 1; cAll < Character.Costumes.Length; cAll++) if (!Save.D.costumes.Contains(cAll)) Save.D.costumes.Add(cAll);
+                g.hud.OpenCostumes(); yield return Wait(0.6f); yield return Shot("costume_all_owned"); g.hud.Close();
+            }
+            g.hud.OpenSettings(); yield return Wait(0.7f); yield return Shot("win_settings"); g.hud.Close();
+            g.hud.OpenShop(); yield return Wait(0.7f); yield return Shot("win_upgrades"); g.hud.Close(); g.hud.OpenPacks(); yield return Wait(0.7f); yield return Shot("win_store"); g.hud.Close();
+            g.hud.OpenMap(); yield return Wait(0.7f); yield return Shot("win_map"); g.hud.Close();
+            g.hud.OpenCostumes(); yield return Wait(0.5f);
+            Debug.Log("[CostumeTest] afterwards the window is back to normal: open=" + g.hud.PopupOpen + ", the new costume is listed with its name=" + (g.hud.transform.Find("safe/popups/popup_costumes/win/c" + cNew) != null && g.hud.transform.Find("safe/popups/popup_costumes/win/c" + cNew + "/n").GetComponent<UnityEngine.UI.Text>().text != "?"));
+            Quit(); yield break;
+        }
         if (Environment.GetEnvironmentVariable("FARM_QUICK") == "25")
         {
             // the pets window: pages on the left, picture cards, eight pets
@@ -558,8 +964,10 @@ public class AutoShot : MonoBehaviour
             yield return Goto(uK.ringPos.x, uK.ringPos.z, 5f); yield return Wait(1.0f);
             Debug.Log("[PetTest] standing in the kennel's ring: panel open=" + g.hud.PopupOpen);
             yield return Shot("kennel_panel");
-            Save.D.gems = 10; bool uPoor = Pet.Buy(0); Save.D.gems = 300; int uG0 = Save.D.gems; bool uDog = Pet.Buy(0);
-            Debug.Log("[PetTest] buying the dog with 10 emeralds=" + uPoor + ", with 300=" + uDog + " (paid " + (uG0 - Save.D.gems) + "), buying it twice=" + Pet.Buy(0) + ", out with the farmer=" + (g.world.pet != null && g.world.pet.kind == 0));
+            // (the dog is bought with coins)
+            int uC1 = Save.D.coins; Save.D.coins = 10; bool uPoor = Pet.Buy(0); Save.D.coins = Balance.PetCost[0] * 3; int uG0 = Save.D.coins; bool uDog = Pet.Buy(0);
+            Debug.Log("[PetTest] buying the dog with 10 coins=" + uPoor + ", with three times its price=" + uDog + " (paid " + (uG0 - Save.D.coins) + "), buying it twice=" + Pet.Buy(0) + ", out with the farmer=" + (g.world.pet != null && g.world.pet.kind == 0));
+            Save.D.coins = uC1; Save.D.gems = Mathf.Max(Save.D.gems, 400);
             g.hud.Close(); Teleport(uK.ringPos.x, uK.ringPos.z); yield return Wait(1.0f); yield return Shot("kennel_panel_dog"); g.hud.Close();
             // it follows, and fetches what is waiting nearby
             Teleport(6f, 2f); yield return Wait(2.5f);
@@ -595,7 +1003,7 @@ public class AutoShot : MonoBehaviour
             g.hud.Close(); Teleport(3.2f, 2.6f);
             Save.D.level = 1; Save.D.tutStep = 0; Save.D.offerSeen = false; yield return Wait(1.5f);
             bool uEarly = g.hud.PopupOpen;
-            Save.D.level = Balance.OfferFromLevel; Save.D.tutStep = 2; yield return Wait(2.2f);
+            Save.D.level = Balance.OfferFromLevel; Save.D.tutStep = Tutorial.Upgrade; yield return Wait(2.2f);
             Debug.Log("[OfferTest] a new farm: offer running=" + Hud.OfferActive + ", " + (Hud.OfferSeconds / 3600f).ToString("0.0") + " h left; window at level 1=" + uEarly + ", at level " + Balance.OfferFromLevel + " after the second lesson=" + g.hud.PopupOpen + ", prices " + Store.PriceText(Store.Find("starter")) + " -> " + Store.PriceText(Store.Find("starter_offer")));
             yield return Shot("offer"); g.hud.Close(); yield return Wait(1.5f);
             bool uAgain = g.hud.PopupOpen; yield return Shot("offer_chip");
@@ -616,7 +1024,17 @@ public class AutoShot : MonoBehaviour
             uSg = Save.D.gems; uSc = Save.D.coins; int uReady2 = Season.Ready; int uGot2 = Season.ClaimAll();
             Debug.Log("[SeasonTest] pass bought=" + uPass + " (" + Store.PriceText(Store.Find("season")) + "): ready " + uReady2 + ", collected " + uGot2 + " (coins +" + (Save.D.coins - uSc) + ", emeralds +" + (Save.D.gems - uSg) + ")");
             Progress.Add(Balance.SeasonXpPerTier * 3); yield return Wait(6f);
-            g.hud.OpenSeason(); yield return Wait(0.8f); yield return Shot("season_pass"); g.hud.Close();
+            g.hud.OpenSeason(); yield return Wait(0.8f); yield return Shot("season_pass");
+            {
+                // every tier is in the list, and the ones already collected can be scrolled back to
+                var seaList = (RectTransform)g.hud.transform.Find("safe/popups/popup_season/win/view/list");
+                int seaRows = 0; foreach (Transform c in seaList) if (c.name == "tier") seaRows++;
+                float seaAt = seaList.anchoredPosition.y;
+                seaList.anchoredPosition = Vector2.zero; yield return Wait(0.3f); yield return Shot("season_scrolled_back");
+                seaList.anchoredPosition = new Vector2(0, seaList.sizeDelta.y - ((RectTransform)seaList.parent).sizeDelta.y); yield return Wait(0.3f); yield return Shot("season_scrolled_end");
+                Debug.Log("[SeasonTest] tiers in the list " + seaRows + " of " + Balance.SeasonTiers + " (six shown at a time), opened at tier " + (Mathf.RoundToInt(seaAt / 118f) + 1) + " with " + Save.D.seasonFree + " free rewards collected, tier 1 can be scrolled back to=" + (seaAt > 1f) + ", emblem in the window=" + (g.hud.transform.Find("safe/popups/popup_season/win/emblem") != null) + ", on the screen button=" + (g.hud.transform.Find("safe/main/season/face/emblem") != null || g.hud.transform.Find("safe/main/season").GetComponentInChildren<UnityEngine.UI.Text>() != null));
+            }
+            g.hud.Close();
             Item uWeek; bool uHasWeek = Season.WeekItem(out uWeek);
             Debug.Log("[SeasonTest] thing of the week: " + (uHasWeek ? uWeek + " sells for " + g.PriceOf(uWeek) + " (plain " + Mathf.CeilToInt(Game.BasePrice(uWeek)) + ")" : "none yet") + "; other things at their plain price=" + (g.PriceOf(Item.Egg) == Mathf.CeilToInt(Game.BasePrice(Item.Egg)) || (uHasWeek && uWeek == Item.Egg)));
             Save.D.seasonXp = Balance.SeasonXpPerTier * 99; int uTop = Season.Tier; Season.ClaimAll();
@@ -641,6 +1059,12 @@ public class AutoShot : MonoBehaviour
             for (int uL = 0; uL < Loc.Count; uL++)
             {
                 g.hud.SetLanguage(uL); yield return Wait(0.4f);
+                {
+                    // the world's signs follow the language too: every pad's sign is written in it
+                    string lSign = ""; foreach (var lp in g.world.pads) if (!string.IsNullOrEmpty(lp.title)) { lSign = lp.title; break; }
+                    Debug.Log("[LangTest] " + Loc.Names[Loc.Lang] + ": a signpost in the world reads \"" + lSign + "\" (" + g.world.pads.Count + " pads, " + g.world.PreviewCount + " island plates made again)");
+                    if (uL == 3) { g.hud.Close(); yield return Wait(0.5f); yield return Shot("lang3_world"); }
+                }
                 Debug.Log("[LangTest] " + Loc.Names[uL] + ": " + Loc.Translated(uL) + " of " + Loc.KeyCount + " texts; \"" + Loc.T("hire") + "\", \"" + Loc.T("ship_send") + "\", \"" + string.Format(Loc.T("needs_level"), 10) + "\", \"" + Loc.T("pet_info0") + "\", language button \"" + Loc.T("lang_name") + "\", 1234567 -> " + 1234567.ToString("N0", Loc.Culture));
                 if (uL < 2) continue;
                 g.hud.OpenSettings(); yield return Wait(0.6f); yield return Shot("lang" + uL + "_settings");
@@ -1233,7 +1657,7 @@ public class AutoShot : MonoBehaviour
             Chests.ClaimFree(); Debug.Log("[ChestTest] free chest claimed: wood owned " + Chests.Owned(ChestKind.Wood) + ", ready again=" + Chests.FreeReady + ", next in " + (Chests.SecondsToFree / 3600f).ToString("0.0") + " h");
             Chests.Give(ChestKind.Silver, 1); Chests.Give(ChestKind.Gold, 1);
             g.hud.OpenChests(); yield return Wait(0.6f); yield return Shot("chests");
-            g.hud.OpenChest(ChestKind.Gold); yield return Wait(2.2f); yield return Shot("chest_open");
+            g.hud.OpenChest(ChestKind.Gold); yield return Wait(4.0f); yield return Shot("chest_open");
             g.hud.Close();
             for (int ck = 0; ck < 3; ck++)
             {

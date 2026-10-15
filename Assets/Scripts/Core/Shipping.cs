@@ -73,7 +73,7 @@ public static class Shipping
     public static bool AllLoaded => Crates.Count > 0 && Filled >= Crates.Count;
     /// <summary>What the crates are worth together, and what a full ship pays on top.</summary>
     public static int CratesValue { get { int v = 0; foreach (var c in Crates) v += c.coins; return v; } }
-    public static int Bonus => Mathf.Max(10, Mathf.RoundToInt(CratesValue * Balance.ShipBonus / 10f) * 10);
+    public static int Bonus => Mathf.Max(Balance.ShipBonusMin, Mathf.RoundToInt(CratesValue * Balance.ShipBonus / 10f) * 10);
 
     /// <summary>Puts the goods of one crate aboard. Nothing is paid yet: the reward comes when the ship is sent.</summary>
     public static bool Load(int i)

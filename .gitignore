@@ -25,3 +25,7 @@
 /.utmp/
 /Assets/Resources/PerformanceTestRun*.json*
 /Assets/Resources/BillingMode.json*
+
+# store pictures and video: made by the bot and Store/Screenshots/mkshots.py, kept out of git (they are large)
+/Store/Screenshots/**/*.png
+/Store/AppPreview/*.mp4

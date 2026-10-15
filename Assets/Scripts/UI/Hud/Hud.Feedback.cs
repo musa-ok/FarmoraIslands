@@ -95,6 +95,9 @@ public partial class Hud
         Enqueue(new BannerReq { title = title, sub = sub == null ? (Func<string>)null : () => sub, face = face, lip = lip, big = big, onShow = onShow });
     }
 
+    /// <summary>For the store screenshots: the banner on screen, the ones waiting and the message line all go.</summary>
+    public void ClearBanners() { bannerQueue.Clear(); if (bannerNow != null) { Destroy(bannerNow.gameObject); bannerNow = null; } if (toastT != null) toastT.gameObject.SetActive(false); }
+
     void Enqueue(BannerReq req)
     {
         if (!req.big)

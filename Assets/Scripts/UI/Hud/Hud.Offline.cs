@@ -40,6 +40,6 @@ public partial class Hud
     {
         Reward(coins, 0);
         // today's login reward waits its turn behind this window
-        if (!Save.Disabled && Daily.Available) Tw.After(0.9f, () => { if (Game.I.state == Game.State.Playing && !PopupOpen) OpenDaily(); }, this);
+        if (!Save.Disabled && Daily.Available && !Tutorial.Guided) Tw.After(0.9f, () => { if (Game.I.state == Game.State.Playing && !PopupOpen) OpenDaily(); }, this);
     }
 }

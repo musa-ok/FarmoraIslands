@@ -16,7 +16,8 @@ public class Pad : MonoBehaviour
     Transform sign;
     Transform frame, icon;
     Material fillMat;
-    float acc, rate, flyT, stand, hover;
+    float acc, rate, flyT, stand, hover, lockT;
+    bool shut;
     bool done;
 
     public int Remaining => cost - paid;
@@ -113,7 +114,16 @@ public class Pad : MonoBehaviour
         icon.localPosition = new Vector3(0, 0.16f + bob + hover * 0.05f, -0.36f);
         if (cur == Cur.Coin) icon.localRotation = Quaternion.Euler(-22, Time.time * 40f, 12);
 
-        if (!inside) { stand = 0; acc = 0; rate = 0; return; }
+        // a tutorial lesson that leads the player keeps the other areas shut for now
+        bool allowed = Tutorial.PadAllowed(id);
+        if (shut != !allowed) { shut = !allowed; label.color = shut ? new Color(1, 1, 1, 0.35f) : Color.white; }
+        if (inside && !allowed)
+        {
+            lockT -= dt;
+            if (lockT <= 0f) { lockT = 3f; g.hud.Toast(Loc.T("tut_locked")); }
+            stand = 0; acc = 0; rate = 0; return;
+        }
+        if (!inside) { stand = 0; acc = 0; rate = 0; lockT = 0; return; }
         stand += dt;
         if (stand < 0.2f || pl.Moving) return;
 

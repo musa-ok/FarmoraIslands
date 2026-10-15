@@ -23,7 +23,7 @@ public partial class Hud
             UIKit.Label("cp", card, Loc.Num(Chests.CoinsMin(k)) + " – " + Loc.Num(Chests.CoinsMax(k)), 28, Soil, TextAnchor.MiddleLeft, new Vector2(-40, 5), new Vector2(230, 40));
             UIKit.Icon("g", card, Icons.Get("gem"), new Vector2(64, 4), 38);
             UIKit.Label("gp", card, Chests.GemsMin(k) + " – " + Chests.GemsMax(k), 28, Soil, TextAnchor.MiddleLeft, new Vector2(140, 5), new Vector2(100, 40));
-            UIKit.Label("bp", card, Loc.T("chest_boost") + " %" + Chests.BoostChance(k) + (Chests.BoostMax(k) > 1 ? ", " + Loc.T("chest_upto") + " " + Chests.BoostMax(k) : ""), 26, Soil, TextAnchor.MiddleLeft, new Vector2(-10, -42), new Vector2(380, 40));
+            UIKit.Label("bp", card, Loc.T("chest_boost") + " %" + Chests.BoostChance(k) + (Chests.BoostMax(k) > 1 ? ", " + Loc.T("chest_upto") + " " + Chests.BoostMax(k) : "") + "   •   " + Loc.T("ticket_word") + " %" + Chests.TicketChance(k), 26, Soil, TextAnchor.MiddleLeft, new Vector2(-10, -42), new Vector2(380, 40));
             if (owned <= 0) continue;
             RectTransform f;
             UIKit.Button("open", card, MC, MC, new Vector2(292, 0), new Vector2(200, 110), UIKit.Green, UIKit.GreenDark, 28, () => OpenChest(k), out f);
@@ -51,33 +51,102 @@ public partial class Hud
         else chestFreeT.text = Duration(Chests.SecondsToFree);
     }
 
-    /// <summary>Opens one chest and shows what was inside.</summary>
+    // the open chest's picture is taller than the shut one's: drawn this much bigger and this far off, its box stays where it was
+    const float ChestSize = 260f, ChestOpenScale = 1.43f, ChestY = -270f, LootTop = -480f, LootStep = 120f;
+    static readonly Vector2 ChestOpenShift = new Vector2(12, 52);
+    static readonly Color[] ChestGlow = { new Color(1f, 0.66f, 0.22f), new Color(0.45f, 0.74f, 1f), new Color(1f, 0.76f, 0.08f) };
+
+    /// <summary>Opens one chest and shows what was inside: it drops in, rattles three times, bursts open in a flash,
+    /// and what it held flies out into the list one by one. The loot is the player's before the show starts.</summary>
     public void OpenChest(ChestKind k)
     {
         Loot loot = Chests.Open(k);
         if (loot == null) { Sfx.Error(); return; }
-        int lines = 1 + (loot.gems > 0 ? 1 : 0) + loot.boosts.Count;
-        var win = Open("chestopen", ChestName(k), 660 + lines * 120);
-        var chest = UIKit.Icon("i", win, Icons.Get("chest" + (int)k), Vector2.zero, 300);
-        Top(chest.rectTransform, 0, -230);
-        Tw.Pop(chest.transform, 1f, 0.5f);
-        Sfx.Chest(); Fx.Confetti(Game.I.player.Chest + Vector3.up, 50);
-        int n = 0;
-        LootLine(win, n++, Icons.Get("coin"), "+" + loot.coins.ToString("N0", Loc.Culture) + " " + Loc.T("coins_word"), false);
-        if (loot.gems > 0) LootLine(win, n++, Icons.Get("gem"), "+" + loot.gems + " " + Loc.T("gems_word"), false);
-        foreach (var b in loot.boosts) LootLine(win, n++, BoostIcon(b), BoostName(b) + "  " + Minutes(Boosts.Seconds(b)), true);
+        int kind = (int)k, lines = 1 + (loot.gems > 0 ? 1 : 0) + loot.boosts.Count + loot.tickets;
+        var win = Open("chestopen", ChestName(k), 720 + lines * LootStep);
+        // behind the chest: turning rays and a soft light, both hidden until it opens
+        var rays = UIKit.Rect("rays", win, TC, MC, new Vector2(0, ChestY + 30), new Vector2(10, 10));
+        for (int i = 0; i < 12; i++)
+        {
+            var ray = UIKit.Img(UIKit.Rect("r", rays, MC, new Vector2(0.5f, 1f), Vector2.zero, new Vector2(i % 2 == 0 ? 74 : 40, i % 2 == 0 ? 330 : 270)), UIKit.Grad, new Color(ChestGlow[kind].r, ChestGlow[kind].g, ChestGlow[kind].b, 0.85f));
+            ray.rectTransform.localRotation = Quaternion.Euler(0, 0, i * 30f);
+        }
+        rays.localScale = Vector3.zero;
+        var chest = UIKit.Icon("i", win, Icons.Get("chest" + kind), Vector2.zero, ChestSize);
+        var crt = chest.rectTransform;
+        Top(crt, 0, ChestY + 190);
+        // it drops in and lands with a bounce
+        Tw.Run(0.38f, q => { if (crt != null) crt.anchoredPosition = new Vector2(0, ChestY + 190 * (1 - q)); }, () => { Sfx.Pop(0.7f); Haptics.Light(); Tw.Punch(crt, 0.14f, 0.22f); }, 0, Tw.OutBounce, win);
+        Tw.Pop(crt, 1f, 0.25f);
+        // three rattles, each harder than the last
+        float[] amp = { 7f, 11f, 17f };
+        for (int r = 0; r < 3; r++)
+        {
+            int step = r;
+            Tw.Run(0.24f, q =>
+            {
+                if (crt == null) return;
+                crt.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(q * Mathf.PI * 4f) * amp[step] * (1f - q));
+                float s = 1f + Mathf.Sin(q * Mathf.PI) * 0.05f * (step + 1);
+                crt.localScale = new Vector3(s, 2f - s, 1f);
+            }, () => { if (crt != null) { crt.localRotation = Quaternion.identity; crt.localScale = Vector3.one; } }, 0.52f + step * 0.3f, null, win);
+            Tw.After(0.52f + step * 0.3f, () => { Sfx.Pop(0.9f + step * 0.18f); Haptics.Light(); }, win);
+        }
+        // it bursts open: a flash, the lid is up, the rays come out and stars fly
+        const float burst = 1.48f;
+        Tw.After(burst, () =>
+        {
+            if (crt == null) return;
+            chest.sprite = Icons.Get("chestopen" + kind);
+            crt.sizeDelta = Vector2.one * ChestSize * ChestOpenScale;
+            crt.anchoredPosition = new Vector2(0, ChestY) + ChestOpenShift;
+            Tw.Punch(crt, 0.2f, 0.4f);
+            Sfx.Chest(); Haptics.Success();
+            Fx.Confetti(Game.I.player.Chest + Vector3.up, 50);
+            var flash = UIKit.Icon("flash", win, UIKit.Dot, Vector2.zero, 240, Color.white);
+            var frt = flash.rectTransform; Top(frt, 0, ChestY + 30);
+            Tw.Run(0.4f, q => { if (frt == null) return; frt.localScale = Vector3.one * (0.5f + 3.2f * q); flash.color = new Color(1, 1, 1, 0.95f * (1 - q) * (1 - q)); }, () => { if (frt != null) Destroy(frt.gameObject); }, 0, Tw.OutCubic, win);
+            Tw.Pop(rays, 1f, 0.45f);
+            Tw.Run(600f, q => { if (rays != null) rays.localRotation = Quaternion.Euler(0, 0, q * 600f * -22f); }, null, 0, null, rays);
+            for (int i = 0; i < 14; i++)
+            {
+                float a = i * Mathf.PI / 7f + Random.Range(-0.2f, 0.2f), far = Random.Range(190f, 330f);
+                var star = UIKit.Icon("star", win, UIKit.Star, Vector2.zero, Random.Range(34f, 62f), i % 2 == 0 ? new Color(1f, 0.85f, 0.25f) : Color.white);
+                var srt = star.rectTransform; Top(srt, 0, ChestY + 30); Vector2 dir = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+                Tw.Run(0.75f, q => { if (srt == null) return; srt.anchoredPosition = new Vector2(0, ChestY + 30) + dir * far * Tw.OutCubic(q); srt.localRotation = Quaternion.Euler(0, 0, q * 240f); srt.localScale = Vector3.one * (1f - q * q); }, () => { if (srt != null) Destroy(srt.gameObject); }, 0, null, win);
+            }
+        }, win);
+        int n = 0; float first = burst + 0.3f;
+        LootLine(win, n++, Icons.Get("coin"), "+" + loot.coins.ToString("N0", Loc.Culture) + " " + Loc.T("coins_word"), false, first);
+        if (loot.gems > 0) LootLine(win, n++, Icons.Get("gem"), "+" + loot.gems + " " + Loc.T("gems_word"), false, first);
+        foreach (var b in loot.boosts) LootLine(win, n++, BoostIcon(b), BoostName(b) + "  " + Minutes(Boosts.Seconds(b)), true, first);
+        if (loot.tickets > 0) LootLine(win, n++, UIKit.Ticket, "+" + loot.tickets + " " + Loc.T("ticket_word"), false, first);
         RectTransform f;
-        UIKit.Button("ok", win, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 56), new Vector2(420, 124), UIKit.Green, UIKit.GreenDark, 30, () => { rewardTab = 1; BuildRewards(); }, out f);
+        var ok = UIKit.Button("ok", win, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 56), new Vector2(420, 124), UIKit.Green, UIKit.GreenDark, 30, () => { rewardTab = 1; BuildRewards(); }, out f);
         UIKit.Label("t", f, Loc.T("ok"), 52, Color.white, TextAnchor.MiddleCenter, new Vector2(0, 2), new Vector2(400, 60));
+        Tw.Pop(ok.transform, 1f, 0.35f, first + n * 0.26f + 0.2f);
     }
 
-    void LootLine(RectTransform win, int index, Sprite icon, string text, bool boost)
+    /// <summary>One thing that came out: its picture flies up out of the chest and down to its line, which pops in as it lands.</summary>
+    void LootLine(RectTransform win, int index, Sprite icon, string text, bool boost, float first)
     {
-        var row = UIKit.Panel("loot", win, TC, TC, new Vector2(0, -410 - index * 120), new Vector2(680, 106), CardOn, 30).transform;
+        Vector2 at = new Vector2(0, LootTop - index * LootStep);
+        var row = UIKit.Panel("loot", win, TC, TC, at, new Vector2(680, 106), CardOn, 30).transform;
         UIKit.Icon("i", row, icon, new Vector2(-270, 0), 86);
         if (boost) Badge2x(row, new Vector2(-232, 28));
         UIKit.Label("t", row, text, 44, UIKit.Ink, TextAnchor.MiddleLeft, new Vector2(60, 1), new Vector2(520, 60));
         row.localScale = Vector3.zero;
-        Tw.Run(0.3f, k => row.localScale = Vector3.one * k, () => Sfx.Pop(1f + index * 0.12f), 0.35f + index * 0.22f, Tw.OutBack, row);
+        float start = first + index * 0.26f;
+        var fly = UIKit.Icon("fly", win, icon, Vector2.zero, 86).rectTransform;
+        Vector2 from = new Vector2(0, ChestY + 40), to = at + new Vector2(-270, -53);
+        Top(fly, from.x, from.y); fly.localScale = Vector3.zero;
+        Tw.Run(0.36f, q =>
+        {
+            if (fly == null) return;
+            fly.anchoredPosition = Vector2.Lerp(from, to, q) + Vector2.up * Mathf.Sin(q * Mathf.PI) * 150f;
+            fly.localScale = Vector3.one * Mathf.Lerp(0.4f, 1f, q);
+            fly.localRotation = Quaternion.Euler(0, 0, (1 - q) * 200f);
+        }, () => { if (fly != null) Destroy(fly.gameObject); }, start, Tw.InOut, win);
+        Tw.Run(0.3f, k => { if (row != null) row.localScale = Vector3.one * k; }, () => Sfx.Pop(1f + index * 0.12f), start + 0.3f, Tw.OutBack, row);
     }
 }

@@ -35,6 +35,9 @@ public class LockedSite : MonoBehaviour
         return s;
     }
 
+    /// <summary>Writes the "level N" tag again (after the language was changed).</summary>
+    public void Relabel() { if (tag != null && level > 0) tag.text = Loc.T("level") + " " + level; }
+
     void Update()
     {
         padlock.localPosition = lockAt + new Vector3(0, Mathf.Sin(Time.time * 2.4f) * 0.09f, 0);

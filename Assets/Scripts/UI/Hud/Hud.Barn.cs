@@ -97,6 +97,12 @@ public partial class Hud
                     Reopen(BuildHire);
                 });
                 Price(win.GetChild(win.childCount - 1), Loc.Num(Barn.Costs[i]));
+                // the worker lesson points at the cheapest one, when it can be paid
+                if (!Tutorial.Done && Tutorial.Step == Tutorial.Worker && Barn.Costs[i] == Tutorial.FirstWorkerCost() && Save.D.coins >= Barn.Costs[i] && win.Find(TutTarget) == null)
+                {
+                    var b = win.GetChild(win.childCount - 1).Find("b");
+                    if (b != null && !HasTutTarget(win)) b.name = TutTarget;
+                }
             }
         }
         // ten rows: shrink them a little so the list fits on one screen

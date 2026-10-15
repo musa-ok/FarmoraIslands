@@ -8,6 +8,7 @@ using UnityEngine.UI;
 public static class UIKit
 {
     public static Font Font;
+    public static Sprite Ticket;
     public static Sprite Round, Soft, Dot, RingSp, Gear, Map, Cross, Check, Bolt, Grad, Play, Pointer, WheelSp, Star, Clock, Paw, Wave, TreeSp, Barn;
 
     public static readonly Color Ink = new Color32(0x4A, 0x34, 0x26, 255);
@@ -117,6 +118,39 @@ public static class UIKit
         for (int y = 0; y < 64; y++) for (int x = 0; x < 4; x++) gt.SetPixel(x, y, new Color(1, 1, 1, y / 63f));
         gt.Apply();
         Grad = Sprite.Create(gt, new Rect(0, 0, 4, 64), new Vector2(0.5f, 0.5f), 100);
+        Ticket = MakeTicket(256, 168);
+    }
+
+    /// <summary>A lucky-card ticket: a golden stub with round notches in its sides, a torn line, and a white star.</summary>
+    static Sprite MakeTicket(int w, int h)
+    {
+        var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+        var px = new Color32[w * h];
+        Color edge = new Color32(0xC0, 0x62, 0x10, 255), hi = new Color32(0xFF, 0xDE, 0x58, 255), lo = new Color32(0xFF, 0x96, 0x2A, 255), pale = new Color32(0xFF, 0xF2, 0xC6, 255);
+        float hw = w * 0.5f - 4f, hh = h * 0.5f - 10f, cut = -w * 0.2f;
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                float fx = x + 0.5f - w * 0.5f, fy = y + 0.5f - h * 0.5f;
+                float d = SdBox(fx, fy, hw, hh, 22f);
+                float notch = Mathf.Min(new Vector2(fx - hw, fy).magnitude, new Vector2(fx + hw, fy).magnitude) - 24f;
+                d = Mathf.Max(d, -notch);
+                if (d > 1f) { px[y * w + x] = new Color32(0, 0, 0, 0); continue; }
+                Color c = Color.Lerp(lo, hi, (fy + hh) / (2f * hh));
+                if (d > -9f) c = edge;
+                else
+                {
+                    if (Mathf.Abs(fx - cut) < 2.6f && Mathf.Repeat(fy, 16f) < 9f) c = pale;           // the torn line
+                    float st = SdStar(new Vector2(fx - w * 0.14f, fy - 2f), 40f, 0.5f);
+                    if (st < 0f) c = Color.Lerp(c, Color.white, Mathf.Clamp01(-st));
+                    float dot = new Vector2(fx - (cut - w * 0.13f), fy).magnitude - 13f;            // a round hole on the stub
+                    if (dot < 0f) c = Color.Lerp(c, pale, Mathf.Clamp01(-dot));
+                }
+                c.a = Mathf.Clamp01(0.5f - d);
+                px[y * w + x] = c;
+            }
+        tex.SetPixels32(px); tex.Apply(false, true);
+        return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100);
     }
 
     /// <summary>Lucky wheel: eight coloured segments (segment 0 is centred at the top, the rest follow clockwise) and a gold rim.</summary>

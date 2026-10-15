@@ -58,6 +58,16 @@ public class SaveData
     public List<int> costumes = new List<int> { 0 };   // unlocked outfits
     public List<int> workerOutfits = new List<int>();  // unlocked worker outfits
     public int costume = 0, workerCostume = -1;
+    // lucky cards: the run in progress (stage 0 = none), and today's runs
+    public int cardStage, cardBomb, cardRevives, cardUnit, cardAdDay = -1, cardAds;
+    public int cardTickets = Balance.CardStartTickets;
+    // the special offers (Deals): their state, and which came up by themselves when
+    public long dHarvestUntil; public int dHarvestDay = -1, dLadderWeek = -1, dLadderStep, dKingRound = -1, dKingTaken, dKingPicks;
+    public bool dOne6Bought; public int dOne6Claimed; public long dOne6At;
+    public int dEnd0Step, dEnd0Pts, dEnd1Step, dEnd1Pts;
+    public bool dKingFreeUsed;      // (a new game, and a game saved before tickets came, starts with one)
+    public bool cardWait, cardLost;
+    public int costumeDraws;                            // costume draws since the last legendary one (the next is certain after Balance.CostumePity)
     public int chickens = 1, ducks = 1, cows = 1, geese = 1, salmon = 1, sheep = 1;
     public bool fowlWorker, fishWorker, henWorker, bakeryWorker, sheepWorker;
     public bool beekeeper;                              // (from older versions: the lavender island's hives are gone)

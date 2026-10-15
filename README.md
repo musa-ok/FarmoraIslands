@@ -1,4 +1,15 @@
-# Farmland
+# Farmora Islands (çalışma adı: Farmland)
+
+Oyunun mağazadaki ve ikonun altındaki adı **Farmora Islands** (`PlayerSettings.productName`, açılış ekranındaki yazı da
+oradan gelir: ilk kelime büyük, ikincisi altında). Proje klasörü, kod, menü ve paket kimliği (`com.nexusys.farmland`)
+çalışma adıyla kalır. **Açılış (`Hud.Studio.cs`, `PlayStudio`), iki parça, ikisi de tasarımcının
+resimlerinden (`Assets/Resources/Studio/`, parçaları `Store/OpeningSource/mkopening.py` ile kesildi):** önce siyah–altın **NexVory Games** açılışı
+(`nex_bg`, `nex_mark`, `nex_markmask`, `nex_title`, `nex_tag`, `nex_foot`): amblem karanlıktan büyüyerek gelir, üstünden tekrar tekrar
+ışık geçer, tepesindeki parıltı her geçişte parlar, altın tozu yükselir; "NEXVORY GAMES" ortasından açılır, slogan ve küçük yazı belirir;
+ses adı söyler (`voice.wav`), amblem her kelimede zıplar. Yaklaşık 4 saniye sonra **yükleme sayfasına** geçer (`loading.png`: çiftlik resmi;
+çubuğun içi boşaltıldı, dolguyu ve yüzdeyi oyun çizer, 3 saniyede üç hamlede dolar). Çubuk dolunca kısa bir an bekler (ya da dokununca)
+ve eski açılış gelir: denizin üstünde harf harf **FARMORA ISLANDS** ve kameranın adaya inişi. Resimler her ekrana bütün olarak sığdırılır;
+yükleme sayfasının çevresi resmin kenar renkleriyle devam eder (`loading_bg`).
 
 Adada çiftlik kurma oyunu (hyper-casual). Unity 6 (6000.6.4f1) + URP, Android ve iOS.
 
@@ -70,7 +81,7 @@ Editörde fare ile sürükleyerek ya da WASD ile yürünür; Space ağaç sallam
 - **Maden adası (kaya zemin; ana adanın batısında, köprüyle; güney arazisinden sonra; 5.000 altın):** oyun sonu hedefi. Üstünde ayrı
   ayrı açılan iki maden vardır ve ikisi de **çok pahalıdır**: **zümrüt madeni** (açılış 100.000, yükseltmeler 200.000
   ve 350.000) ve **altın madeni** (75.000; 150.000 ve 250.000). Madenler gerçek saatle, oyun kapalıyken de kendi
-  kendine üretir ve deposu dolunca durur. **3 seviye:** zümrüt madeni saatte 1 / 2 / 3 zümrüt üretir, deposu 2 / 4 / 6;
+  kendine üretir ve deposu dolunca durur. **3 seviye:** zümrüt madeni saatte 10 / 20 / 30 zümrüt üretir, deposu 30 / 60 / 90;
   altın madeni saatte 1.500 / 3.000 / 4.500 altın üretir, deposu 3.000 / 6.000 / 9.000 (iki saatlik üretim).
   Diğer ürünler gibi taşınmaz: bir şey biriktiğinde madenin üstünde zümrüt / altın simgesi belirir; **simgeye (ya da
   madene) dokununca** birikenler uçarak çiftçiye gelir ve sayaca eklenir. Önündeki halka paneli açar (üretim, depo,
@@ -186,6 +197,157 @@ Editörde fare ile sürükleyerek ya da WASD ile yürünür; Space ağaç sallam
   gölge olarak görünür; üstte toplam yüzde. Yeni bir ürün ilk kez üretilince "YENİ KEŞİF!" çıkar (+5 XP).
 - **Olaylar:** ara sıra yağmur yağar (ekili her yeri sular, büyüme 2 kat), şans nalı ve zümrüt çıkar.
 
+## Ekonomi (2026-10-11 ayarı)
+
+Oyunu baştan oynayan botla ölçülür (`FARM_ECON=<dakika>`; bot oyun saatini makinenin kaldırdığı kadar hızlı işletir, 50 saatlik oyun
+yaklaşık 20 dakikada oynanır; bot hiç durmaz ve verimli oynar, gerçek oyuncu daha uzun sürer).
+
+- **İlk hâl (2026-10-09'a kadar):** bütün adalar 1 saatte açılıyor, fenerin parası 2 saatte birikiyordu.
+- **Kural:** bir ürünün satış fiyatı geldiği adanın pahalılığıyla artar (`Balance.Price`): ev adası 1x, lavanta 1,5x, yumurta / kümes hayvanı / bal
+  2x, yün ve fırın 2,5x, süt ürünleri 3x, balık 3,5x, üzüm adası 5x, şeker pancarı 7x, ananas 10x, karpuz 14x, pamuk 20x; tropik adanın meyveleri
+  (yalnızca ağaç olan en pahalı ada) hepsinin çok üstünde (mango 15.000, avokado 17.000). Ağaçların fiyatı kendi getirisine göredir: her ağaç
+  yaklaşık 45 dakikalık oyunda parasını çıkarır.
+- **Maliyetler** kazançla birlikte büyür: lavanta adası 1.200, hayvan adası 2.500, koyun 24.000, inek 30.000, balık adası 65.000, üzüm adası
+  170.000, şeker pancarı 420.000, ananas 1,4 milyon, karpuz 2,4 milyon, pamuk 5,5 milyon, liman 8 milyon, **tropik ada 15 milyon (adaların
+  sonuncusu)**, fener köprüsü **25 / 40 / 55 / 80 milyon**. İlk beş dakikanın fiyatları (pazar, ilk tarlalar, ahır adası) hiç değişmedi.
+- **Ölçüm (fener 30 / 50 / 70 / 100 milyon iken):** lavanta 12. dk, hayvan adası 19. dk, koyun 57. dk, inek 1 sa 34 dk, balık adası 2 sa 23 dk,
+  üzüm adası 4 sa 34 dk, fırın 6 sa 27 dk, şeker pancarı 7 sa 10 dk, ananas 10 sa 33 dk, karpuz 13 sa 11 dk, pamuk 15 sa 46 dk, liman 19 sa 25 dk,
+  tropik ada 23 sa 30 dk, fenerin aşamaları 27 sa 25 dk, 32 sa 13 dk, 39 sa 13 dk ve 48 sa 44 dk. Kazanç dakikada 2.600'den (ilk 3 saat)
+  200.000'e (24. saatten sonra) çıkar. Fener sonradan 200 milyona indirildi: **hesapla oyunun sonu yaklaşık 43–44 saat** (yeniden ölçülmedi).
+- Mağazadaki altın paketleri çiftlikle birlikte büyür (`Store.CoinsOf`, `Balance.CoinScale`: yeni çiftlikte 1x, her şey açıkken yaklaşık 100x);
+  ödül altınları da (`Balance.CoinUnit`). Zümrütle alınanlar: kostüm çekilişi 60, kıyafet 40, araçlar 60 / 150 / 300 (araba gerçek parayla),
+  evcil hayvanlar 400–750. Gerçek para fiyatları ₺39,99 – ₺899,99. Altın sayısı `int` olarak tutulur (en çok ~2,1 milyar): bütün oyunda
+  kazanılan toplam yaklaşık 320 milyon.
+
+### Son fiyat turu (2026-10-11, build 27)
+
+Yukarıdaki maliyet ve ölçüm satırlarından sonra değişenler (bunlar geçerlidir):
+
+- **Oran kuralı:** her ekin adasının bütün maliyeti (ada + tarla + fabrika) kendi gelirinin yaklaşık 2 saatinde, her ağaç yaklaşık 45
+  dakikada çıkar. Geç adalar erken adalardan daha yavaş geri dönmez.
+- **Liman:** seviye şartı yok, **500.000** altın (`HarborCost`, `HarborLevel 0`); gemi siparişinin en düşük ikramiyesi 7.500 (`ShipBonusMin`).
+- **Fener köprüsü:** 50 / 80 / 110 / 160 milyon (`LightCost`).
+- **Fabrika yükseltmesi** artık kazandırır: seviye başına o fabrikanın ürününe +%20 satış fiyatı (`FactoryPricePerLevel`, `Game.BasePrice`).
+- **Fırın ve mandıra** 50.000 (`World.Map.cs`), **ekmek** 150 (`Balance.Price`).
+- **Madenler:** zümrüt madeni saatte 10, deposu 30; altın madeni saatte 1 milyon, seviyeleri 6 / 9 / 12 milyon; arazi 1,1 milyon (`MineHourly`, `MineCost`, `MineLandCost`).
+- **Ölçüm (botla, fenerin 2. aşamasına kadar; sonrası saatte ~19–20 milyon gelirden hesap):** lavanta 13. dk, hayvan adası 19. dk, koyun
+  58. dk, inek 1 sa 35 dk, balık 2 sa 24 dk, üzüm 4 sa 33 dk, şeker pancarı 7 sa 10 dk, liman 8 sa 30 dk, ananas 11 sa, karpuz 13 sa 14 dk,
+  pamuk 15 sa 08 dk, tropik ada 18 sa 37 dk, fener yaklaşık 22 / 26 / 32 / **40. saat**.
+
+## Şans Kartları (build 31)
+
+- **Nerede:** soldaki sütunun en altındaki mor kart butonu. Tam ekran bir sayfa açılır (`Hud.Cards.cs`; kurallar `Core/Cards.cs`,
+  sayılar `Balance.Card*`): çayırda **ileriye doğru kıvrılan bir yol**, 20 aşama tek ekranda (beş beş dört sıra; alttan başlar,
+  her sıranın sonunda sandık, en üstte büyük altın sandık). Çiftçi oynanan aşamanın üstünde durur, aşama geçilince bir sonrakine
+  zıplar. Sandıkların altında o noktada birikmiş ödül yazar. Üstte biriken ödül, altta tahta panoda dört kart (ya da o anki seçim).
+  Bedava tur ya da yarım tur varsa butonda kırmızı nokta yanar.
+- **Kurallar:** her aşamada 4 kart kapalı gelir, **1'i bomba** (%25, sayfada yazılı). Güvenli kart ödülü biriktirir ve bir sonraki
+  aşamaya geçer. **5, 10 ve 15. aşamadan sonra** "Ödülü al" (alıp çıkmak) ya da "Devam et". **20. aşamayı geçen** biriken ödülün
+  üstüne **büyük ödülü** alır: 500 zümrüt + 2 Altın Sandık + 300 altın birimi.
+- **Bomba:** biriken ödül gider; ya da **zümrütle devam** edilir (aynı aşama yeniden karılır, ödül korunur): ilk seferde **200**,
+  aynı turda sonra **400, 800 …** "Vazgeç" turu bitirir.
+- **Biriken ödül:** aşama başına altın birimi `CardCoins` (tur başlarken `Daily.CoinUnit` ile çarpılır) ve 5/10/15. aşamada
+  10/25/50 zümrüt (`CardGems`). Yeni çiftlikte 5. aşamada 750 altın + 10 zümrüt; 20'nin tamamı 33.550 altın + 585 zümrüt.
+- **Bilet (build 33):** her tur **1 bilet** ister (`Cards.Tickets`, `Save.D.cardTickets`). Oyuna başlarken **1 bilet** verilir, günlük
+  bedava tur **yoktur**. Günde **3 video** izleyen **1 bilet** alır (`CardAdsPerTicket`; sayfada üç nokta ilerler). Sandıklardan bilet
+  çıkabilir: **tahta %1, gümüş %30, altın %50** (`ChestTicketChance`; sandık kartında yazar, açılınca satırı çıkar). Gerçek parayla:
+  **1 bilet ₺19,99** (sayfada "1 bilet al"), mağazanın "Şans Kartı Biletleri" bölümünde **5'li ₺79,99, 25'li ₺324,99, 100'lü ₺999,99**
+  (ürün kimlikleri `ticket1`, `ticket5`, `ticket25`, `ticket100`; mağaza ürünü sayısı 20 oldu). Butonun üstünde eldeki bilet sayısı yazar.
+  Yarım kalan tur kayıtta durur.
+- Test: `FARM_QUICK=29`.
+
+## Öğretici: ambar ve ilk eleman zorunlu (build 31)
+
+- **Ders sırası:** hasat → satış → **ambarı aç ve ilk elemanı tut** → yükseltme → fabrika → yeni alan (`Tutorial.cs`; metin anahtarları
+  eski numaralarıyla kaldı, `Tutorial.Key`).
+- **İlk eleman tutulana kadar başka hiçbir şey yapılamaz** (`Tutorial.Guided`): yan butonların hepsi gizlenir (yalnızca ayarlar kalır),
+  kendiliğinden açılan pencereler (günlük ödül, başlangıç teklifi) bekler, yalnızca yoldaki alanlar alınabilir: hasat ve satış
+  derslerinde pazar, sonra "Arazi" ve **ambar** (`Tutorial.PadAllowed`). Kapalı alanın etiketi soluktur, üstünde durunca
+  "Önce görevi bitir!" yazar. Üstteki görev çipi ambar için biriken altını gösterir (ör. 230/400). Satış dersinin ödülü 300 altın
+  (ambara yetişmek için). Ambar alınınca ilk elemanın parası eksikse oyun tamamlar.
+- **Basılacak buton gösterilir:** ekran kararır, butonun üstünde yuvarlak bir ışık, sarı halka ve dokunma dalgası açılır; beyaz
+  bir el gelip butona basar gibi yapar; üstünde beyaz bir balonda ne yapılacağı yazar. Başka bir yere dokunulamaz. Sırayla: ilk
+  tarlada eylem butonu, ambarın penceresinde ilk eleman, yükseltme butonu ve en ucuz yükseltme, harita ve "Git".
+- Test: `FARM_QUICK=30`. (Öğreticiyle ilgisi olmayan bot testleri öğreticiyi bitmiş sayar.)
+
+## Fırsatlar (özel teklifler, build 34–35)
+
+Soldaki sütunun en altındaki pembe hediye butonu **Fırsatlar** listesini açar (`Hud.Deals.cs`; kurallar `Core/Deals.cs`, ürünler
+`Balance.Packs` içinde `deal = true`, sayılar `Balance.Deal*`). Görünüm `Hud.Show.cs` (koyu mor arka plan, renkli sahneli kart, kalın
+başlık, kırmızı "%X Daha Fazla" rozeti, yeşil fiyat butonu; büyük resimler `Icons` içinde 512 pikselde çizilir).
+
+- **Hasat Fırsatı** (`deal_harvest`, ₺94,99): günde bir, ilk açıldığından itibaren 4 saat; 400 zümrüt + 200.000 altın + güçlendirme + 3 bilet.
+- **Hasat Merdiveni** (6 basamak): **1. ve 4. basamak bedava** (içerikleri küçük), 2. ₺79,99, 3. ₺149,99, 5. ₺149,99, **6. (son)
+  ₺249,99** (`ladder1`–`ladder6`; fiyatı boş olan basamak bedavadır). Biri alınınca sıradaki açılır, her hafta yenilenir; hiç basamak
+  alınmamışken **hepsi birden** `ladder_all` ₺529,99 (ücretli dördünden yaklaşık %15 indirim).
+- **Çiftlik Kralı** (`king`, çekiş başına ₺47,99; **her yeni tahtada ilk çekiş bedava**): 12 ödüllü tahta (altın, zümrüt, sandıklar, güçlendirme, bilet, sahip olunmayan bir
+  kostüm), ortada Kral. Her çekişte kalanlardan biri çıkar, **hepsi eşit şans** (pencerede yazılı); her 4 çekişte bonus. 60 saatte bir
+  yeni tahta.
+- **1+6 Paket** (`one6`, ₺94,99): 1 satın alınır, ardından 6 bedava ödül sırayla alınır; bitince bir hafta sonra yeniden gelir.
+- **Sonsuz Hasat** (`endless0`, ücretli kartı ₺149,99) ve **Sonsuz Teklif** (`endless1`, ₺144,99): bitmeyen kart zinciri (ilki dikey:
+  bedava, ücretli, bedava, bedava, ücretli…; ikincisi ızgara: bedava ×3, ücretli, bedava ×2…). **İkisinde de ilk kart bedava ve küçük.** Her kart çubuğa puan ekler (sepet / tohum); çubuk dolunca
+  bonus sandık.
+- **Kendiliğinden açılma** (`Hud.StartDealChain`, `Deals.Active`): oyuna girince (birkaç saniye sonra) ve **5 dakikada bir**, o an
+  açık olan **bütün teklifler sırayla** gelir: biri çarpıyla kapatılınca sıradaki açılır. Sıra: Hasat Fırsatı → Çiftlik Kralı →
+  Merdiven → 1+6 → Sonsuz Hasat → Sonsuz Teklif. Öğretici oyuncuyu yönlendirirken (ilk eleman tutulana kadar) gelmez; başka bir
+  pencere açıkken ya da reklamdan hemen sonra bekler. (`Balance.DealChainFirst`, `DealChainEvery`)
+- Mağaza ürünleri: 10 yeni (`deal_harvest`, `ladder2`, `ladder3`, `ladder5`, `ladder6`, `ladder_all`, `king`, `one6`, `endless0`,
+  `endless1`; bedava basamaklar ürün değildir), toplam 30.
+- Test: `FARM_QUICK=31`.
+
+## İnternetsiz oynama
+
+Oyun internet ister. İnternet yoksa ve oyuncu **Reklamsız + Çevrimdışı** paketini (`noads`, ₺349,99) almamışsa ekranı kaplayan
+"İnternet bağlantısı yok" uyarısı çıkar; altında bu paketin adı, açıklaması ve fiyatı yazar, "Tekrar dene" butonu vardır
+(`Hud.NoNet.cs`, `Net.MayPlay`). Satın alma bu ekrandan yapılamaz (mağaza internetsiz çalışmaz); paket internet varken mağazadan alınır.
+
+## Mağaza ve FarmPass
+
+- **Mağaza (`Hud.Store.cs`, `BuildPacks`; sağdaki sütunun en üstündeki pembe tezgâh butonu, zümrüt sayacının "+"sı, ve altın sayacının
+  "+"sı (o, mağazayı altın paketlerinde açar)):** gerçek parayla
+  alınan her şey tek pencerede, kaydırmalı bir listede. Her şey bir kart: üstte resmi, adı, içindekiler, **altında fiyat butonu**. Sırayla:
+  reklamla bedava zümrüt, **Paketler** (Başlangıç Paketi + üç karma paket), **Zümrüt** (4), **Altın** (2), **Özel** (FarmPass, Reklamsız +
+  Çevrimdışı, Kumbara, Unicorn). Bir kere alınanlar alındıktan sonra "Alındı" yazar; kumbara yeterince dolmadan açılmaz. Satın alınca liste
+  olduğu yerde kalır. İndirimli başlangıç teklifi listede yoktur (aynı paketin süreli indirimi, kendi penceresiyle gelir).
+- **Araba gerçek parayla:** dört araçtan en hızlısı (araba) zümrütle değil gerçek parayla satılır (`car` ürünü, ₺249,99, `Balance.VehiclePack`,
+  `Pack.vehicle`); garajda fiyat butonu, mağazada "Özel" bölümünde kartı vardır. Önceden zümrütle almış olan oyuncuda alınmış sayılır.
+- **Karma paketler (`Balance.Packs`, `Pack.boosts`):** Çiftçi Paketi (200 zümrüt + 10.000 altın + her güçlendirmeden 2, ₺69,99), Hasat
+  Paketi (600 + 40.000 + 5'er, ₺179,99, "EN POPÜLER"), Ada Paketi (1.500 + 120.000 + 10'ar, ₺379,99, "EN AVANTAJLI"). Parçaları ayrı
+  almaktan ucuzdur. Mağaza ürün kimlikleri: `bundle1`, `bundle2`, `bundle3` (toplam 15 ürün oldu).
+- **FarmPass (eski adıyla sezon bileti; `Hud.Season.cs`):** adı her dilde FarmPass. Amblemi (`Hud.PassEmblem`: altın çerçeveli turuncu
+  madalya, beyaz yıldız, iki yaprak, büyük boyda "PASS" kurdelesi) pencerede, ekrandaki butonda, satın alma butonunda ve mağaza kartında
+  durur. Kademe listesi artık **kaydırmalı**: 20 kademenin hepsi listededir, pencere alınacak ilk kademede açılır, önceki (alınmış)
+  kademelere yukarı kaydırarak bakılır.
+
+- **Halkalar:** bir binanın tam pencereli halkası (çiftlik, fabrika, arı ağacı, maden, liman, kulübe) pencereyi ancak oyuncu içinde
+  **durunca** açar (`Hud.RingStand` = 0,3 sn, `Player.stillFor`); içinden yürüyüp ya da arabayla geçince bir şey açılmaz.
+
+## Mağaza videosu (App Store önizlemesi)
+
+`Store/AppPreview/` içindeki video oyunun kendisinden kare kare çekilir: `AutoShot.Trailer.cs` (yalnızca editörde) `FARM_TRAILER=<klasör>`
+ve `FARM_SIZE=886x1920` ile sabit bir sahne dizisini oynatır (NexVory Games resmi ve sesi, yükleme resmi, ekim, hasat, satış, yeni ada, çiftliğin havadan
+görünüşü, sandık, fener, son kart), her kareyi resim olarak ve çalınan her sesi zamanıyla yazar. Ses (oyunun kendi müziği ve efektleri,
+logo için kısa bir giriş) ve film bunlardan birleştirilir: H.264 High 4.0, 30 kare/sn, 886x1920, stereo AAC 256 kb/sn, 30 saniyenin altında
+(Apple'ın 6,5 / 6,7 / 6,9 inç iPhone önizleme ölçüsü). Yazılar Türkçe; İngilizcesi için oyun İngilizce açılıp yeniden çekilir.
+
+## App Store ekran görüntüleri
+
+`Store/Screenshots/<dil>/` içinde her dil (tr, en, de, es, pt) için 7 iPhone (1290x2796, 6,9 inç) ve 7 iPad (2048x2732,
+13 inç) görüntüsü: adalar, ekim-biçim, hayvanlar, üret-sat, evcil dostlar, sandık, fener. İki adımda yapılır:
+
+1. Oyunun kendisi çekilir: `AutoShot.Store.cs`, `FARM_STORESHOTS=1` ile büyümüş bir çiftlik kurar (bütün adalar, işçiler,
+   inekler, kedi), teklif pencerelerini ve bildirimleri susturur ve sekiz sahneyi çeker (satış sahnesi kullanılmıyor).
+   ```sh
+   FARM_AUTOSHOT=/tmp/raw FARM_STORESHOTS=1 FARM_SIZE=1170x2106 FARM_LANG=0 Unity -batchmode -projectPath . -executeMethod BuildTools.PlayForShots
+   ```
+   iPad için `FARM_SIZE=1546x2062`; `FARM_LANG` 0 tr, 1 en, 2 de, 3 es, 4 pt.
+2. Başlık ve çerçeve eklenir: `python Store/Screenshots/mkshots.py /tmp/raw iphone tr Store/Screenshots/tr` (Pillow gerekir).
+   Başlıklar, sahne sırası ve renkler betiğin başındadır.
+
+**Tam ekran stili** (`Store/Screenshots/full/<dil>/`): oyun görüntüsü bütün ekranı kaplar, başlık üstüne biner. Bot ekran
+ölçüsünde ve HUD butonları gizli çeker (`FARM_STOREFULL=1 FARM_SIZE=1290x2796` ya da `2048x2732`; kamera biraz geri çekilir,
+sandık penceresi aşağı kayar), betik sonuna `full` alır: `mkshots.py /tmp/raw iphone tr Store/Screenshots/full/tr full`.
+
 ## Gelir (reklam ve satın alma)
 
 - **İnternet şartı (`Core/Net.cs`, `Hud.NoNet.cs`):** oyun internet bağlantısı olmadan oynanmaz (gelir reklamdan
@@ -225,6 +387,29 @@ Editörde fare ile sürükleyerek ya da WASD ile yürünür; Space ağaç sallam
   de anahtar verir (toplam 14 anahtar). **Ananas adası** güneye doğru büyüdü (11 x 8 → 13 x 12), tarlası da (3,6 x 3,6 → 5,4 x 7,2).
   Eski kayıtlarda karpuz adasının işçisi, seviyeleri ve fabrikasının seviyesi/stoğu şeker pancarına geçer (kayıt sürümü 18).
   Şeker pancarı yeni bir ekin (`Balance.Crops` sonuna eklendi), pamuk eski yerinde yeniden açıldı.
+- **Sandık açma gösterisi (`Hud.OpenChest`):** "Kır"a basınca içindekiler hemen oyuncunun olur, sonra gösteri oynar: sandık
+  yukarıdan düşüp seker, üç kez gittikçe sertleşerek sarsılır, beyaz bir parlamayla kapağı açılır (açık kapaklı, içi altın
+  dolu ikinci resim: `Models.ChestOpen`, ikon `chestopen0..2`), arkasında sandığın renginde ışınlar döner, yıldızlar
+  saçılır; çıkan her şey sandıktan fırlayıp kendi satırına konar, en son "Tamam" butonu gelir. Yaklaşık 2,5–3 saniye.
+  Pencere gösterinin ortasında kapatılırsa bir şey kaybolmaz.
+- **Kostüm nadirlikleri:** 15 kostüm üç sınıfta: **Nadir** (7: Kovboy, Denizci, Şef, Kışlık, Profesör, Plajcı, Bahçıvan), **Destansı** (5: Korsan,
+  Palyaço, Ninja, Astronot, Viking), **Efsanevi** (3: Kral, Büyücü, İskelet). Sınıf, karenin çerçeve rengi ve etiketiyle gösterilir (mavi / mor /
+  altın). Özel kostümlerin kendi parçaları vardır (`Character.Special`: palyaçonun peruğu, burnu, yakası ve dev ayakkabıları; iskeletin kafatası,
+  kaburgaları ve kemikleri; kralın pelerini ve kürk yakası; büyücünün şapkası, sakalı ve cübbesi; ninjanın maskesi ve kılıcı; astronotun kaskı ve
+  tüpü). Çekiliş şansa bağlıdır ve oranlar butonun altında yazar (`Balance.CostumeOdds`: nadir %75, destansı %21, efsanevi %4). Önce sınıf
+  belirlenir, sonra o sınıftan sahip olunmayan bir kostüm verilir; o sınıfın hepsi alınmışsa biri tekrar çıkar ve zümrütün bir kısmı geri gelir
+  (`CostumeDupGems`: 30 / 40 / 60). Efsanevisiz 40 çekilişten sonraki çekiliş kesin efsanevidir (`CostumePity`). Kral, Başlangıç Paketi'yle de gelir.
+- **Kostüm çekilişi:** "Rastgele aç"a basınca kostüm hemen oyuncunun olur, sonra gösterisi oynar: altın ışık kapalı kostümlerin
+  üstünde gittikçe yavaşlayarak gezer, kazanılanın üstünde durur, karanlık şekil renklenip fırlar, yıldızlar saçılır, adı yazılır
+  (`Hud.BuildCostumes`). Gösteri sırasında pencere başka dokunuşa cevap vermez.
+- **Pencerelerin görünüşü (CHECKPOINT-GAMMA'dan sonra):** bütün pencereler ahşap çerçeveli krem bir sayfadır (üstte hafif
+  parlama, altında yumuşak gölge); başlık, iki ucunda yaprak olan ahşap bir tabeladadır; satırlar gölgeli kart gibidir
+  (`Hud.Open`, `Hud.Row`).
+- **Görüntü kalitesi (CHECKPOINT-GAMMA'dan sonra):** gölgelendirme sert basamak yerine yumuşak geçişlidir (`_RampLo/_RampHi`),
+  güneş gölgeleri 4096'lık haritadan ve en yumuşak ayarda çizilir, nesnelerin yere ve birbirine değdiği yerler hafifçe kararır
+  (ekran-uzayı ortam gölgesi; `BuildTools.EnsureAmbientOcclusion` bunu çizime bir kere ekler), son görüntüde film tipi ton
+  eşleme, biraz sıcak renk dengesi, parlama ve hafif kenar kararması vardır (`Resources/PostFx`, `BuildTools.CreatePostFx`;
+  `Exposure` sayısı değişince profil yeniden yapılır). Bunların telefondaki hız etkisi ölçülmedi.
 - **Evcil hayvanlar penceresi:** kulübenin halkasında açılır. Solda sayfalar (Tümü, Çiftlik, Orman, Deniz, Özel), sağda
   resimli kartlar: her kartta hayvanın kendi modelinden çekilmiş resmi, arkasında geldiği yerin küçük manzarası, altında adı,
   köşesinde zümrüt fiyatı ya da (yanındaysa) yeşil tik. Karta basınca altta ne yaptığı ve butonu çıkar (Satın al / Yanına al /
@@ -258,7 +443,32 @@ Editörde fare ile sürükleyerek ya da WASD ile yürünür; Space ağaç sallam
 **Servisler arayüzlerin arkasında** (`Core/Services.cs`): reklam ağı `IAdBackend`, mağaza `IStoreBackend`, analitik
 `IAnalyticsBackend`. Oyun yalnızca bu arayüzlerle konuşur. Gerçek SDK bağlamak = o arayüzü uygulayan bir sınıf yazıp
 `Services.Ads` / `Services.Store` / `Services.Analytics` alanına atamak; oyunun başka hiçbir yeri değişmez.
-Şu an yerlerinde deneme sürümleri var (test reklam kartı, test modunda bedava veren mağaza, hafızada sayan analitik).
+Analitik hâlâ deneme sürümü (hafızada sayar). **Reklam ve mağaza bağlandı:** telefonda `Core/AdMobAds.cs` (Google AdMob)
+ve `Core/IapStore.cs` (Unity IAP 5: App Store / Google Play) çalışır; bilgisayarda ve editörde eski test reklam kartı ve
+test modunda bedava veren mağaza kalır.
+
+**Satın alma (`Core/IapStore.cs`, paket `com.unity.purchasing` 5.4.3):** telefonda oyun açılırken `Services.Store` yerine geçer,
+mağazaya bağlanır ve `Balance.Packs` içinde fiyatı olan her paketi ürün olarak ister (`once` olanlar tüketilmeyen, diğerleri
+tüketilen; fiyatsız merdiven adımları ürün değildir). Ürün kimliği App Store Connect'te `com.nexusys.farmland.<paket id>`
+(ör. `com.nexusys.farmland.gems1`), Google Play'de yalnızca paket kimliğidir (`gems1`). Mağazanın gösterdiği yerel fiyat
+butonlarda görünür. Satın alma mağaza "ödendi" deyince verilir, kayıt yazılır ve ancak ondan sonra mağazaya "tamam" denir:
+oyun ortada kapanırsa ya da ebeveyn onayı (Ask to Buy) sonradan gelirse ürün sonraki açılışta verilir. Oyuncu iptal ederse
+bir şey yazılmaz; hata, onay bekleme ve mağazaya ulaşılamama için ayrı mesaj çıkar (`Hud.StoreFailed`). "Satın alımları
+geri yükle" iOS'ta önce App Store ile eşitler, sonra hesabın tüketilmeyen ürünlerini geri verir.
+
+**İzleme izni (iOS, `Core/Tracking.cs` + `Assets/Plugins/iOS/FarmTracking.mm`):** Google'ın izin penceresinden sonra, ilk
+reklam yüklenmeden önce Apple'ın "uygulamalar arası izleme" sorusu bir kez sorulur (cevap ne olursa olsun reklam gösterilir).
+Metni `BuildTools.ConfigureAds` Info.plist'e yazar; framework'ü iOS build sonrası `BuildTools.IosPlist` bağlar.
+
+**AdMob (`Core/AdMobAds.cs`, paket `com.google.ads.mobile` 11.5.0, OpenUPM'den):** `services.json` içinde `ads.live` açıksa
+telefonda oyun açılırken `Services.Ads` yerine geçer. Önce Google'ın izin penceresi (UMP) gereken ülkelerde gösterilir,
+sonra bir ödüllü ve bir geçiş reklamı yüklenip hazır tutulur; gösterilen reklamın yerine yenisi yüklenir, yüklenemezse
+30 / 45 saniye sonra tekrar denenir. Reklam oynarken oyunun sesi kapanır. **`ads.testUnits` açıkken senin kimliklerin
+yerine Google'ın örnek reklam birimleri gösterilir ("Test Ad" yazar):** geliştirme sırasında kendi gerçek reklamına
+basmak hesabı kapattırır. Mağazaya çıkarken `testUnits: false` yapılır (ya da telefonlar AdMob'da deneme cihazı olarak
+kaydedilir). Uygulama kimlikleri (`~` içerenler) build sırasında `BuildTools.ConfigureAds` ile eklentinin ayarına yazılır
+(Android manifest'i ve iOS Info.plist'i oradan dolar). Android bağımlılıkları `Assets/Plugins/Android/*.gradle`
+şablonlarına işlenir; **iOS'ta CocoaPods çalışır, Xcode'da `Unity-iPhone.xcworkspace` açılır (`.xcodeproj` değil).**
 
 **Anahtarlar ve bağlantılar kodda değil** `Assets/Resources/services.json` içindedir: `testMode`, reklam kimlikleri
 (Android / iOS; ödüllü ve ara), analitik anahtarı, gizlilik ve koşullar bağlantıları, destek e-postası. Bağlantılar
@@ -274,21 +484,47 @@ bir özet (economy_minute: biçilen, satılan, kazanılan, üretilen).
 Hazır olanlar: ses / müzik ayarı, İngilizce, titreşim, yerel bildirimler, puanlama isteği. Hesap gerektirdiği için
 bekleyenler:
 
-1. **Reklam (AdMob: ödüllü + geçiş) ve izin ekranı (Google UMP):** AdMob hesabında Android ve iOS için birer uygulama
-   aç; uygulama kimliklerini ve dört reklam birimi kimliğini `services.json`'a gir, Google Mobile Ads paketini ekle,
-   `IAdBackend` sınıfını yaz. UMP (GDPR / KVKK izni) aynı paketle gelir; reklamdan önce onun penceresi gösterilir.
-2. **Satın alma (Google Play Billing / App Store):** Unity IAP paketini ekle, `IStoreBackend` sınıfını yaz; App Store
-   Connect ve Play Console'da `Balance.Packs` içindeki kimliklerle ürünleri aç (`noads` tüketilmeyen, diğerleri
-   tüketilen).
+1. **Reklam (AdMob: ödüllü + geçiş) ve izin ekranı (Google UMP): bağlandı.** Kalanlar: mağazaya çıkarken
+   `services.json` içinde `ads.testUnits: false`; AdMob'da "Gizlilik ve mesajlaşma" bölümünden izin mesajını (GDPR)
+   oluşturup yayınla; uygulama mağazada yayınlanınca AdMob'da mağaza kaydına bağla ve `app-ads.txt` dosyasını koy.
+2. **Satın alma (Unity IAP 5): bağlandı.** Kalanlar: App Store Connect'te Ücretli Uygulamalar sözleşmesini, banka ve
+   vergi bilgilerini tamamla; aşağıdaki ürünleri aç ve ilk sürümle birlikte incelemeye gönder. Play Console'da aynı
+   ürünleri paket kimliğiyle aç. Denemek için App Store Connect'te bir Sandbox hesabı aç (TestFlight'ta satın almalar
+   zaten ücretsizdir).
 3. **Analitik ve çökme raporu (Firebase Analytics + Crashlytics):** Firebase projesi aç, `google-services.json` ve
    `GoogleService-Info.plist` dosyalarını projeye koy, Firebase paketlerini ekle, `IAnalyticsBackend` sınıfını yaz.
    **Bulut kaydı (Play Games / iCloud)** da hesap ayarı ister; `Save.cs` tek bir JSON metni tuttuğu için eklemesi kolaydır.
-4. **Gizlilik politikası ve koşullar** bağlantılarını ve destek e-postasını `services.json`'a gir (iki mağaza da
-   gizlilik politikası ister; reklam varsa iOS'ta izleme izni metni de gerekir).
-5. **`services.json` içinde `"testMode": false` yap.** Açıkken satın almalar bedava verilir, reklamlar test kartıdır ve
-   Ayarlar'da TEST butonu çıkar. Build alırken açıksa konsola uyarı yazılır.
+4. **Gizlilik politikası ve destek sayfası: yayında.** Kaynakları `Store/Legal/` (Türkçe + İngilizce), yayın yeri GitHub'da
+   `musa-ok/farmora-legal` reposu (GitHub Pages): destek https://musa-ok.github.io/farmora-legal/ , gizlilik
+   https://musa-ok.github.io/farmora-legal/privacy.html . Değiştirince dosyaları o repoya kopyalayıp push et.
+   `services.json`'da gizlilik linki ve destek e-postası (nexusys.dev@gmail.com) dolu; Ayarlar'da butonları çıkar.
+5. **`services.json`: `"testMode": false` ve `ads.testUnits: false` yapıldı** (gerçek reklam). Kendi telefonunu AdMob'da
+   deneme cihazı olarak kaydet: kendi gerçek reklamına basmak hesabı kapattırır. Ayarlar'daki para veren TEST butonu
+   kaldırıldı. `appStoreId` (App Store Connect > Uygulama Bilgileri > Apple Kimliği) girilince Ayarlar'da "Puan ver" çıkar.
 6. Android için keystore oluştur ve seç; iOS için Xcode'da Archive al.
 7. Gerçek cihazlarda dene: düşük seviye bir Android telefon, bir iPhone, bir tablet.
+
+**App Store Connect ürünleri** (Tüketilmeyen = Non-Consumable, Tüketilen = Consumable; fiyat Türkiye fiyatıdır):
+
+| Ürün kimliği | Tür | Fiyat |
+| --- | --- | --- |
+| `com.nexusys.farmland.starter` | Tüketilmeyen | ₺99,99 |
+| `com.nexusys.farmland.starter_offer` | Tüketilmeyen | ₺49,99 |
+| `com.nexusys.farmland.noads` | Tüketilmeyen | ₺349,99 |
+| `com.nexusys.farmland.unicorn` | Tüketilmeyen | ₺199,99 |
+| `com.nexusys.farmland.car` | Tüketilmeyen | ₺249,99 |
+| `com.nexusys.farmland.season` | Tüketilen | ₺249,99 |
+| `com.nexusys.farmland.gems1` / `gems2` / `gems3` / `gems4` | Tüketilen | ₺59,99 / ₺249,99 / ₺499,99 / ₺899,99 |
+| `com.nexusys.farmland.coins1` / `coins2` | Tüketilen | ₺39,99 / ₺179,99 |
+| `com.nexusys.farmland.piggy` | Tüketilen | ₺119,99 |
+| `com.nexusys.farmland.bundle1` / `bundle2` / `bundle3` | Tüketilen | ₺149,99 / ₺379,99 / ₺799,99 |
+| `com.nexusys.farmland.ticket1` / `ticket5` / `ticket25` / `ticket100` | Tüketilen | ₺19,99 / ₺79,99 / ₺324,99 / ₺999,99 |
+| `com.nexusys.farmland.deal_harvest` / `one6` | Tüketilen | ₺94,99 / ₺94,99 |
+| `com.nexusys.farmland.ladder2` / `ladder3` / `ladder5` / `ladder6` / `ladder_all` | Tüketilen | ₺79,99 / ₺149,99 / ₺149,99 / ₺249,99 / ₺529,99 |
+| `com.nexusys.farmland.king` / `endless0` / `endless1` | Tüketilen | ₺47,99 / ₺149,99 / ₺144,99 |
+
+(Tablodaki her `/` ayrı bir üründür, kimliğin başına `com.nexusys.farmland.` gelir.) Bir ürün App Store Connect'te yoksa
+yalnızca o ürünün butonu "Mağazaya bağlanılamadı" der; diğerleri çalışır.
 
 **Fiyatların birbirine oranı** (`Balance.cs` içindeki notta da yazıyor): 1 zümrüt en küçük pakette ₺0,30, en büyükte
 ₺0,18. Dolu kumbara ₺59,99'a 500 zümrüttür (zümrüt başı ₺0,12, oyundaki en iyi fiyat); en azında (150) açılırsa paketlerden pahalıdır.
@@ -311,7 +547,7 @@ Denge ayarlarının hepsi `Assets/Scripts/Data/Balance.cs` içindedir; arazi ve 
   liman alınınca bir kez sorulur.
   Paket: `com.unity.mobile.notifications`.
 - **Puanlama (`Core/Rating.cs`):** 6., 12. ve 20. seviyelerde (her biri bir kez) puan istenir; mağaza sayfası bir kez
-  açıldıysa bir daha sorulmaz, test modunda hiç sorulmaz. iOS'ta Apple'ın kendi puanlama penceresi çağrılır;
+  açıldıysa bir daha sorulmaz, test modunda hiç sorulmaz. iOS'ta Apple'ın kendi puanlama penceresi (`SKStoreReviewController`) çağrılır;
   Android'de küçük bir pencere Play Store sayfasını açar (Google'ın uygulama içi penceresi için Play Core
   kütüphanesi gerekir, sonra eklenebilir). iOS'taki "Puan ver" butonu için `services.json` içine `appStoreId` girilir.
 - **Geri bildirim:** satışta altınlar oyuncudan altın sayacına uçar, XP çubuğu kayarak dolar, sandık / görev / satın

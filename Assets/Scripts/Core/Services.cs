@@ -4,13 +4,22 @@ using UnityEngine;
 
 /// <summary>Ad network ids, filled in Assets/Resources/services.json (never in code).</summary>
 [Serializable]
-public class AdIds { public string androidAppId = "", iosAppId = "", rewardedAndroid = "", rewardedIos = "", interstitialAndroid = "", interstitialIos = ""; }
+public class AdIds
+{
+    public string androidAppId = "", iosAppId = "", rewardedAndroid = "", rewardedIos = "", interstitialAndroid = "", interstitialIos = "";
+    /// <summary>On: on a phone the real ad network (AdMob) is used instead of the built-in test card.</summary>
+    public bool live;
+    /// <summary>On: Google's own sample ad units are shown, whatever ids are filled in (for development: never tap real ads of your own).
+    /// A unit whose id is empty also falls back to the sample one.</summary>
+    public bool testUnits = true;
+}
 
 /// <summary>Everything that differs between a test build and the store build, and every key and link the services need.</summary>
 [Serializable]
 public class ServiceConfig
 {
-    /// <summary>On: purchases are granted for free, ads are the built-in test card, Settings has a top-up button. Must be off in the store.</summary>
+    /// <summary>On: where the real store is not used (editor, desktop) purchases are granted for free, ads are the built-in test card,
+    /// Settings shows device details and no rating is asked for. Must be off in the store.</summary>
     public bool testMode = true;
     public string privacyUrl = "", termsUrl = "", supportEmail = "", analyticsKey = "";
     /// <summary>The number in the game's App Store link (apps.apple.com/app/id...), for the "rate" button on iOS.</summary>

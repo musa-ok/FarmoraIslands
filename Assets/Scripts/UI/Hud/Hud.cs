@@ -15,6 +15,7 @@ public partial class Hud : MonoBehaviour
     const int TutorialUnlocks = 8;      // the hint banner explains things until this many purchases were made
     RectTransform hintRoot; Text hintT; string shownHint; float hintPop;
     readonly List<RectTransform> introLetters = new List<RectTransform>();
+    readonly List<float> introY = new List<float>();        // each title letter's own height: the wave moves it about this
     RectTransform coinIcon, gemIcon, blockIcon, piggyBadge, boostBadge;
     float shownCoins;
     int lastCoins = -1, lastGems = -1, lastBlocks = -1;
@@ -83,8 +84,19 @@ public partial class Hud : MonoBehaviour
     }
 
     /// <summary>The player stepped into or out of a building's ring: open or close that building's panel.</summary>
+    /// <summary>How long the farmer must have stood in a ring before its window opens (seconds).</summary>
+    const float RingStand = 0.3f;
+
     bool OnPanel(object owner, bool inside)
     {
+        // A full window (a farm, a factory, the bee tree, a mine, the harbour, the kennel) opens only for a farmer who
+        // has stopped in the ring: walking or riding through one on the way somewhere else opens nothing. The ring
+        // asks again every frame, so the window comes as soon as the farmer stands.
+        if (inside && (owner is Farm || owner is Factory || owner is BeeTree || owner is Mine || owner is Harbor || owner is Kennel))
+        {
+            var pl = Game.I != null ? Game.I.player : null;
+            if (pl != null && pl.stillFor < RingStand) return false;
+        }
         if (owner is Barn) { ShowHire(inside); return true; }
         if (owner is Pen) { ShowPen((Pen)owner, inside); return true; }
         if (owner is CowPen) { ShowCowPen((CowPen)owner, inside); return true; }
@@ -119,7 +131,7 @@ public partial class Hud : MonoBehaviour
         mainGroup = main.gameObject.AddComponent<CanvasGroup>();
 
         // ---- currencies
-        coinT = Pill(new Vector2(-50, -150), 310, Icons.Get("coin"), out coinIcon);
+        coinT = Pill(new Vector2(-50, -150), 410, Icons.Get("coin"), out coinIcon);
         gemT = Pill(new Vector2(-50, -254), 370, Icons.Get("gem"), out gemIcon);
         blockT = Pill(new Vector2(-50, -358), 250, Icons.Get("block"), out blockIcon);
         blockT.transform.parent.gameObject.SetActive(false);      // land blocks are gone: everything is bought with coins
@@ -144,11 +156,14 @@ public partial class Hud : MonoBehaviour
         BuildExtraButtons();
 
         // ---- right buttons
-        UIKit.Button("costume", main, BR, BR, new Vector2(18, 768), new Vector2(160, 150), UIKit.Teal, UIKit.TealDark, 30, OpenCostumes, out face);
+        // the store (everything bought with real money) on top, where it is seen first
+        UIKit.Button("store", main, BR, BR, new Vector2(18, 768), new Vector2(160, 150), UIKit.Pink, UIKit.PinkDark, 30, OpenPacks, out face);
+        UIKit.Icon("i", face, Icons.Get("stall"), new Vector2(-6, 0), 128);
+        UIKit.Button("costume", main, BR, BR, new Vector2(18, 600), new Vector2(160, 150), UIKit.Teal, UIKit.TealDark, 30, OpenCostumes, out face);
         UIKit.Icon("i", face, Icons.Get("wardrobe"), new Vector2(-6, 0), 124);
-        shopBtn = (RectTransform)UIKit.Button("shop", main, BR, BR, new Vector2(18, 600), new Vector2(160, 150), UIKit.Orange, UIKit.OrangeDark, 30, OpenShop, out face).transform;
+        shopBtn = (RectTransform)UIKit.Button("shop", main, BR, BR, new Vector2(18, 432), new Vector2(160, 150), UIKit.Orange, UIKit.OrangeDark, 30, OpenShop, out face).transform;
         UIKit.Icon("i", face, Icons.Get("basket"), new Vector2(-6, 0), 122);
-        UIKit.Button("bike", main, BR, BR, new Vector2(18, 432), new Vector2(160, 150), UIKit.Blue, UIKit.BlueDark, 30, OpenBike, out face);
+        UIKit.Button("bike", main, BR, BR, new Vector2(18, 264), new Vector2(160, 150), UIKit.Blue, UIKit.BlueDark, 30, OpenBike, out face);
         UIKit.Icon("i", face, Icons.Get("veh3"), new Vector2(-6, 0), 130);
         var bb = UIKit.Panel("badge", face, new Vector2(0.5f, 0), MC, new Vector2(-6, 8), new Vector2(104, 38), new Color(0.1f, 0.1f, 0.2f, 0.75f), 19);
         boostBadge = (RectTransform)bb.transform;
@@ -239,6 +254,7 @@ public partial class Hud : MonoBehaviour
 
         popupLayer = UIKit.Fill("popups", safe);
         feedbackLayer = UIKit.Fill("feedback", safe);
+        BuildFocus();
         bannerQueue.Clear(); bannerNow = null; coinPool.Clear(); coinFlyWaiting = 0; xpShown = -1f; levelQueued = false; levelGems = levelCoins = 0; levelNew.Clear();
         RefreshInventory();
         PiggyChanged();
@@ -268,7 +284,7 @@ public partial class Hud : MonoBehaviour
     void Update()
     {
         var g = Game.I;
-        float dt = Time.unscaledDeltaTime;
+        float dt = Game.RealDt;
 
         if (!forced && (Screen.width != lastScreen.x || Screen.height != lastScreen.y || Screen.safeArea != lastSafe))
         {
@@ -288,6 +304,8 @@ public partial class Hud : MonoBehaviour
         bool hide = g.state == Game.State.Mini || g.state == Game.State.Intro || g.state == Game.State.Cine;
         mainGroup.alpha = Mathf.MoveTowards(mainGroup.alpha, hide ? 0f : 1f, dt * 6f);
         mainGroup.blocksRaycasts = !hide;
+        TickFocus(dt);
+        TickGuided();
 
         // currencies
         shownCoins = Mathf.Abs(shownCoins - Save.D.coins) < 1f ? Save.D.coins : Mathf.Lerp(shownCoins, Save.D.coins, 1 - Mathf.Exp(-14f * dt));
@@ -340,7 +358,7 @@ public partial class Hud : MonoBehaviour
 
 
         // tutorial hint: pops in whenever the advice changes, then breathes and bobs
-        string hint = (g.state == Game.State.Playing && !PopupOpen && g.world.guide != null && (Save.D.unlocked.Count < TutorialUnlocks || !Tutorial.Done)) ? g.world.guide.hint : "";
+        string hint = (g.state == Game.State.Playing && !PopupOpen && g.world.guide != null && (Save.D.unlocked.Count < TutorialUnlocks || !Tutorial.Done) && FocusName == null) ? g.world.guide.hint : "";
         if (hint != shownHint)
         {
             shownHint = hint;
@@ -362,7 +380,7 @@ public partial class Hud : MonoBehaviour
             if (hintPop <= 0f && shownHint.Length == 0) hintRoot.gameObject.SetActive(false);
         }
         for (int i = 0; i < introLetters.Count; i++)
-            if (introLetters[i] != null) introLetters[i].anchoredPosition = new Vector2(introLetters[i].anchoredPosition.x, 470 + Mathf.Sin(Time.unscaledTime * 4f + i * 0.7f) * 14f);
+            if (introLetters[i] != null) introLetters[i].anchoredPosition = new Vector2(introLetters[i].anchoredPosition.x, introY[i] + Mathf.Sin(Time.unscaledTime * 4f + i * 0.7f) * 14f);
 
         if (toastT.gameObject.activeSelf)
         {
@@ -382,23 +400,31 @@ public partial class Hud : MonoBehaviour
         var root = UIKit.Fill("intro", transform);
         var cg = root.gameObject.AddComponent<CanvasGroup>();
         cg.blocksRaycasts = false;
-        string title = Application.productName.ToUpperInvariant();
-        float step = Mathf.Min(118f, 960f / title.Length), x0 = -(title.Length - 1) * step * 0.5f;
-        introLetters.Clear();
-        for (int i = 0; i < title.Length; i++)
+        // the name, a word a line: the first word big, what follows smaller under it
+        string[] words = Application.productName.ToUpperInvariant().Split(' ');
+        introLetters.Clear(); introY.Clear();
+        float y = 600f; int n = 0;
+        for (int w = 0; w < words.Length; w++)
         {
-            var t = UIKit.Label("l" + i, root, title[i].ToString(), 170, i % 2 == 0 ? new Color(1f, 0.86f, 0.25f) : Color.white, TextAnchor.MiddleCenter, new Vector2(x0 + i * step, 470), new Vector2(200, 220));
-            var ol = t.gameObject.AddComponent<Outline>(); ol.effectColor = new Color(0.05f, 0.2f, 0.45f, 1f); ol.effectDistance = new Vector2(6, -6);
-            RectTransform lr = t.rectTransform;
-            lr.localScale = Vector3.zero;
-            Tw.Run(0.5f, k => lr.localScale = Vector3.one * k, null, 0.15f + i * 0.08f, Tw.OutBack, lr);
-            introLetters.Add(lr);
+            string word = words[w];
+            int size = w == 0 ? 170 : 116;
+            float step = Mathf.Min(w == 0 ? 118f : 84f, 960f / word.Length), x0 = -(word.Length - 1) * step * 0.5f;
+            if (w > 0) y -= w == 1 ? 158f : 124f;
+            for (int i = 0; i < word.Length; i++, n++)
+            {
+                var t = UIKit.Label("l" + n, root, word[i].ToString(), size, (n + w) % 2 == 0 ? new Color(1f, 0.86f, 0.25f) : Color.white, TextAnchor.MiddleCenter, new Vector2(x0 + i * step, y), new Vector2(200, 220));
+                var ol = t.gameObject.AddComponent<Outline>(); ol.effectColor = new Color(0.05f, 0.2f, 0.45f, 1f); ol.effectDistance = w == 0 ? new Vector2(6, -6) : new Vector2(5, -5);
+                RectTransform lr = t.rectTransform;
+                lr.localScale = Vector3.zero;
+                Tw.Run(0.5f, k => lr.localScale = Vector3.one * k, null, 0.15f + n * 0.06f, Tw.OutBack, lr);
+                introLetters.Add(lr); introY.Add(y);
+            }
         }
-        var sub = UIKit.Label("tag", root, Loc.T("tagline"), 64, Color.white, TextAnchor.MiddleCenter, new Vector2(0, 320), new Vector2(900, 90));
+        var sub = UIKit.Label("tag", root, Loc.T("tagline"), 64, Color.white, TextAnchor.MiddleCenter, new Vector2(0, y - (words.Length > 1 ? 118f : 150f)), new Vector2(900, 90));
         var so = sub.gameObject.AddComponent<Outline>(); so.effectColor = new Color(0.05f, 0.2f, 0.45f, 0.9f); so.effectDistance = new Vector2(4, -4);
         sub.rectTransform.localScale = Vector3.zero;
         Tw.Run(0.45f, k => sub.rectTransform.localScale = Vector3.one * k, null, 0.9f, Tw.OutBack, sub);
-        Tw.Run(0.6f, k => cg.alpha = 1 - k, () => { introLetters.Clear(); Destroy(root.gameObject); }, 2.4f, null, root);
+        Tw.Run(0.6f, k => cg.alpha = 1 - k, () => { introLetters.Clear(); introY.Clear(); Destroy(root.gameObject); }, 2.4f, null, root);
     }
 
     public void Toast(string msg)

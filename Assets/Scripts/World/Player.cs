@@ -16,6 +16,8 @@ public class Player : MonoBehaviour
     public FishingSpot nearFishing;
     public Tractor riding, nearTractor;
     public bool frozen;
+    /// <summary>How long the farmer has stood still (seconds): a ring opens its window only for one who has stopped in it.</summary>
+    public float stillFor;
     public Character.Pose cinePose; public float cineMove;      // what the farmer does while the ending plays
     public bool actionHeld;
     public bool autoAct;        // test bot: switches the offered tool on by itself
@@ -166,6 +168,7 @@ public class Player : MonoBehaviour
         Vector3 wish = new Vector3(inDir.x, 0, inDir.y) * g.MoveSpeed;
         vel = Vector3.Lerp(vel, wish, 1 - Mathf.Exp(-(wish.sqrMagnitude > 0.01f ? 14f : 18f) * dt));
         Vector3 pos = transform.position;
+        stillFor = wish.sqrMagnitude > 0.01f || vel.sqrMagnitude > 0.09f ? 0f : stillFor + dt;
         if (vel.sqrMagnitude > 0.0004f)
         {
             Vector3 next = g.world.Move(pos, pos + vel * dt, riding != null ? 0.8f : 0.3f);

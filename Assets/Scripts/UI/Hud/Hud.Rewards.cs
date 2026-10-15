@@ -37,8 +37,13 @@ public partial class Hud
         // "+" on the emerald pill opens the packs
         UIKit.Button("plus", gemT.transform.parent, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-10, 0), new Vector2(68, 68), UIKit.Green, UIKit.GreenDark, 34, OpenPacks, out face);
         UIKit.Label("t", face, "+", 56, Color.white, TextAnchor.MiddleCenter, new Vector2(0, 4), new Vector2(60, 60));
+        // the same on the coin pill: it opens the store at its coin packs
+        UIKit.Button("plus", coinT.transform.parent, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-10, 0), new Vector2(68, 68), UIKit.Green, UIKit.GreenDark, 34, () => OpenStore("coins"), out face);
+        UIKit.Label("t", face, "+", 56, Color.white, TextAnchor.MiddleCenter, new Vector2(0, 4), new Vector2(60, 60));
         BuildGoalsButton();
         BuildSeasonButton();
+        BuildCardsButton();
+        BuildDealsButton();
         BuildOfferChip();
         dotT = 0;
     }

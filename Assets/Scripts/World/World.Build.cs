@@ -99,6 +99,18 @@ public partial class World
         }
     }
 
+    /// <summary>The language was changed: every signpost and island name plate in the world is made again in it
+    /// (they are written once, when they are put up). What was already paid towards a pad is kept: it is in the save.</summary>
+    public void Relabel()
+    {
+        foreach (var p in pads) if (p != null) Destroy(p.gameObject);
+        pads.Clear();
+        foreach (var kv in previews) if (kv.Value != null) Destroy(kv.Value.gameObject);
+        previews.Clear();
+        RefreshPads(false);
+        if (harborPreview != null) harborPreview.Relabel();
+    }
+
     void RefreshPads(bool anim)
     {
         foreach (var pd in padDefs)

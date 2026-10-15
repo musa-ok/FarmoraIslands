@@ -50,7 +50,7 @@ public class GuideArrow : MonoBehaviour
         {
             wantedT -= 0.4f;
             Pad wp = w.PadFor(wantedPad);
-            if (wp == null || wantedT <= 0) wantedPad = null;
+            if (wp == null || wantedT <= 0 || !Tutorial.PadAllowed(wantedPad)) wantedPad = null;
             else { Set(wp.Pos, 1.3f); hint = string.Format(Loc.T("hint_buy"), wp.title); return; }
         }
         // standing on a field that needs hands: explain the button, no arrow needed
@@ -77,7 +77,7 @@ public class GuideArrow : MonoBehaviour
 
         // an affordable purchase
         Pad best = null;
-        foreach (var p in w.pads) if (p.Affordable && (best == null || p.cost < best.cost)) best = p;
+        foreach (var p in w.pads) if (p.Affordable && Tutorial.PadAllowed(p.id) && (best == null || p.cost < best.cost)) best = p;
         if (best != null) { Set(best.Pos, 1.3f); hint = string.Format(Loc.T("hint_buy"), best.title); return; }
 
         // farm work

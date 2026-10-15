@@ -22,6 +22,19 @@ public partial class Hud
             string sub = Loc.T("fast") + " +" + Mathf.RoundToInt((Player.VehicleSpeed(i) - 1f) * 100f) + "%";
             if (current) Row(win, y, Icons.Get("veh" + i), Loc.T("veh" + i), sub + "   •  " + Loc.T("riding"), null, null, null, Color.white, Color.white, true, null, new Color32(0xBF, 0xF0, 0xD2, 255));
             else if (owned) Row(win, y, Icons.Get("veh" + i), Loc.T("veh" + i), sub, null, Loc.T("ride"), null, UIKit.Blue, UIKit.BlueDark, true, () => { g.player.SetVehicle(idx); Sfx.Hire(); Close(); });
+            else if (Balance.VehiclePack(i) != null)
+            {
+                // sold for real money: the button shows its price and goes through the store
+                Pack pack = Store.Find(Balance.VehiclePack(i));
+                Row(win, y, Icons.Get("veh" + i), Loc.T("veh" + i), sub, null, Store.PriceText(pack), null, UIKit.Green, UIKit.GreenDark, true, () =>
+                    Store.Buy(pack, ok =>
+                    {
+                        if (!ok) { StoreFailed(); return; }
+                        Sfx.Unlock(); Fx.Confetti(g.player.Chest + Vector3.up, 40);
+                        Toast(Loc.T("veh" + idx) + "!");
+                        if (popupKind == "garage") Close();
+                    }));
+            }
             else
             {
                 Row(win, y, Icons.Get("veh" + i), Loc.T("veh" + i), sub, null, Loc.T("buy"), Icons.Get("gem"), UIKit.Green, UIKit.GreenDark, true, () =>

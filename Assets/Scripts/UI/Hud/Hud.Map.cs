@@ -127,7 +127,7 @@ public partial class Hud
         }
         Bar(card, new Vector2(-10, -86), 340, 24, Save.D.coins / (float)Mathf.Max(1, sel.cost), Save.D.coins >= sel.cost ? UIKit.Green : UIKit.Orange);
         string id = sel.id;
-        UIKit.Button("go", card, MC, MC, new Vector2(292, -46), new Vector2(200, 110), UIKit.Green, UIKit.GreenDark, 28, () =>
+        UIKit.Button(!Tutorial.Done && Tutorial.Step == Tutorial.NewArea && Save.D.coins >= sel.cost ? TutTarget : "go", card, MC, MC, new Vector2(292, -46), new Vector2(200, 110), UIKit.Green, UIKit.GreenDark, 28, () =>
         {
             Close();
             if (Game.I.world.guide != null) Game.I.world.guide.LeadTo(id);

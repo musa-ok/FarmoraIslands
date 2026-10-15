@@ -239,12 +239,11 @@ public static partial class Models
                     for (int sx = -1; sx <= 1; sx += 2) b.Sphere(V(sx * 0.19f, 0.69f, 0.12f), V(0.075f, 0.08f, 0.05f), 10, 8);
                     for (int k = 0; k < 5; k++) { b.C(k % 2 == 0 ? 0x9AA0ADu : 0x3A3F4Bu); b.Sphere(V(0, 0.33f + k * 0.055f, -0.31f - k * 0.075f), V(0.1f - k * 0.008f, 0.1f - k * 0.008f, 0.07f), 10, 8); }
                     break;
-                default:    // unicorn
-                    b.C(0xFFFFFF); b.Sphere(V(0, 0.4f, -0.08f), V(0.2f, 0.2f, 0.3f), 16, 12);
-                    for (int sx = -1; sx <= 1; sx += 2) { b.Capsule(V(sx * 0.11f, 0.32f, 0.1f), V(sx * 0.115f, 0.07f, 0.12f), 0.06f, 0.062f, 10, 3); b.Capsule(V(sx * 0.12f, 0.32f, -0.24f), V(sx * 0.125f, 0.07f, -0.23f), 0.064f, 0.066f, 10, 3); }
-                    b.Capsule(V(0, 0.48f, 0.12f), V(0, 0.68f, 0.2f), 0.12f, 0.11f, 10, 3);
-                    b.Sphere(V(0, 0.72f, 0.22f), V(0.2f, 0.19f, 0.21f), 16, 12); b.Sphere(V(0, 0.65f, 0.4f), V(0.125f, 0.105f, 0.12f), 12, 9);
-                    for (int sx = -1; sx <= 1; sx += 2) { b.Push(V(sx * 0.13f, 0.87f, 0.16f), V(0, 0, sx * -18)); b.Cyl(V(0, 0, 0), 0.055f, 0.008f, 0.13f, 8, true); b.Pop(); }
+                default:    // unicorn: as round as the others, a pearly white with a lilac hint
+                    PetTrunk(b, 0xFFF6FF, 0xFFF6FF, 1.04f);
+                    b.C(0xFFF6FF); b.Capsule(V(0, 0.33f, 0.04f), V(0, 0.48f, 0.13f), 0.13f, 0.12f, 12, 4);          // a short, thick neck
+                    PetSkull(b, 0xFFF6FF, 0.25f, 0.24f);
+                    for (int sx = -1; sx <= 1; sx += 2) { b.Push(V(sx * 0.15f, 0.69f, 0.1f), V(-10, 0, sx * -22)); b.Sphere(V(0, 0.05f, 0), V(0.05f, 0.1f, 0.04f), 10, 7); b.Pop(); }     // soft pointed ears
                     break;
             }
         });
@@ -340,16 +339,32 @@ public static partial class Models
                     PetCollar(b, 0xFFC928, 0xE8383C);
                     break;
                 default:
-                    b.C(0xFFC928); b.Push(V(0, 0.88f, 0.3f), V(24, 0, 0)); b.Cyl(V(0, 0, 0), 0.042f, 0.004f, 0.27f, 8, false); for (int k = 0; k < 4; k++) b.Torus(V(0, 0.03f + k * 0.055f, 0), 0.04f - k * 0.008f, 0.008f, 8, 3); b.Pop();   // the horn
-                    uint[] rainbow = { 0xFF7FB0, 0xFFC928, 0x6EC4F0, 0xB58CF2, 0x7BD957 };
-                    for (int k = 0; k < 7; k++) { b.C(rainbow[k % 5]); b.Sphere(V(-0.02f + (k % 2) * 0.05f, 0.9f - k * 0.075f, 0.14f - k * 0.045f), V(0.07f, 0.085f, 0.075f), 9, 7); }      // mane
-                    b.C(rainbow[0]); b.Sphere(V(0.05f, 0.9f, 0.3f), V(0.07f, 0.05f, 0.07f), 8, 6);
-                    for (int k = 0; k < 5; k++) { b.C(rainbow[k]); b.Push(V(0, 0.46f, -0.36f), V(-38 - k * 7, (k - 2) * 13, 0)); b.Sphere(V(0, -0.17f, 0), V(0.04f, 0.2f, 0.04f), 8, 6); b.Pop(); }
-                    PetFace(b, 0.745f, 0.415f, 0.115f, 0.9f);
-                    b.C(0xFFB7C5); b.Sphere(V(0, 0.64f, 0.445f), V(0.105f, 0.08f, 0.08f), 10, 7);
-                    b.C(0xE88FA6); for (int sx = -1; sx <= 1; sx += 2) b.Sphere(V(sx * 0.04f, 0.655f, 0.52f), V(0.012f, 0.016f, 0.008f), 5, 4);
-                    b.C(0xF2C94C); for (int sx = -1; sx <= 1; sx += 2) { b.Cyl(V(sx * 0.115f, 0, 0.12f), 0.066f, 0.062f, 0.075f, 10, true); b.Cyl(V(sx * 0.125f, 0, -0.23f), 0.07f, 0.066f, 0.075f, 10, true); }
+                {
+                    uint[] rainbow = { 0xFF7FB6, 0xFFC93C, 0x6EC6F5, 0xB48CF5, 0x7FDC6A, 0xFF9A5C };
+                    // the muzzle, a soft pink, with two little nostrils and a smile
+                    b.C(0xFFDDE8); b.Sphere(V(0, 0.425f, 0.355f), V(0.15f, 0.1f, 0.1f), 12, 9);
+                    b.C(0xE77FA0); for (int sx = -1; sx <= 1; sx += 2) b.Sphere(V(sx * 0.045f, 0.445f, 0.45f), V(0.016f, 0.012f, 0.008f), 6, 4);
+                    b.C(0xC9587E); b.Push(V(0, 0.395f, 0.445f), V(0, 0, 90)); b.Torus(V(0, 0, 0), 0.03f, 0.006f, 10, 3); b.Pop();
+                    PetFace(b, 0.56f, 0.375f, 0.11f, 1.02f);
+                    // lashes: three short strokes over each eye, outwards
+                    b.C(0x2B2B38); for (int sx = -1; sx <= 1; sx += 2) for (int k = 0; k < 3; k++) b.Capsule(V(sx * (0.12f + k * 0.022f), 0.615f + (k == 1 ? 0.008f : 0f), 0.375f), V(sx * (0.135f + k * 0.03f), 0.645f - k * 0.008f, 0.37f), 0.006f, 0.004f, 4, 1);
+                    // the ears' insides
+                    b.C(0xFFB7CF); for (int sx = -1; sx <= 1; sx += 2) { b.Push(V(sx * 0.15f, 0.69f, 0.135f), V(-10, 0, sx * -22)); b.Sphere(V(0, 0.05f, 0), V(0.028f, 0.065f, 0.02f), 8, 5); b.Pop(); }
+                    // the horn: a golden spiral, leaning forward from the forehead
+                    b.C(0xFFCF3A); b.Push(V(0, 0.735f, 0.27f), V(28, 0, 0)); b.Cyl(V(0, 0, 0), 0.05f, 0.006f, 0.25f, 10, false);
+                    b.C(0xF2B01E); for (int k = 0; k < 4; k++) b.Torus(V(0, 0.035f + k * 0.05f, 0), 0.046f - k * 0.009f, 0.009f, 10, 3); b.Pop();
+                    // the mane: big rainbow curls from the forelock over the head and down the back of the neck
+                    Vector3[] curls = { V(0.04f, 0.735f, 0.33f), V(-0.03f, 0.8f, 0.22f), V(0.02f, 0.805f, 0.09f), V(-0.02f, 0.76f, -0.03f), V(0.01f, 0.68f, -0.1f), V(0f, 0.57f, -0.12f), V(0f, 0.46f, -0.1f), V(0.15f, 0.7f, 0.0f), V(0.19f, 0.6f, -0.04f), V(-0.15f, 0.72f, 0.02f) };
+                    float[] big = { 0.07f, 0.095f, 0.1f, 0.098f, 0.09f, 0.085f, 0.075f, 0.075f, 0.07f, 0.07f };
+                    for (int k = 0; k < curls.Length; k++) { b.C(rainbow[k % rainbow.Length]); b.Sphere(curls[k], V(big[k], big[k] * 0.95f, big[k]), 10, 8); }
+                    // the tail: a fluffy rainbow plume
+                    Vector3[] plume = { V(0, 0.34f, -0.37f), V(0.02f, 0.26f, -0.45f), V(-0.02f, 0.17f, -0.48f), V(0.01f, 0.09f, -0.45f) };
+                    for (int k = 0; k < plume.Length; k++) { b.C(rainbow[(k + 2) % rainbow.Length]); b.Sphere(plume[k], V(0.1f - k * 0.008f, 0.1f - k * 0.008f, 0.09f), 10, 8); }
+                    // a pink star on the flank, and golden hooves
+                    b.C(0xFF7FB6); for (int sx = -1; sx <= 1; sx += 2) { b.Sphere(V(sx * 0.205f, 0.29f, -0.16f), V(0.012f, 0.04f, 0.04f), 6, 5); b.Sphere(V(sx * 0.205f, 0.29f, -0.16f), V(0.012f, 0.022f, 0.06f), 6, 4); }
+                    b.C(0xFFCF3A); for (int sx = -1; sx <= 1; sx += 2) { b.Cyl(V(sx * 0.115f, 0, 0.11f), 0.074f, 0.07f, 0.06f, 12, true); b.Cyl(V(sx * 0.13f, 0, -0.21f), 0.078f, 0.074f, 0.06f, 12, true); }
                     break;
+                }
             }
         });
     }

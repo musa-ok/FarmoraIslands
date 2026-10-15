@@ -37,6 +37,8 @@ public partial class Hud
         TickHarbor();
         TickSeason();
         TickOffer();
+        TickCardsDot();
+        TickDeals();
         bool ready = Quests.AnyReady || Achievements.AnyReady;
         if (!ready && Orders.Unlocked) for (int i = 0; i < Orders.List.Count; i++) if (Orders.CanDeliver(i)) { ready = true; break; }
         if (goalDot != null && goalDot.gameObject.activeSelf != ready) goalDot.gameObject.SetActive(ready);

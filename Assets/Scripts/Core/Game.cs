@@ -13,7 +13,11 @@ public class Game : MonoBehaviour
     public static bool SkipIntro;
 
     public static Game I;
-    /// <summary>Test mode (free purchases, test ads, a top-up button in Settings). It is the "testMode" switch in
+    /// <summary>The time a frame took, for the things that follow the clock on the wall (the screen's own motion, timers
+    /// of boosts and saving). When frames are being made at a fixed step (a film being recorded, the play-through bot
+    /// running hours in minutes) it is that step, so that those things keep pace with the game.</summary>
+    public static float RealDt => Time.captureFramerate > 0 ? Time.deltaTime : Time.unscaledDeltaTime;
+    /// <summary>Test mode (free purchases off the phone, test ads, device details in Settings). It is the "testMode" switch in
     /// Assets/Resources/services.json and must be off in a store build.</summary>
     public static bool TestTools => Services.C.testMode;
     public static int TotalEarned;
@@ -87,6 +91,7 @@ public class Game : MonoBehaviour
         Haptics.Init();
         Rating.Init();
         Season.Init();
+        Deals.Init();
         Notify.Init();
         Mats.Init();
         UIKit.Init();
@@ -98,7 +103,7 @@ public class Game : MonoBehaviour
         sun = sunGo.AddComponent<Light>();
         sun.type = LightType.Directional;
         sun.color = new Color(1f, 0.975f, 0.92f);
-        sun.intensity = 1.08f;
+        sun.intensity = 1.16f;
         sun.shadows = LightShadows.Soft;
         sun.shadowStrength = 1f;
         RenderSettings.skybox = Mats.Sky;
@@ -179,7 +184,8 @@ public class Game : MonoBehaviour
             state = State.Intro;
             InputCtl.Locked = true;
             rig.StartIntro();
-            hud.PlayIntro();
+            // first the studio's card, then (as it fades) the game's own opening
+            hud.PlayStudio(() => { rig.StartIntro(); hud.PlayIntro(); });
         }
     }
 
@@ -230,7 +236,10 @@ public class Game : MonoBehaviour
     /// <summary>What an item is worth with the player's income upgrade and crop level, before any boost.</summary>
     public static float BasePrice(Item it)
     {
-        return Balance.Price[(int)it] * (1f + Balance.PricePerIncomeLevel * Save.D.priceLvl) * (1f + Balance.PricePerCropLevel * CropLevel(it)) * Prestige.PriceMul;
+        // (what a factory makes is worth more for each level of that factory)
+        int fac = System.Array.IndexOf(Balance.FactoryOutput, it);
+        float made = fac >= 0 && fac < Save.D.factoryLvl.Count ? 1f + Balance.FactoryPricePerLevel * Save.D.factoryLvl[fac] : 1f;
+        return Balance.Price[(int)it] * made * (1f + Balance.PricePerIncomeLevel * Save.D.priceLvl) * (1f + Balance.PricePerCropLevel * CropLevel(it)) * Prestige.PriceMul;
     }
 
     public int PriceOf(Item it)
@@ -356,31 +365,33 @@ public class Game : MonoBehaviour
         InputCtl.Tick();
         if (state == State.Intro)
         {
-            if (InputCtl.TapThisFrame) rig.SkipIntroHold();
-            if (rig.IntroDone)
+            if (hud.StudioShowing) { if (InputCtl.TapThisFrame) hud.SkipStudio(); }
+            else if (InputCtl.TapThisFrame) rig.SkipIntroHold();
+            if (!hud.StudioShowing && rig.IntroDone)
             {
                 state = State.Playing; InputCtl.Locked = false;
                 // today's login reward is offered as soon as the game has opened
-                if (!Save.Disabled && Daily.Available && Offline.PendingCoins <= 0) Tw.After(0.7f, () => { if (state == State.Playing && !hud.PopupOpen) hud.OpenDaily(); }, this);
+                if (!Save.Disabled && Daily.Available && Offline.PendingCoins <= 0 && !Tutorial.Guided) Tw.After(0.7f, () => { if (state == State.Playing && !hud.PopupOpen) hud.OpenDaily(); }, this);
             }
         }
         player.frozen = rig.Peeking;
-        if (state != State.Intro) Boosts.Tick(Time.unscaledDeltaTime);
+        if (state != State.Intro) Boosts.Tick(RealDt);
         Ads.Tick(dt);
         // without a connection the game waits (unless the offline pack was bought)
-        netT -= Time.unscaledDeltaTime;
+        netT -= RealDt;
         if (netT <= 0) { netT = 1f; hud.ShowNoNet(state != State.Intro && !Net.MayPlay); }
         // what the staff earned while the game was closed is shown as soon as nothing else is on screen
         if (Offline.PendingCoins > 0 && state == State.Playing && !hud.PopupOpen && !hud.AdShowing && !rig.Peeking) hud.OpenOffline();
         else if (Rating.Due && state == State.Playing && !hud.PopupOpen && !hud.AdShowing && !rig.Peeking) hud.OpenRate();
-        Tw.Tick(dt);
-        Save.Tick(Time.unscaledDeltaTime);
-        Analytics.Tick(Time.unscaledDeltaTime);
+        // (during the opening a frame moves the show on by a thirtieth of a second at most: a slow start cannot swallow it)
+        Tw.Tick(hud != null && hud.StudioShowing ? Mathf.Min(dt, 1f / 30f) : dt);
+        Save.Tick(RealDt);
+        Analytics.Tick(RealDt);
         // icons are drawn before the first frame; on phones where that came out empty they are drawn again
         iconFrame++;
         if ((iconFrame == 3 || iconFrame == 40 || iconFrame == 200) && Icons.LooksBlank()) { Icons.Redraw(); iconRedraws++; }
         // once a second: new customers arrive, and the day's quests are made when the date changes
-        goalT -= Time.unscaledDeltaTime;
+        goalT -= RealDt;
         if (goalT <= 0 && state != State.Intro) { goalT = 1f; Quests.Refresh(); Tutorial.Check(); if (Orders.Tick()) hud.OrdersChanged(); Ending.Check(); }
 
         if (state == State.Mini)

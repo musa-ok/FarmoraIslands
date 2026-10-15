@@ -219,7 +219,7 @@ public partial class Hud
             {
                 Store.Buy(Store.Find(pack), ok =>
                 {
-                    if (!ok) { Sfx.Error(); Toast(Loc.T("store_soon")); return; }
+                    if (!ok) { StoreFailed(); return; }
                     Sfx.Unlock(); Fx.Confetti(Game.I.player.Chest + Vector3.up, 40);
                     if (popupKind == "pets") Reopen(BuildPets);
                 });
