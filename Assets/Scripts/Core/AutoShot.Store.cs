@@ -92,6 +92,15 @@ public partial class AutoShot
         foreach (var fd in w.fields) fd.ForceRipe();
         yield return Wait(1f);
 
+        // (FARM_STOREPAGE=1: only the in-game store, for the review screenshot of the in-app purchases)
+        if (Environment.GetEnvironmentVariable("FARM_STOREPAGE") == "1")
+        {
+            g.hud.OpenPacks();
+            yield return Wait(1.2f);
+            yield return StoreShot("store");
+            yield break;
+        }
+
         // ---- 1. harvesting a ripe field
         Field f = w.fields[0];
         Teleport(f.center.x - f.w * 0.5f + 0.5f, f.center.z - f.h * 0.5f + 0.6f);
@@ -169,7 +178,13 @@ public partial class AutoShot
         yield return Wait(0.8f);            // (the cat catches up)
         g.state = Game.State.Cine; ShowHud(false);
         // from behind, at the middle of the farmer and the cat that follows
-        Vector3 me = g.player.transform.position, mid = w.pet != null ? (me + w.pet.transform.position) * 0.5f : me;
+        Vector3 me = g.player.transform.position;
+        if (w.pet != null)          // (it does not always catch up in time: it is put beside the farmer)
+        {
+            Vector3 at = me + new Vector3(1.1f, 0, -0.6f);
+            w.pet.transform.position = new Vector3(at.x, w.GroundY(at), at.z);
+        }
+        Vector3 mid = w.pet != null ? (me + w.pet.transform.position) * 0.5f : me;
         Frame(mid + new Vector3(-3.2f, 3.6f, -5f), mid + new Vector3(0, 0.45f, 0.3f), 40f);
         yield return Wait(0.6f);
         yield return StoreShot("pets");

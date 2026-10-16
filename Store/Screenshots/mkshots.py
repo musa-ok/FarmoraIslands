@@ -11,9 +11,10 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__))
 FONT = os.path.join(HERE, '..', '..', 'Assets', 'Resources', 'Fonts', 'Game.ttf')
 
-# Apple's sizes: iPhone 6.9" (1290 x 2796) and iPad 13" (2048 x 2732). The game picture inside is taken at the card's size.
+# Apple's sizes: iPhone 6.3" (1206 x 2622, what App Store Connect asks for "iPhone with Dynamic Island") and iPad 13"
+# (2048 x 2732). For the card style the game picture is taken at the card's size.
 DEVICES = {
-    'iphone': dict(size=(1290, 2796), card=(1170, 2106), top=690, bottom=64, border=14, radius=70, title=152, sub=72, capw=1190),
+    'iphone': dict(size=(1206, 2622), card=(1094, 1969), top=645, bottom=60, border=13, radius=66, title=142, sub=67, capw=1113),
     'ipad':   dict(size=(2048, 2732), card=(1546, 2062), top=620, bottom=70, border=18, radius=80, title=176, sub=86, capw=1840),
 }
 

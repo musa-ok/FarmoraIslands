@@ -11,9 +11,10 @@ public static class BuildTools
 {
     const string ScenePath = "Assets/Scenes/Main.unity";
     const string BundleId = "com.nexusys.farmland";
+    const string IosBundleId = "com.nexvory.farmora";        // the App Store app lives in another team (a partner developer's), where the old id is not free
     const string IconPath = "Assets/Icon/AppIcon.png";
-    const int BuildNumber = 36;
-    const string IosTeamId = "67X96JGY7Z";      // Apple developer team used for signing the Xcode project
+    const int BuildNumber = 37;
+    const string IosTeamId = "XXXXXXXXXX";      // Apple developer team used for signing the Xcode project
     const string PostFxPath = "Assets/Resources/PostFx.asset";
 
     [MenuItem("Farmland/Setup Project")]
@@ -33,7 +34,7 @@ public static class BuildTools
         PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
         PlayerSettings.SplashScreen.show = false;
         PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, BundleId);
-        PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, BundleId);
+        PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, IosBundleId);
         PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Standalone, BundleId);
 
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
@@ -86,7 +87,11 @@ public static class BuildTools
         proj.ReadFromFile(projPath);
         proj.AddFrameworkToProject(proj.GetUnityFrameworkTargetGuid(), "AppTrackingTransparency.framework", false);
         proj.WriteToFile(projPath);
-        Debug.Log("[Farmland] iOS Info.plist: languages tr, en, de, es, pt; no encryption of its own declared; AppTrackingTransparency linked");
+        // the level leaderboard (Leaderboard.cs) needs the Game Center capability on the app
+        var caps = new UnityEditor.iOS.Xcode.ProjectCapabilityManager(projPath, "Unity-iPhone/Unity-iPhone.entitlements", null, proj.GetUnityMainTargetGuid());
+        caps.AddGameCenter();
+        caps.WriteToFile();
+        Debug.Log("[Farmland] iOS Info.plist: languages tr, en, de, es, pt; no encryption of its own declared; AppTrackingTransparency linked; Game Center on");
     }
 #endif
 
@@ -251,10 +256,28 @@ public static class BuildTools
         if (cfg != null && cfg.text.Replace(" ", "").Contains("\"testMode\":true"))
             Debug.LogWarning("[Farmland] TEST MODE IS ON (Assets/Resources/services.json): purchases are free and ads are the test card. Switch it off before a store release.");
         Setup();
+        if (target == BuildTarget.Android) ConfigureSigning();
         Directory.CreateDirectory(Path.GetDirectoryName(path));
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { ScenePath }, target = target, locationPathName = path, options = options });
         Debug.Log("[Farmland] build " + target + ": " + report.summary.result + " -> " + path + " (" + report.summary.totalSize / (1024 * 1024) + " MB)");
         if (Application.isBatchMode && report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) EditorApplication.Exit(1);
+    }
+
+    /// <summary>The Android upload key lives outside the project (never in git): ~/Keys/FarmoraIslands/signing.txt names the
+    /// keystore, the alias and the password (lines key=value). Unity does not keep the password in the project, so it is set
+    /// for every build. Without the file the build is signed with the debug key (fine for a test APK, refused by Play).</summary>
+    static void ConfigureSigning()
+    {
+        string file = Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.Personal), "Keys/FarmoraIslands/signing.txt");
+        if (!File.Exists(file)) { PlayerSettings.Android.useCustomKeystore = false; Debug.LogWarning("[Farmland] no " + file + ": signed with the debug key (Google Play will refuse it)"); return; }
+        var kv = new System.Collections.Generic.Dictionary<string, string>();
+        foreach (var line in File.ReadAllLines(file)) { int i = line.IndexOf('='); if (i > 0) kv[line.Substring(0, i).Trim()] = line.Substring(i + 1).Trim(); }
+        PlayerSettings.Android.useCustomKeystore = true;
+        PlayerSettings.Android.keystoreName = kv["keystore"];
+        PlayerSettings.Android.keystorePass = kv["password"];
+        PlayerSettings.Android.keyaliasName = kv["alias"];
+        PlayerSettings.Android.keyaliasPass = kv["password"];
+        Debug.Log("[Farmland] signed with the upload key " + kv["keystore"] + " (" + kv["alias"] + ")");
     }
 
     [MenuItem("Farmland/Build Android APK (test)")]

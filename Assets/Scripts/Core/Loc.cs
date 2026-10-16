@@ -176,6 +176,7 @@ public static partial class Loc
         { "restore_done", new[] { "Satın alımlar geri yüklendi", "Purchases restored" } },
         { "restore_none", new[] { "Geri yüklenecek satın alma yok", "Nothing to restore" } },
         { "privacy", new[] { "Gizlilik", "Privacy" } },
+        { "leaderboard", new[] { "Sıralama", "Ranking" } },
         { "terms", new[] { "Koşullar", "Terms" } },
         { "support", new[] { "Destek", "Support" } },
         { "reset_btn", new[] { "Sıfırla", "Reset" } },

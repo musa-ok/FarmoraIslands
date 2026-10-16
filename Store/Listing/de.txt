@@ -1,0 +1,45 @@
+=== German (Deutsch) ===
+
+--- App Information page ---
+Name: Farmora Islands
+Subtitle: Bau deine Inselfarm
+
+--- Version page ---
+Promotional Text:
+Neue Inseln, süße Haustiere und das Rätsel des Leuchtturms warten auf dich. Säe, ernte und bau die Inselfarm deiner Träume!
+
+Description:
+Willkommen bei Farmora Islands, einem gemütlichen Farmabenteuer auf sonnigen Inseln!
+
+SÄEN, GIESSEN, ERNTEN
+Baue Mais, Kartoffeln, Erdbeeren, Lavendel, Trauben, Wassermelonen und Ananas an. Schüttle Obstbäume für Pfirsiche, Birnen, Zitronen und Drachenfrüchte. Mit jeder Ernte werden deine Pflanzen mehr wert.
+
+BAU DEINE INSELFARM
+Kaufe neues Land und Felder, überquere Brücken zu neuen Inseln und verwandle jede in eine lebendige Farm mit eigenem Aussehen und eigenen Pflanzen.
+
+SÜSSE TIERE
+Halte Kühe, Hühner, Enten, Schafe und Gänse. Sammle Milch, Eier und Wolle und verarbeite sie zu Waren.
+
+HERSTELLEN UND VERKAUFEN
+Backe Brot, stelle Milchprodukte her, belade das Frachtschiff im Hafen und liefere Bestellungen für große Belohnungen.
+
+ARBEITER EINSTELLEN
+Arbeiter bewirtschaften die Farm für dich und verdienen weiter, auch wenn du nicht spielst.
+
+HAUSTIERE UND FAHRZEUGE
+Adoptiere einen Hund, eine Katze und weitere Haustiere, die dir auf der Farm helfen. Fahre mit Roller, Quad oder Auto über deine Inseln.
+
+TRUHEN UND BELOHNUNGEN
+Öffne Truhen, dreh am Glücksrad, spiele Glückskarten, erfülle Aufgaben und steige im Saisonpass auf.
+
+LÖSE DAS RÄTSEL DES LEUCHTTURMS
+Am alten Leuchtturm wartet jemand auf dich. Lass deine Farm wachsen und finde heraus, wie die Geschichte endet.
+
+Farmora Islands ist kostenlos spielbar. Einige Inhalte können mit echtem Geld gekauft werden. Das Spiel enthält Werbung.
+
+Keywords:
+bauernhof,ernte,dorf,felder,tiere,traktor,bäckerei,garten,simulation,landwirtschaft,kühe,obst
+
+Support URL: https://musa-ok.github.io/farmora-legal/
+
+Screenshots: Store/Screenshots/full/de  (iphone_* -> iPhone, ipad_* -> iPad 13")

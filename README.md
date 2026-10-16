@@ -1,7 +1,8 @@
 # Farmora Islands (çalışma adı: Farmland)
 
 Oyunun mağazadaki ve ikonun altındaki adı **Farmora Islands** (`PlayerSettings.productName`, açılış ekranındaki yazı da
-oradan gelir: ilk kelime büyük, ikincisi altında). Proje klasörü, kod, menü ve paket kimliği (`com.nexusys.farmland`)
+oradan gelir: ilk kelime büyük, ikincisi altında). Proje klasörü, kod, menü ve paket kimliği (Android `com.nexusys.farmland`; iOS `com.nexvory.farmora`, App Store
+hesabı ortak bir geliştiricinin takımında, Team ID `XXXXXXXXXX`)
 çalışma adıyla kalır. **Açılış (`Hud.Studio.cs`, `PlayStudio`), iki parça, ikisi de tasarımcının
 resimlerinden (`Assets/Resources/Studio/`, parçaları `Store/OpeningSource/mkopening.py` ile kesildi):** önce siyah–altın **NexVory Games** açılışı
 (`nex_bg`, `nex_mark`, `nex_markmask`, `nex_title`, `nex_tag`, `nex_foot`): amblem karanlıktan büyüyerek gelir, üstünden tekrar tekrar
@@ -332,7 +333,8 @@ logo için kısa bir giriş) ve film bunlardan birleştirilir: H.264 High 4.0, 3
 
 ## App Store ekran görüntüleri
 
-`Store/Screenshots/<dil>/` içinde her dil (tr, en, de, es, pt) için 7 iPhone (1290x2796, 6,9 inç) ve 7 iPad (2048x2732,
+`Store/Screenshots/<dil>/` içinde her dil (tr, en, de, es, pt) için 7 iPhone (eski ölçü 1290x2796: App Store Connect artık
+6,3 inç 1206x2622 istiyor, bunlar yüklenmez; tam ekran stilini kullan) ve 7 iPad (2048x2732,
 13 inç) görüntüsü: adalar, ekim-biçim, hayvanlar, üret-sat, evcil dostlar, sandık, fener. İki adımda yapılır:
 
 1. Oyunun kendisi çekilir: `AutoShot.Store.cs`, `FARM_STORESHOTS=1` ile büyümüş bir çiftlik kurar (bütün adalar, işçiler,
@@ -344,8 +346,8 @@ logo için kısa bir giriş) ve film bunlardan birleştirilir: H.264 High 4.0, 3
 2. Başlık ve çerçeve eklenir: `python Store/Screenshots/mkshots.py /tmp/raw iphone tr Store/Screenshots/tr` (Pillow gerekir).
    Başlıklar, sahne sırası ve renkler betiğin başındadır.
 
-**Tam ekran stili** (`Store/Screenshots/full/<dil>/`): oyun görüntüsü bütün ekranı kaplar, başlık üstüne biner. Bot ekran
-ölçüsünde ve HUD butonları gizli çeker (`FARM_STOREFULL=1 FARM_SIZE=1290x2796` ya da `2048x2732`; kamera biraz geri çekilir,
+**Tam ekran stili** (`Store/Screenshots/full/<dil>/`, mağazaya yüklenen bu; iPhone 1206x2622, iPad 2048x2732): oyun görüntüsü bütün ekranı kaplar, başlık üstüne biner. Bot ekran
+ölçüsünde ve HUD butonları gizli çeker (`FARM_STOREFULL=1 FARM_SIZE=1206x2622` ya da `2048x2732`; kamera biraz geri çekilir,
 sandık penceresi aşağı kayar), betik sonuna `full` alır: `mkshots.py /tmp/raw iphone tr Store/Screenshots/full/tr full`.
 
 ## Gelir (reklam ve satın alma)
@@ -449,8 +451,8 @@ test modunda bedava veren mağaza kalır.
 
 **Satın alma (`Core/IapStore.cs`, paket `com.unity.purchasing` 5.4.3):** telefonda oyun açılırken `Services.Store` yerine geçer,
 mağazaya bağlanır ve `Balance.Packs` içinde fiyatı olan her paketi ürün olarak ister (`once` olanlar tüketilmeyen, diğerleri
-tüketilen; fiyatsız merdiven adımları ürün değildir). Ürün kimliği App Store Connect'te `com.nexusys.farmland.<paket id>`
-(ör. `com.nexusys.farmland.gems1`), Google Play'de yalnızca paket kimliğidir (`gems1`). Mağazanın gösterdiği yerel fiyat
+tüketilen; fiyatsız merdiven adımları ürün değildir). Ürün kimliği App Store Connect'te `com.nexvory.farmora.<paket id>`
+(ör. `com.nexvory.farmora.gems1`), Google Play'de yalnızca paket kimliğidir (`gems1`). Mağazanın gösterdiği yerel fiyat
 butonlarda görünür. Satın alma mağaza "ödendi" deyince verilir, kayıt yazılır ve ancak ondan sonra mağazaya "tamam" denir:
 oyun ortada kapanırsa ya da ebeveyn onayı (Ask to Buy) sonradan gelirse ürün sonraki açılışta verilir. Oyuncu iptal ederse
 bir şey yazılmaz; hata, onay bekleme ve mağazaya ulaşılamama için ayrı mesaj çıkar (`Hud.StoreFailed`). "Satın alımları
@@ -508,22 +510,22 @@ bekleyenler:
 
 | Ürün kimliği | Tür | Fiyat |
 | --- | --- | --- |
-| `com.nexusys.farmland.starter` | Tüketilmeyen | ₺99,99 |
-| `com.nexusys.farmland.starter_offer` | Tüketilmeyen | ₺49,99 |
-| `com.nexusys.farmland.noads` | Tüketilmeyen | ₺349,99 |
-| `com.nexusys.farmland.unicorn` | Tüketilmeyen | ₺199,99 |
-| `com.nexusys.farmland.car` | Tüketilmeyen | ₺249,99 |
-| `com.nexusys.farmland.season` | Tüketilen | ₺249,99 |
-| `com.nexusys.farmland.gems1` / `gems2` / `gems3` / `gems4` | Tüketilen | ₺59,99 / ₺249,99 / ₺499,99 / ₺899,99 |
-| `com.nexusys.farmland.coins1` / `coins2` | Tüketilen | ₺39,99 / ₺179,99 |
-| `com.nexusys.farmland.piggy` | Tüketilen | ₺119,99 |
-| `com.nexusys.farmland.bundle1` / `bundle2` / `bundle3` | Tüketilen | ₺149,99 / ₺379,99 / ₺799,99 |
-| `com.nexusys.farmland.ticket1` / `ticket5` / `ticket25` / `ticket100` | Tüketilen | ₺19,99 / ₺79,99 / ₺324,99 / ₺999,99 |
-| `com.nexusys.farmland.deal_harvest` / `one6` | Tüketilen | ₺94,99 / ₺94,99 |
-| `com.nexusys.farmland.ladder2` / `ladder3` / `ladder5` / `ladder6` / `ladder_all` | Tüketilen | ₺79,99 / ₺149,99 / ₺149,99 / ₺249,99 / ₺529,99 |
-| `com.nexusys.farmland.king` / `endless0` / `endless1` | Tüketilen | ₺47,99 / ₺149,99 / ₺144,99 |
+| `com.nexvory.farmora.starter` | Tüketilmeyen | ₺99,99 |
+| `com.nexvory.farmora.starter_offer` | Tüketilmeyen | ₺49,99 |
+| `com.nexvory.farmora.noads` | Tüketilmeyen | ₺349,99 |
+| `com.nexvory.farmora.unicorn` | Tüketilmeyen | ₺199,99 |
+| `com.nexvory.farmora.car` | Tüketilmeyen | ₺249,99 |
+| `com.nexvory.farmora.season` | Tüketilen | ₺249,99 |
+| `com.nexvory.farmora.gems1` / `gems2` / `gems3` / `gems4` | Tüketilen | ₺59,99 / ₺249,99 / ₺499,99 / ₺899,99 |
+| `com.nexvory.farmora.coins1` / `coins2` | Tüketilen | ₺39,99 / ₺179,99 |
+| `com.nexvory.farmora.piggy` | Tüketilen | ₺119,99 |
+| `com.nexvory.farmora.bundle1` / `bundle2` / `bundle3` | Tüketilen | ₺149,99 / ₺379,99 / ₺799,99 |
+| `com.nexvory.farmora.ticket1` / `ticket5` / `ticket25` / `ticket100` | Tüketilen | ₺19,99 / ₺79,99 / ₺324,99 / ₺999,99 |
+| `com.nexvory.farmora.deal_harvest` / `one6` | Tüketilen | ₺94,99 / ₺94,99 |
+| `com.nexvory.farmora.ladder2` / `ladder3` / `ladder5` / `ladder6` / `ladder_all` | Tüketilen | ₺79,99 / ₺149,99 / ₺149,99 / ₺249,99 / ₺529,99 |
+| `com.nexvory.farmora.king` / `endless0` / `endless1` | Tüketilen | ₺47,99 / ₺149,99 / ₺144,99 |
 
-(Tablodaki her `/` ayrı bir üründür, kimliğin başına `com.nexusys.farmland.` gelir.) Bir ürün App Store Connect'te yoksa
+(Tablodaki her `/` ayrı bir üründür, kimliğin başına `com.nexvory.farmora.` gelir.) Bir ürün App Store Connect'te yoksa
 yalnızca o ürünün butonu "Mağazaya bağlanılamadı" der; diğerleri çalışır.
 
 **Fiyatların birbirine oranı** (`Balance.cs` içindeki notta da yazıyor): 1 zümrüt en küçük pakette ₺0,30, en büyükte
@@ -550,6 +552,10 @@ Denge ayarlarının hepsi `Assets/Scripts/Data/Balance.cs` içindedir; arazi ve 
   açıldıysa bir daha sorulmaz, test modunda hiç sorulmaz. iOS'ta Apple'ın kendi puanlama penceresi (`SKStoreReviewController`) çağrılır;
   Android'de küçük bir pencere Play Store sayfasını açar (Google'ın uygulama içi penceresi için Play Core
   kütüphanesi gerekir, sonra eklenebilir). iOS'taki "Puan ver" butonu için `services.json` içine `appStoreId` girilir.
+- **Sıralama (`Core/Leaderboard.cs`, yalnızca iOS, Game Center):** oyuncunun seviyesi `farmora_level` kimlikli lider
+  tablosuna gönderilir (oturumdaki ilk seviye atlamada Game Center'a girilir, sonra her seviyede). Ayarlar'daki mavi
+  "Sıralama" butonu tabloyu açar. Tablo App Store Connect'te açılır (Game Center → Leaderboards, aynı kimlikle); Xcode
+  projesine Game Center yetkisini `BuildTools.IosPlist` ekler.
 - **Geri bildirim:** satışta altınlar oyuncudan altın sayacına uçar, XP çubuğu kayarak dolar, sandık / görev / satın
   alma için ayrı sesler vardır, oyuncu biçerken yaprak saçılır.
 - **Nesne havuzu (`Gfx/Pool.cs`):** sırttaki yığın, raflar ve yuvalar, ambar yığını ve traktör balyaları artık nesne
@@ -607,8 +613,10 @@ Mağazaya göndermeden önce:
 
 - **Paket adı / sürüm:** `BuildTools.cs` içindeki `BundleId` (`com.nexusys.farmland`) ve
   Player Settings > Version / Bundle Version Code.
-- **Android:** Player Settings > Publishing Settings'te bir keystore oluşturup seç
-  (imzasız AAB Play Console'a yüklenmez).
+- **Android:** yükleme anahtarı projenin dışında, `~/Keys/FarmoraIslands/` içinde (`upload.keystore` ve şifresini
+  tutan `signing.txt`); `BuildTools.ConfigureSigning` her Android build'inde onu kullanır, dosya yoksa debug anahtarıyla
+  imzalar (Play kabul etmez). **Bu iki dosyanın yedeğini al** (USB / şifreli bulut): Play App Signing açık olduğu için
+  kaybolursa Google destekten yeni yükleme anahtarı istenebilir ama uğraştırır.
 - **iOS:** `Builds/iOS/Unity-iPhone.xcodeproj` > Signing & Capabilities'te Team seç, Archive al.
 - **İkon:** `Assets/Icon/AppIcon.png` (koddan üretildi, istersen değiştir).
 

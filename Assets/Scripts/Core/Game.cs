@@ -90,6 +90,7 @@ public class Game : MonoBehaviour
         Analytics.Init();
         Haptics.Init();
         Rating.Init();
+        Leaderboard.Init();
         Season.Init();
         Deals.Init();
         Notify.Init();

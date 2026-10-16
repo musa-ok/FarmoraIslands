@@ -1,0 +1,45 @@
+=== Spanish (Español) — use for both Spanish (Spain) and Spanish (Mexico) ===
+
+--- App Information page ---
+Name: Farmora Islands
+Subtitle: Crea tu granja en la isla
+
+--- Version page ---
+Promotional Text:
+Nuevas islas, mascotas adorables y el misterio del faro te esperan. ¡Siembra, cosecha y haz crecer la granja de tus sueños!
+
+Description:
+¡Bienvenido a Farmora Islands, una acogedora aventura de granja en islas soleadas!
+
+SIEMBRA, RIEGA, COSECHA
+Cultiva maíz, patatas, fresas, lavanda, uvas, sandías y piñas. Sacude los árboles frutales para conseguir melocotones, peras, limones y fruta del dragón. Cada cosecha hace que tus cultivos valgan más.
+
+CREA TU GRANJA EN LA ISLA
+Compra nuevos terrenos y campos, cruza puentes hacia nuevas islas y convierte cada una en una granja llena de vida, con su propio estilo y cultivos.
+
+ANIMALES ADORABLES
+Cría vacas, gallinas, patos, ovejas y gansos. Recoge leche, huevos y lana y transfórmalos en productos.
+
+PRODUCE Y VENDE
+Hornea pan, elabora lácteos, llena el barco de carga en el puerto y entrega pedidos para ganar grandes recompensas.
+
+CONTRATA TRABAJADORES
+Los trabajadores cultivan por ti y siguen ganando incluso cuando no estás jugando.
+
+MASCOTAS Y VEHÍCULOS
+Adopta un perro, un gato y más mascotas que te ayudan en la granja. Recorre tus islas en scooter, quad o coche.
+
+COFRES Y PREMIOS
+Abre cofres, gira la ruleta, juega a las cartas de la suerte, completa misiones y avanza en el pase de temporada.
+
+RESUELVE EL MISTERIO DEL FARO
+Alguien te espera en el viejo faro. Haz crecer tu granja y descubre cómo termina la historia.
+
+Farmora Islands es gratis. Algunos objetos se pueden comprar con dinero real. El juego contiene anuncios.
+
+Keywords:
+granja,cosecha,pueblo,cultivos,animales,tractor,panadería,huerto,simulador,vacas,frutas,rancho
+
+Support URL: https://musa-ok.github.io/farmora-legal/
+
+Screenshots: Store/Screenshots/full/es  (iphone_* -> iPhone, ipad_* -> iPad 13")

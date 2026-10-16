@@ -1,0 +1,46 @@
+=== Turkish (Türkçe) ===
+
+--- App Information sayfası ---
+Name: Farmora Islands
+Subtitle: Ada Çiftliğini Kur
+
+--- Sürüm sayfası ---
+Promotional Text:
+Yeni adalar, sevimli evcil dostlar ve fenerin gizemi seni bekliyor. Ek, biç ve hayalindeki ada çiftliğini büyüt!
+
+Description:
+Farmora Islands'a hoş geldin! Güneşli adalarda geçen sıcacık bir çiftlik macerası seni bekliyor.
+
+EK, SULA, BİÇ
+Mısır, patates, çilek, lavanta, üzüm, karpuz ve ananas yetiştir. Ağaçları silkeleyip şeftali, armut, limon ve ejder meyvesi topla. Her hasatta ürünlerin daha değerli olur.
+
+ADA ÇİFTLİĞİNİ KUR
+Yeni araziler ve tarlalar satın al, köprülerden geçip yeni adalara ulaş ve her birini kendine özgü görünümü ve ürünleri olan bir çiftliğe dönüştür.
+
+SEVİMLİ HAYVANLAR
+İnek, tavuk, ördek, koyun ve kaz besle. Süt, yumurta ve yün topla, bunları ürünlere dönüştür.
+
+ÜRET VE SAT
+Fırında ekmek pişir, süt ürünleri yap, limandaki yük gemisini doldur ve siparişleri teslim ederek büyük ödüller kazan.
+
+İŞÇİ TUT
+İşçiler senin yerine çalışır, sen oyunda değilken bile kazanmaya devam eder.
+
+EVCİL DOSTLAR VE ARAÇLAR
+Köpek, kedi ve daha fazla evcil dost edin, çiftlikte sana yardım etsinler. Adalarında scooter, ATV ya da arabayla gez.
+
+SANDIKLAR VE ÖDÜLLER
+Sandık aç, çarkı çevir, şans kartlarını oyna, görevleri tamamla ve sezon biletinde ilerle.
+
+FENERİN SIRRINI ÇÖZ
+Eski fenerde biri seni bekliyor. Çiftliğini büyüt ve hikâyenin nasıl bittiğini keşfet.
+
+Farmora Islands ücretsiz oynanır. Bazı ürünler gerçek parayla satın alınabilir. Oyun reklam içerir.
+
+Keywords:
+çiftlik,hasat,köy,tarla,hayvan,ekin,traktör,fırın,bahçe,simülasyon,tycoon,idle,ahır,meyve,inek
+
+Support URL: https://musa-ok.github.io/farmora-legal/
+
+Fotoğraflar: Store/Screenshots/full/tr  (iphone_* -> iPhone, ipad_* -> iPad 13")
+Video: Store/AppPreview/FarmoraIslands_AppPreview_TR_886x1920.mp4 (iPhone bölümüne, yazıları Türkçe)

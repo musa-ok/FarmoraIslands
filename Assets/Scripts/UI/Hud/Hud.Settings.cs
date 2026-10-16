@@ -59,20 +59,21 @@ public partial class Hud
         RowIcon(win.GetChild(win.childCount - 1), UIKit.Cross, UIKit.Pink, 70);
         float fy = -150 - 6 * 166 + 20;
         {
-            // rating, privacy, terms and support open outside the game; the last three show only if they are filled in services.json
-            string[] keys = { "rate", "privacy", "terms", "support" };
-            string[] urls = { Rating.StoreUrl, cfg.privacyUrl, cfg.termsUrl, string.IsNullOrEmpty(cfg.supportEmail) ? "" : "mailto:" + cfg.supportEmail };
+            // rating, privacy, terms and support open outside the game; the last three show only if they are filled in services.json.
+            // The leaderboard (Game Center, iOS only) opens over the game.
+            string[] keys = { "rate", "leaderboard", "privacy", "terms", "support" };
+            string[] urls = { Rating.StoreUrl, Leaderboard.Available ? "gamecenter" : "", cfg.privacyUrl, cfg.termsUrl, string.IsNullOrEmpty(cfg.supportEmail) ? "" : "mailto:" + cfg.supportEmail };
             int shown = 0; foreach (string u in urls) if (!string.IsNullOrEmpty(u)) shown++;
-            float step = shown > 3 ? 214 : 270, wide = shown > 3 ? 200 : 250;
+            float step = shown > 4 ? 172 : shown > 3 ? 214 : 270, wide = shown > 4 ? 162 : shown > 3 ? 200 : 250;
             int k = 0;
             for (int i = 0; i < urls.Length; i++)
             {
                 if (string.IsNullOrEmpty(urls[i])) continue;
-                string url = urls[i]; bool rate = i == 0;
+                string url = urls[i]; bool rate = i == 0, board = i == 1;
                 RectTransform lf;
-                UIKit.Button("link" + i, win, TC, MC, new Vector2((k - (shown - 1) * 0.5f) * step, fy - 34), new Vector2(wide, 84), rate ? UIKit.Orange : UIKit.Grey, rate ? UIKit.OrangeDark : UIKit.GreyDark, 22,
-                    () => { if (rate) Rating.Open(); else Application.OpenURL(url); }, out lf);
-                UIKit.Label("t", lf, Loc.T(keys[i]), shown > 3 ? 30 : 34, Color.white, TextAnchor.MiddleCenter, new Vector2(0, 2), new Vector2(wide - 10, 50));
+                UIKit.Button("link" + i, win, TC, MC, new Vector2((k - (shown - 1) * 0.5f) * step, fy - 34), new Vector2(wide, 84), rate ? UIKit.Orange : board ? UIKit.Blue : UIKit.Grey, rate ? UIKit.OrangeDark : board ? UIKit.BlueDark : UIKit.GreyDark, 22,
+                    () => { if (rate) Rating.Open(); else if (board) Leaderboard.Show(); else Application.OpenURL(url); }, out lf);
+                UIKit.Label("t", lf, Loc.T(keys[i]), shown > 4 ? 26 : shown > 3 ? 30 : 34, Color.white, TextAnchor.MiddleCenter, new Vector2(0, 2), new Vector2(wide - 10, 50));
                 k++;
             }
             fy -= 110;

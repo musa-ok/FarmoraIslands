@@ -160,6 +160,7 @@ public static partial class Loc
         { "restore_done", "Käufe wiederhergestellt" },
         { "restore_none", "Nichts wiederherzustellen" },
         { "privacy", "Datenschutz" },
+        { "leaderboard", "Rangliste" },
         { "terms", "AGB" },
         { "support", "Hilfe" },
         { "reset_btn", "Löschen" },

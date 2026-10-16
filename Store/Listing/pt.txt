@@ -1,0 +1,45 @@
+=== Portuguese (Português) — use for both Portuguese (Brazil) and Portuguese (Portugal) ===
+
+--- App Information page ---
+Name: Farmora Islands
+Subtitle: Crie sua fazenda na ilha
+
+--- Version page ---
+Promotional Text:
+Novas ilhas, pets fofos e o mistério do farol esperam por você. Plante, colha e faça crescer a fazenda dos seus sonhos!
+
+Description:
+Bem-vindo a Farmora Islands, uma aventura aconchegante de fazenda em ilhas ensolaradas!
+
+PLANTE, REGUE, COLHA
+Cultive milho, batata, morango, lavanda, uva, melancia e abacaxi. Sacuda as árvores frutíferas para colher pêssegos, peras, limões e pitaias. A cada colheita, suas plantações valem mais.
+
+CRIE SUA FAZENDA NA ILHA
+Compre novos terrenos e campos, atravesse pontes para novas ilhas e transforme cada uma em uma fazenda movimentada, com visual e plantações próprios.
+
+ANIMAIS FOFOS
+Crie vacas, galinhas, patos, ovelhas e gansos. Colete leite, ovos e lã e transforme tudo em produtos.
+
+PRODUZA E VENDA
+Asse pão, faça laticínios, encha o navio de carga no porto e entregue pedidos para ganhar grandes recompensas.
+
+CONTRATE TRABALHADORES
+Os trabalhadores cuidam da fazenda por você e continuam ganhando mesmo quando você não está jogando.
+
+PETS E VEÍCULOS
+Adote um cachorro, um gato e outros pets que ajudam na fazenda. Passeie pelas ilhas de patinete, quadriciclo ou carro.
+
+BAÚS E RECOMPENSAS
+Abra baús, gire a roleta, jogue as cartas da sorte, complete missões e avance no passe de temporada.
+
+DESVENDE O MISTÉRIO DO FAROL
+Alguém está esperando no velho farol. Faça sua fazenda crescer e descubra como a história termina.
+
+Farmora Islands é gratuito. Alguns itens podem ser comprados com dinheiro real. O jogo contém anúncios.
+
+Keywords:
+fazenda,colheita,vila,plantação,animais,trator,padaria,horta,simulador,vacas,frutas,rancho
+
+Support URL: https://musa-ok.github.io/farmora-legal/
+
+Screenshots: Store/Screenshots/full/pt  (iphone_* -> iPhone, ipad_* -> iPad 13")

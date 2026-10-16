@@ -1,0 +1,46 @@
+=== English (U.S.) — primary language ===
+
+--- App Information page ---
+Name: Farmora Islands
+Subtitle: Build Your Island Farm
+
+--- Version page ---
+Promotional Text:
+New islands, cute pets and a lighthouse mystery are waiting. Plant, harvest and grow the island farm of your dreams!
+
+Description:
+Welcome to Farmora Islands, a cozy farming adventure across sunny islands!
+
+PLANT, WATER, HARVEST
+Grow corn, potatoes, strawberries, lavender, grapes, watermelons and pineapples. Shake fruit trees for peaches, pears, lemons and dragon fruit. Every harvest makes your crops worth more.
+
+BUILD YOUR ISLAND FARM
+Buy new land and fields, cross bridges to new islands and turn each one into a busy farm with its own look and crops.
+
+ADORABLE ANIMALS
+Raise cows, chickens, ducks, sheep and geese. Collect milk, eggs and wool and turn them into goods.
+
+PRODUCE AND SELL
+Bake bread, make dairy products, fill the cargo ship at the harbor and deliver orders for big rewards.
+
+HIRE WORKERS
+Workers farm for you and keep earning even while you are away.
+
+PETS AND VEHICLES
+Adopt a dog, a cat and more pets who help you on the farm. Ride a scooter, a quad bike or a car around your islands.
+
+CHESTS AND REWARDS
+Open chests, spin the wheel, play lucky cards, complete quests and climb the season pass.
+
+SOLVE THE LIGHTHOUSE MYSTERY
+Someone is waiting at the old lighthouse. Grow your farm and find out how the story ends.
+
+Farmora Islands is free to play. Some items can be bought with real money. The game contains ads.
+
+Keywords:
+farming,harvest,village,crops,animals,idle,tycoon,cozy,garden,ranch,barn,simulator,tractor,bakery
+
+Support URL: https://musa-ok.github.io/farmora-legal/
+Copyright: 2026 NexVory Games
+
+Screenshots: Store/Screenshots/full/en  (iphone_* -> iPhone, ipad_* -> iPad 13")
