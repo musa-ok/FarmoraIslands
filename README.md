@@ -499,7 +499,7 @@ bekleyenler:
 4. **Gizlilik politikası ve destek sayfası: yayında.** Kaynakları `Store/Legal/` (Türkçe + İngilizce), yayın yeri GitHub'da
    `musa-ok/farmora-legal` reposu (GitHub Pages): destek https://musa-ok.github.io/farmora-legal/ , gizlilik
    https://musa-ok.github.io/farmora-legal/privacy.html . Değiştirince dosyaları o repoya kopyalayıp push et.
-   `services.json`'da gizlilik linki ve destek e-postası (nexusys.dev@gmail.com) dolu; Ayarlar'da butonları çıkar.
+   `services.json`'da gizlilik linki ve destek e-postası (nexvorygames@gmail.com) dolu; Ayarlar'da butonları çıkar.
 5. **`services.json`: `"testMode": false` ve `ads.testUnits: false` yapıldı** (gerçek reklam). Kendi telefonunu AdMob'da
    deneme cihazı olarak kaydet: kendi gerçek reklamına basmak hesabı kapattırır. Ayarlar'daki para veren TEST butonu
    kaldırıldı. `appStoreId` (App Store Connect > Uygulama Bilgileri > Apple Kimliği) girilince Ayarlar'da "Puan ver" çıkar.
