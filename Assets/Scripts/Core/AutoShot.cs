@@ -515,21 +515,30 @@ public partial class AutoShot : MonoBehaviour
         }
         if (Environment.GetEnvironmentVariable("FARM_QUICK") == "29")
         {
-            // lucky cards: a run ended by a bomb after five safe cards (the pot is paid, nothing is lost), a run played to
-            // the end, and the odds measured
+            // lucky cards: five stages played on safe cards (the fifth with no bomb), a bomb on stage 6 (the emeralds gathered
+            // are paid), a run played to the end, and the odds measured
             yield return Wait(3.2f); g.hud.Close();
             string cw = "safe/popups/popup_cards/win/";
             System.Action<string> cClick = path => { var tr = g.hud.transform.Find(path); if (tr != null) tr.GetComponent<UnityEngine.UI.Button>().onClick.Invoke(); else Debug.Log("[CardTest] MISSING " + path); };
+            System.Func<int> safeCard = () => { for (int c = 0; c < 4; c++) if (Cards.PrizeAt(c) > 0) return c; return 0; };
             Debug.Log("[CardTest] a button on the screen=" + (g.hud.transform.Find("safe/main/cards") != null) + " | tickets at the start " + Cards.Tickets);
             g.hud.OpenCards(); yield return Wait(0.7f); yield return Shot("cards_a_start");
             cClick(cw + "start"); yield return Wait(0.7f); yield return Shot("cards_b_stage1");
-            int k0 = Save.D.coins, kg0 = Save.D.gems;
-            for (int s = 1; s <= 5; s++) { cClick(cw + "card" + ((Cards.BombAt + 1) % 4)); yield return Wait(1.5f); if (s == 3) yield return Shot("cards_c_stage4"); }
+            string deal1 = Cards.PrizeAt(0) + "," + Cards.PrizeAt(1) + "," + Cards.PrizeAt(2) + "," + Cards.PrizeAt(3);
+            int kg0 = Save.D.gems, sum = 0;
+            for (int s = 1; s <= 5; s++)
+            {
+                if (s == 5) yield return Shot("cards_c2_golden");
+                if (s == 5) Debug.Log("[CardTest] stage 5 cards: " + Cards.PrizeAt(0) + "," + Cards.PrizeAt(1) + "," + Cards.PrizeAt(2) + "," + Cards.PrizeAt(3) + " (bomb at " + Cards.BombAt + ")");
+                int c = safeCard(); sum += Cards.PrizeAt(c);
+                cClick(cw + "card" + c); yield return Wait(1.5f);
+                if (s == 3) yield return Shot("cards_c_stage4");
+            }
             yield return Shot("cards_d_stage6");
-            int potC = Cards.PotCoins(Cards.Cleared), potG = Cards.PotGems(Cards.Cleared);
-            Debug.Log("[CardTest] five safe cards: still playing=" + Cards.Active + " on stage " + Cards.Stage + ", pot " + potC + " coins + " + potG + " emeralds (unit " + Save.D.cardUnit + ")");
+            Debug.Log("[CardTest] stage 1 cards were " + deal1 + " | five safe cards: on stage " + Cards.Stage + ", pot " + Cards.Pot + " (picked " + sum + ")");
+            int pot6 = Cards.Pot;
             cClick(cw + "card" + Cards.BombAt); yield return Wait(1.9f); yield return Shot("cards_f_bomb");
-            Debug.Log("[CardTest] bomb on stage 6: pot paid coins +" + (Save.D.coins - k0) + " (expected " + potC + "), emeralds +" + (Save.D.gems - kg0) + " (expected " + potG + "), run over=" + !Cards.Active + ", tickets left " + Cards.Tickets);
+            Debug.Log("[CardTest] bomb on stage 6: emeralds +" + (Save.D.gems - kg0) + " (expected " + pot6 + "), run over=" + !Cards.Active + ", tickets left " + Cards.Tickets);
             // no ticket: buy one, or watch three videos (one ticket a day)
             g.hud.OpenCards(); yield return Wait(0.6f); yield return Shot("cards_e2_no_ticket");
             int zTk0 = Cards.Tickets; bool zA1 = Cards.WatchedAd(), zA2 = Cards.WatchedAd(), zA3 = Cards.WatchedAd(), zA4 = Cards.WatchedAd();
@@ -544,28 +553,36 @@ public partial class AutoShot : MonoBehaviour
             yield return Shot("cards_e_after");
             // a run to the end: safe cards all the way
             Cards.Start(); g.hud.OpenCards(); yield return Wait(0.6f);
-            int kc4 = Save.D.coins, kg4 = Save.D.gems, kch4 = Chests.Owned(ChestKind.Gold);
-            int expC = 0, expG = 0;
+            int kc4 = Save.D.coins, kg4 = Save.D.gems, kch4 = Chests.Owned(ChestKind.Gold), cGot = 0;
             for (int s = 1; s <= Balance.CardStages; s++)
             {
-                if (s == Balance.CardStages) { expC = Cards.PotCoins(Balance.CardStages) + Cards.GrandCoins; expG = Cards.PotGems(Balance.CardStages) + Balance.CardGrandGems; }
-                cClick(cw + "card" + ((Cards.BombAt + 1) % 4)); yield return Wait(1.3f);
+                int c = safeCard(); cGot += Cards.PrizeAt(c);
+                cClick(cw + "card" + c); yield return Wait(1.3f);
                 if (s == 12) yield return Shot("cards_g_stage13");
             }
             yield return Wait(0.6f); yield return Shot("cards_h_grand");
-            Debug.Log("[CardTest] all twenty cleared: coins +" + (Save.D.coins - kc4) + " (expected " + expC + "), emeralds +" + (Save.D.gems - kg4) + " (expected " + expG + "), gold chests +" + (Chests.Owned(ChestKind.Gold) - kch4) + " | run over=" + !Cards.Active + ", tickets left " + Cards.Tickets);
+            Debug.Log("[CardTest] all twenty cleared: emeralds +" + (Save.D.gems - kg4) + " (expected " + (cGot + Balance.CardGrandGems) + "), coins +" + (Save.D.coins - kc4) + ", gold chests +" + (Chests.Owned(ChestKind.Gold) - kch4) + " | run over=" + !Cards.Active + ", tickets left " + Cards.Tickets);
             g.hud.Close();
-            // the odds: a card turned zAt random, many times
-            int zBombs = 0, zN = 40000; int[] zAt = new int[4];
+            // the odds: a card turned at random on the first stage, many times; and whole runs played at random
+            int zBombs = 0, zN = 40000; int[] zSeen = new int[11];
             int kc5 = Save.D.coins, kg5 = Save.D.gems; int zDay = Save.D.cardTickets;
             for (int i = 0; i < zN; i++)
             {
-                Save.D.cardTickets = 1; Cards.Start(); zAt[Cards.BombAt]++;
-                if (Cards.Pick(UnityEngine.Random.Range(0, 4)) == Cards.Result.Bomb) zBombs++;
-                else Save.D.cardStage = 0;
+                Save.D.cardTickets = 1; Cards.Start();
+                int pz = Cards.PrizeAt(UnityEngine.Random.Range(0, 4)); zSeen[pz]++;
+                if (pz == 0) zBombs++;
+                Save.D.cardStage = 0;
+            }
+            long zTotal = 0; int zRuns = 20000;
+            for (int i = 0; i < zRuns; i++)
+            {
+                Save.D.cardTickets = 1; Cards.Start(); int zBefore = Save.D.gems;
+                while (Cards.Active) Cards.Pick(UnityEngine.Random.Range(0, 4));
+                zTotal += Save.D.gems - zBefore;
             }
             Save.D.cardTickets = zDay; Save.D.coins = kc5; Save.D.gems = kg5;
-            Debug.Log("[CardTest] " + zN + " cards turned: bomb " + (100f * zBombs / zN).ToString("0.0") + "% (written 25%) | where the bomb lay: " + zAt[0] + " " + zAt[1] + " " + zAt[2] + " " + zAt[3]);
+            Debug.Log("[CardTest] " + zN + " cards turned on stage 1: bomb " + (100f * zBombs / zN).ToString("0.0") + "%, 1: " + (100f * zSeen[1] / zN).ToString("0.0") + "%, 3: " + (100f * zSeen[3] / zN).ToString("0.0") + "%, 10: " + (100f * zSeen[10] / zN).ToString("0.0") + "% (written 25% each)"
+                + " | " + zRuns + " runs played at random: " + (zTotal / (float)zRuns).ToString("0.0") + " emeralds a ticket on average");
             Quit(); yield break;
         }
         if (Environment.GetEnvironmentVariable("FARM_QUICK") == "30")

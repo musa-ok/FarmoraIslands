@@ -52,7 +52,7 @@ public static class Balance
     {
         if (Price.Length != ItemCount) Debug.LogError("Balance.Price has " + Price.Length + " entries for " + ItemCount + " items");
         if (GrowTime.Length != Crops.Length) Debug.LogError("Balance.GrowTime does not match Balance.Crops");
-        if (CardCoins.Length != CardStages || CardGems.Length != CardStages) Debug.LogError("Balance.CardCoins / CardGems must have one entry per stage");
+        if (CardPrizes.Length != CardCount) Debug.LogError("Balance.CardPrizes must have one prize per card");
         if (WorkerHireCost.Length != Crops.Length) Debug.LogError("Balance.WorkerHireCost does not match Balance.Crops");
         if (StorageCap.Length != StorageMaxLevel + 1) Debug.LogError("Balance.StorageCap does not match StorageMaxLevel");
         if (Upgrade(Up.Storage).max != StorageMaxLevel) Debug.LogError("The Storage node of Balance.Upgrades does not match StorageMaxLevel");
@@ -567,9 +567,10 @@ public static class Balance
     /// <summary>The endless chains: points a paid / a free card brings, and how many fill the bar.</summary>
     public static readonly int[] DealEndlessPaidPts = { 20, 15 }, DealEndlessFreePts = { 5, 5 }, DealEndlessGoal = { 20, 10 };
     public static readonly int[] ChestTicketChance = { 1, 30, 50 };
-    /// <summary>What each stage adds to the pot: coins (in coin units, Daily.CoinUnit, taken when the run starts) and emeralds.</summary>
-    public static readonly int[] CardCoins = { 2, 2, 3, 3, 5, 5, 6, 7, 8, 10, 12, 14, 16, 18, 25, 30, 35, 40, 50, 80 };
-    public static readonly int[] CardGems = { 0, 0, 0, 0, 10, 0, 0, 0, 0, 25, 0, 0, 0, 0, 50, 0, 0, 0, 0, 0 };
+    /// <summary>The emeralds under the four cards of a stage, shuffled; 0 is the bomb. A ticket brings about 23 on average.</summary>
+    public static readonly int[] CardPrizes = { 0, 1, 3, 10 };
+    /// <summary>What every card holds in stages 5, 10, 15 and 20 (no bomb there).</summary>
+    public const int CardTopPrize = 10;
     /// <summary>The big prize for clearing all twenty, on top of the pot.</summary>
     public const int CardGrandGems = 500, CardGrandChests = 2, CardGrandCoins = 300;
 

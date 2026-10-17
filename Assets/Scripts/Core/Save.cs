@@ -60,6 +60,7 @@ public class SaveData
     public int costume = 0, workerCostume = -1;
     // lucky cards: the run in progress (stage 0 = none), and today's runs
     public int cardStage, cardBomb, cardRevives, cardUnit, cardAdDay = -1, cardAds;
+    public int cardDeal, cardPot;       // the prizes under this stage's four cards (Cards.Deal), and the emeralds gathered in the run
     public int cardTickets = Balance.CardStartTickets;
     // the special offers (Deals): their state, and which came up by themselves when
     public long dHarvestUntil; public int dHarvestDay = -1, dLadderWeek = -1, dLadderStep, dKingRound = -1, dKingTaken, dKingPicks;
