@@ -2,9 +2,9 @@ using UnityEngine;
 
 /// <summary>
 /// Lucky cards: the rules and the run in progress (kept in the save, so that a run survives closing the game).
-/// Twenty stages of four cards, one a bomb. A safe card moves on and adds to the pot; after stages 5, 10 and 15 the
-/// pot may be taken; stage 20 pays the pot and the big prize. A bomb ends the run and loses the pot, unless the
-/// player goes on for emeralds (Balance.CardReviveGems, doubling each time in the same run). The numbers are in Balance.
+/// Twenty stages of four cards, one a bomb. A safe card moves on and adds to the pot; stage 20 pays the pot and the big
+/// prize. A bomb ends the run and pays the pot gathered so far: nothing is ever lost, so there is no betting (the App
+/// Store does not allow simulated gambling from an individual developer's account). The numbers are in Balance.
 /// </summary>
 public static class Cards
 {
@@ -15,12 +15,10 @@ public static class Cards
     /// <summary>The stage being played (1..20); 0 when no run is on.</summary>
     public static int Stage => D.cardStage;
     /// <summary>Stages cleared in this run.</summary>
-    public static int Cleared => D.cardWait ? D.cardStage - 1 : Mathf.Max(0, D.cardStage - 1);
-    /// <summary>Waiting for the choice after a checkpoint: take the pot, or go on.</summary>
-    public static bool Waiting => Active && D.cardWait;
-    /// <summary>A bomb came up: go on for emeralds, or give up.</summary>
-    public static bool Lost => Active && D.cardLost;
-    public static int ReviveCost => Balance.CardReviveGems * (1 << Mathf.Clamp(D.cardRevives, 0, 12));
+    public static int Cleared => Mathf.Max(0, D.cardStage - 1);
+    /// <summary>What the last bomb paid out (the pot gathered until then).</summary>
+    public static int LastCoins { get; private set; }
+    public static int LastGems { get; private set; }
     /// <summary>Tickets in hand: a run takes one.</summary>
     public static int Tickets => D.cardTickets;
     public static void GiveTickets(int n) { if (n <= 0) return; D.cardTickets += n; Save.Dirty(); }
@@ -38,6 +36,7 @@ public static class Cards
         GiveTickets(1);
         return true;
     }
+    /// <summary>The stages that also pay emeralds (5, 10, 15): marked on the road.</summary>
     public static bool IsCheckpoint(int stage) { return stage % Balance.CardCheckEvery == 0; }
     /// <summary>Where the bomb lies in this stage (for the test bot).</summary>
     public static int BombAt => D.cardBomb;
@@ -53,18 +52,35 @@ public static class Cards
     {
         if (Active || D.cardTickets <= 0) return false;
         D.cardTickets--;
-        D.cardStage = 1; D.cardRevives = 0; D.cardWait = false; D.cardLost = false; D.cardUnit = Daily.CoinUnit;
+        D.cardStage = 1; D.cardWait = false; D.cardLost = false; D.cardUnit = Daily.CoinUnit;
         Deal();
         return true;
     }
 
     static void Deal() { D.cardBomb = Random.Range(0, Balance.CardCount); Save.Dirty(); }
 
+    /// <summary>A run saved by an older version, waiting at a checkpoint or after a bomb, is brought to the new rules:
+    /// the waiting one goes on, the bombed one is paid its pot.</summary>
+    public static void Settle()
+    {
+        if (!Active) return;
+        if (D.cardLost) { Pay(PotCoins(Cleared), PotGems(Cleared)); End(); }
+        else if (D.cardWait) { D.cardWait = false; Save.Dirty(); }
+    }
+
     /// <summary>Turns a card over.</summary>
     public static Result Pick(int card)
     {
-        if (!Active || D.cardWait || D.cardLost) return Result.None;
-        if (card == D.cardBomb) { D.cardLost = true; Save.Dirty(); return Result.Bomb; }
+        Settle();
+        if (!Active) return Result.None;
+        if (card == D.cardBomb)
+        {
+            // the run ends, and the pot gathered so far is the player's
+            LastCoins = PotCoins(Cleared); LastGems = PotGems(Cleared);
+            Pay(LastCoins, LastGems);
+            End();
+            return Result.Bomb;
+        }
         int cleared = D.cardStage;
         if (cleared >= Balance.CardStages)
         {
@@ -75,36 +91,9 @@ public static class Cards
             return Result.Grand;
         }
         D.cardStage++;
-        if (IsCheckpoint(cleared)) D.cardWait = true;
         Deal();
-        return D.cardWait ? Result.Checkpoint : Result.Safe;
+        return IsCheckpoint(cleared) ? Result.Checkpoint : Result.Safe;
     }
-
-    /// <summary>At a checkpoint: take the pot home and end the run.</summary>
-    public static bool CashOut()
-    {
-        if (!Waiting) return false;
-        int cleared = D.cardStage - 1;
-        Pay(PotCoins(cleared), PotGems(cleared));
-        End();
-        return true;
-    }
-
-    /// <summary>At a checkpoint: risk the pot on the next stages.</summary>
-    public static void GoOn() { if (Waiting) { D.cardWait = false; Save.Dirty(); } }
-
-    /// <summary>After a bomb: pay emeralds and play the same stage again (with the pot kept). False if the emeralds are short.</summary>
-    public static bool Revive()
-    {
-        if (!Lost) return false;
-        if (!Game.I.SpendGems(ReviveCost)) return false;
-        D.cardRevives++; D.cardLost = false;
-        Deal();
-        return true;
-    }
-
-    /// <summary>After a bomb: give up; the pot is lost.</summary>
-    public static void GiveUp() { if (Lost) End(); }
 
     static void Pay(int coins, int gems)
     {

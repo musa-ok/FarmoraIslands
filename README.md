@@ -243,10 +243,11 @@ Yukarıdaki maliyet ve ölçüm satırlarından sonra değişenler (bunlar geçe
   zıplar. Sandıkların altında o noktada birikmiş ödül yazar. Üstte biriken ödül, altta tahta panoda dört kart (ya da o anki seçim).
   Bedava tur ya da yarım tur varsa butonda kırmızı nokta yanar.
 - **Kurallar:** her aşamada 4 kart kapalı gelir, **1'i bomba** (%25, sayfada yazılı). Güvenli kart ödülü biriktirir ve bir sonraki
-  aşamaya geçer. **5, 10 ve 15. aşamadan sonra** "Ödülü al" (alıp çıkmak) ya da "Devam et". **20. aşamayı geçen** biriken ödülün
-  üstüne **büyük ödülü** alır: 500 zümrüt + 2 Altın Sandık + 300 altın birimi.
-- **Bomba:** biriken ödül gider; ya da **zümrütle devam** edilir (aynı aşama yeniden karılır, ödül korunur): ilk seferde **200**,
-  aynı turda sonra **400, 800 …** "Vazgeç" turu bitirir.
+  aşamaya geçer. **20. aşamayı geçen** biriken ödülün üstüne **büyük ödülü** alır: 500 zümrüt + 2 Altın Sandık + 300 altın birimi.
+- **Bomba (build 39):** tur biter ve **o ana kadar biriken ödül oyuncuya verilir**; hiçbir şey kaybedilmez. Eskiden bomba ödülü
+  götürüyor, zümrütle devam ve 5/10/15'te "al ya da devam et" seçimi vardı: Apple bu "riske at" yapısını kumar benzeri sayıyor ve
+  kumar benzeri içeriği bireysel geliştirici hesabından yayınlatmıyor (yaş formunda Simulated Gambling: None). Eski sürümden kalan,
+  seçim ya da bomba ekranında bekleyen tur `Cards.Settle()` ile yeni kurala getirilir.
 - **Biriken ödül:** aşama başına altın birimi `CardCoins` (tur başlarken `Daily.CoinUnit` ile çarpılır) ve 5/10/15. aşamada
   10/25/50 zümrüt (`CardGems`). Yeni çiftlikte 5. aşamada 750 altın + 10 zümrüt; 20'nin tamamı 33.550 altın + 585 zümrüt.
 - **Bilet (build 33):** her tur **1 bilet** ister (`Cards.Tickets`, `Save.D.cardTickets`). Oyuna başlarken **1 bilet** verilir, günlük

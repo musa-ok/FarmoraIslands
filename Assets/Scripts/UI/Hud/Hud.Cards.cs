@@ -108,7 +108,7 @@ public partial class Hud
 
     void PickCard(int i)
     {
-        if (cardBusy || !Cards.Active || Cards.Waiting || Cards.Lost || popup == null) return;
+        if (cardBusy || !Cards.Active || popup == null) return;
         int bomb = Cards.BombAt, stage = Cards.Stage, unit = Save.D.cardUnit;
         var res = Cards.Pick(i);
         if (res == Cards.Result.None) return;
@@ -155,6 +155,16 @@ public partial class Hud
         {
             cardBusy = false;
             if (popupKind == "cards") Reopen(BuildCards);
+            if (res == Cards.Result.Bomb)
+            {
+                // the run is over, and the pot gathered so far is paid out
+                if (Cards.LastCoins > 0 || Cards.LastGems > 0)
+                {
+                    Sfx.Cash(); Haptics.Success();
+                    Toast(Loc.T("cards_paid") + "  +" + Loc.Num(Cards.LastCoins) + " " + Loc.T("coins_word") + (Cards.LastGems > 0 ? "  +" + Cards.LastGems + " " + Loc.T("gems_word") : ""));
+                }
+                else Toast(Loc.T("cards_boom"));
+            }
             if (res == Cards.Result.Grand)
             {
                 Sfx.LevelUp(); Haptics.Success(); Fx.Confetti(Game.I.player.Chest + Vector3.up, 90);
@@ -177,6 +187,7 @@ public partial class Hud
     void BuildCards()
     {
         var g = Game.I;
+        Cards.Settle();
         Shut();
         popupKind = "cards"; popupModal = true;
         var root = UIKit.Fill("popup_cards", popupLayer);
@@ -185,7 +196,7 @@ public partial class Hud
         var win = UIKit.Fill("win", root);
         float W = Mathf.Max(1000f, win.rect.width), H = Mathf.Max(1700f, win.rect.height);
         bool active = Cards.Active;
-        int cleared = active ? Cards.Cleared : 0, now = active && !Cards.Waiting ? Cards.Stage : -1;
+        int cleared = active ? Cards.Cleared : 0, now = active ? Cards.Stage : -1;
         System.Func<float, float> top = y => H * 0.5f - y;           // y measured down from the top of the page
         System.Func<float, float> bottom = y => -H * 0.5f + y;       // y measured up from the bottom
 
@@ -275,8 +286,8 @@ public partial class Hud
             }
         }
 
-        // ---- the farmer, on the stage being played (or the chest just reached); he hops on when a stage is passed
-        int standOn = !active ? 1 : Cards.Waiting ? Mathf.Max(1, cleared) : Cards.Stage;
+        // ---- the farmer, on the stage being played; he hops on when a stage is passed
+        int standOn = !active ? 1 : Cards.Stage;
         var hero = UIKit.Rect("hero", win, MC, new Vector2(0.5f, 0.1f), StageAt(standOn) + new Vector2(0, 20), new Vector2(130, 150));
         UIKit.Icon("shadow", hero, UIKit.Dot, new Vector2(0, -60), 70, new Color(0, 0, 0, 0.25f)).rectTransform.sizeDelta = new Vector2(80, 26);
         UIKit.Icon("ring", hero, UIKit.Dot, new Vector2(0, 18), 122, Color.white);
@@ -319,13 +330,12 @@ public partial class Hud
         UIKit.Panel("board", win, MC, MC, new Vector2(0, boardY), new Vector2(W - 24, 590), Plank, 44, true);
         for (int gI = 0; gI < 3; gI++) UIKit.Panel("grain", win, MC, MC, new Vector2((gI - 1) * 40, boardY + 190 - gI * 170), new Vector2(W - 140, 8), new Color(1f, 0.85f, 0.6f, 0.18f), 4);
         var sign = UIKit.Panel("sign", win, MC, MC, new Vector2(0, boardY + 248), new Vector2(760, 76), new Color32(0xFF, 0xF4, 0xDA, 255), 38).transform;
-        string msg = !active ? Loc.T("cards_rule1") : Cards.Waiting ? Loc.T("cards_check") : Cards.Lost ? Loc.T("cards_boom") : string.Format(Loc.T("cards_pick"), Cards.Stage);
-        var mt = UIKit.Label("msg", sign, msg, 38, Cards.Lost ? new Color32(0xC8, 0x2A, 0x2A, 255) : UIKit.Ink, TextAnchor.MiddleCenter, new Vector2(0, 2), new Vector2(740, 70));
+        string msg = !active ? Loc.T("cards_rule1") : string.Format(Loc.T("cards_pick"), Cards.Stage);
+        var mt = UIKit.Label("msg", sign, msg, 38, UIKit.Ink, TextAnchor.MiddleCenter, new Vector2(0, 2), new Vector2(740, 70));
         if (mt.preferredWidth > 730f) mt.fontSize = Mathf.FloorToInt(38f * 730f / mt.preferredWidth);
         var odds = UIKit.Label("odds", win, Loc.T("cards_odds"), 27, new Color(1f, 0.93f, 0.8f, 1f), TextAnchor.MiddleCenter, new Vector2(0, boardY - 262), new Vector2(W - 60, 40));
 
-        bool live = active && !Cards.Waiting && !Cards.Lost;
-        if (live)
+        if (active)
         {
             for (int i = 0; i < Balance.CardCount; i++) CardBackFace(win, i, -318 + i * 212, boardY + 14, true);
         }
@@ -375,49 +385,6 @@ public partial class Hud
                     for (int k = 0; k < Balance.CardAdsPerTicket; k++) UIKit.Icon("v" + k, f, UIKit.Dot, new Vector2(-10 + k * 46, -28), 30, k < Cards.AdsToday ? Color.white : new Color(1f, 1f, 1f, 0.3f));
                 }
             }
-        }
-        else if (Cards.Waiting)
-        {
-            // a chest reached: take the pot home, or risk it on the next five
-            UIKit.Icon("chest", win, Icons.Get("chestopen1"), new Vector2(-300, boardY + 80), 170);
-            UIKit.Label("pl", win, Loc.T("cards_pot"), 32, new Color(1f, 0.93f, 0.8f, 1f), TextAnchor.MiddleLeft, new Vector2(60, boardY + 140), new Vector2(520, 44));
-            UIKit.Icon("c", win, Icons.Get("coin"), new Vector2(-150, boardY + 76), 64);
-            Bold(UIKit.Label("cn", win, Loc.Num(Cards.PotCoins(cleared)), 56, Color.white, TextAnchor.MiddleLeft, new Vector2(10, boardY + 78), new Vector2(250, 70)), PlankDark, 3f);
-            UIKit.Icon("g", win, Icons.Get("gem"), new Vector2(190, boardY + 76), 60);
-            Bold(UIKit.Label("gn", win, Loc.Num(Cards.PotGems(cleared)), 56, Color.white, TextAnchor.MiddleLeft, new Vector2(330, boardY + 78), new Vector2(200, 70)), PlankDark, 3f);
-            UIKit.Label("risk", win, Loc.T("cards_risk"), 30, new Color32(0xFF, 0xD6, 0xC8, 255), TextAnchor.MiddleCenter, new Vector2(0, boardY - 20), new Vector2(W - 80, 44));
-            UIKit.Button("take", win, MC, MC, new Vector2(-216, boardY - 160), new Vector2(400, 140), UIKit.Green, UIKit.GreenDark, 34, () =>
-            {
-                int coins = Cards.PotCoins(Cards.Cleared), gems = Cards.PotGems(Cards.Cleared);
-                if (!Cards.CashOut()) return;
-                Sfx.Cash(); Haptics.Success(); Fx.Confetti(g.player.Chest + Vector3.up, 50);
-                Toast("+" + Loc.Num(coins) + " " + Loc.T("coins_word") + (gems > 0 ? "   +" + gems + " " + Loc.T("gems_word") : ""));
-                Reopen(BuildCards);
-            }, out f);
-            Bold(UIKit.Label("t", f, Loc.T("cards_take"), 48, Color.white, TextAnchor.MiddleCenter, new Vector2(0, 3), new Vector2(390, 70)), UIKit.GreenDark);
-            UIKit.Button("goon", win, MC, MC, new Vector2(216, boardY - 160), new Vector2(400, 140), UIKit.Orange, UIKit.OrangeDark, 34, () => { Cards.GoOn(); Sfx.Tap(); Reopen(BuildCards); }, out f);
-            Bold(UIKit.Label("t", f, Loc.T("cards_goon"), 48, Color.white, TextAnchor.MiddleCenter, new Vector2(0, 3), new Vector2(390, 70)), UIKit.OrangeDark);
-        }
-        else
-        {
-            // a bomb: go on for emeralds (the same stage again, the pot kept), or give up
-            Bomb(win, new Vector2(-300, boardY + 80), 190);
-            Bold(UIKit.Label("t", win, Loc.T("cards_bomb"), 78, new Color32(0xFF, 0x6A, 0x4A, 255), TextAnchor.MiddleLeft, new Vector2(60, boardY + 120), new Vector2(560, 100)), new Color32(0x5A, 0x08, 0x08, 255), 4f);
-            UIKit.Label("l", win, Loc.T("cards_lose") + "  (" + Loc.Num(Cards.PotCoins(cleared)) + " + " + Cards.PotGems(cleared) + " " + Loc.T("gems_word") + ")", 28, Color.white, TextAnchor.MiddleLeft, new Vector2(60, boardY + 52), new Vector2(560, 40));
-            UIKit.Label("l2", win, string.Format(Loc.T("cards_double"), Loc.Num(Cards.ReviveCost * 2)), 26, new Color(1f, 0.85f, 0.75f, 1f), TextAnchor.MiddleLeft, new Vector2(60, boardY + 10), new Vector2(560, 40));
-            int cost = Cards.ReviveCost;
-            UIKit.Button("revive", win, MC, MC, new Vector2(-216, boardY - 160), new Vector2(400, 140), UIKit.Green, UIKit.GreenDark, 34, () =>
-            {
-                if (Save.D.gems < Cards.ReviveCost) { Sfx.Error(); Toast(Loc.T("cards_nogems")); OpenPacks(); return; }
-                if (!Cards.Revive()) return;
-                Sfx.Unlock(); Haptics.Success();
-                Reopen(BuildCards);
-            }, out f);
-            Bold(UIKit.Label("t", f, Loc.T("cards_revive"), 44, Color.white, TextAnchor.MiddleCenter, new Vector2(0, 22), new Vector2(390, 60)), UIKit.GreenDark);
-            UIKit.Icon("g", f, Icons.Get("gem"), new Vector2(-48, -30), 46);
-            UIKit.Label("p", f, Loc.Num(cost), 36, Color.white, TextAnchor.MiddleLeft, new Vector2(52, -30), new Vector2(160, 44));
-            UIKit.Button("giveup", win, MC, MC, new Vector2(216, boardY - 160), new Vector2(400, 140), UIKit.Grey, UIKit.GreyDark, 34, () => { Cards.GiveUp(); Sfx.Tap(); Reopen(BuildCards); }, out f);
-            Bold(UIKit.Label("t", f, Loc.T("cards_giveup"), 46, Color.white, TextAnchor.MiddleCenter, new Vector2(0, 3), new Vector2(390, 70)), UIKit.GreyDark);
         }
         if (!quiet) { var cg = root.gameObject.AddComponent<CanvasGroup>(); cg.alpha = 0f; Tw.Run(0.25f, q => { if (cg != null) cg.alpha = q; }, null, 0, null, root); }
     }

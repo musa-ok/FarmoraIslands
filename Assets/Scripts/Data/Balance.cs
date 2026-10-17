@@ -554,7 +554,7 @@ public static class Balance
     // written in the window). A safe card adds to the pot. After stages 5, 10 and 15 the pot can be taken home (or
     // risked further); clearing stage 20 pays the pot and the big prize. A bomb loses the pot, unless the player goes
     // on for emeralds: 200 the first time in a run, then twice as much each time.
-    public const int CardStages = 20, CardCheckEvery = 5, CardCount = 4, CardReviveGems = 200;
+    public const int CardStages = 20, CardCheckEvery = 5, CardCount = 4;
     /// <summary>A run takes a ticket. One comes with a new game; one a day for watching this many videos; chests can hold
     /// one (wood, silver, gold: the chance in percent); and they are sold (the "ticket…" packs).</summary>
     public const int CardStartTickets = 1, CardAdsPerTicket = 3;
