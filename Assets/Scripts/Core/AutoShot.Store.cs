@@ -162,7 +162,7 @@ public partial class AutoShot
         {
             // the window a little lower: the caption covers the top of the picture
             var pops = g.hud.transform.Find("safe/popups");
-            if (pops != null) foreach (Transform p in pops) { var win = p.Find("win") as RectTransform; if (win != null) win.anchoredPosition += new Vector2(0, H < W * 2.1f ? -330 : -240); }      // (more on shorter screens, where the caption takes more of the height)
+            if (pops != null) foreach (Transform p in pops) { var win = p.Find("win") as RectTransform; if (win != null) win.anchoredPosition += new Vector2(0, H < W * 1.9f ? -420 : H < W * 2.1f ? -330 : -240); }      // (more on shorter screens, where the caption takes more of the height)
         }
         yield return StoreShot("chest");
         g.hud.Close();

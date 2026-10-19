@@ -16,8 +16,8 @@ FONT = os.path.join(HERE, '..', '..', 'Assets', 'Resources', 'Fonts', 'Game.ttf'
 DEVICES = {
     'iphone': dict(size=(1206, 2622), card=(1094, 1969), top=645, bottom=60, border=13, radius=66, title=142, sub=67, capw=1113),
     'ipad':   dict(size=(2048, 2732), card=(1546, 2062), top=620, bottom=70, border=18, radius=80, title=176, sub=86, capw=1840),
-    # Google Play allows at most 2:1 between the sides
-    'android': dict(size=(1080, 2160), card=(980, 1600), top=500, bottom=50, border=12, radius=60, title=130, sub=62, capw=1000),
+    # Google Play wants exactly 9:16 (phone and both tablet sizes take this one set)
+    'android': dict(size=(1080, 1920), card=(980, 1420), top=440, bottom=46, border=12, radius=60, title=124, sub=60, capw=1000),
 }
 
 # the order on the store page, each scene's backdrop (top, bottom) and its caption: (big line, small line)

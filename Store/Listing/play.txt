@@ -2,7 +2,7 @@
 App name (every language): Farmora Islands
 Full description: the "Description" of Store/Listing/<lang>.txt
 Graphics: Store/Play/icon_512.png, Store/Play/feature_1024x500.png
-Phone screenshots: Store/Screenshots/full/<lang>/android_*.png (1080 x 2160)
+Phone + 7" + 10" tablet screenshots: Store/Screenshots/full/<lang>/android_*.png (1080 x 1920, 9:16)
 
 --- Short description (max 80 characters) ---
 en-US: Plant, harvest and build your island farm. Cute animals, pets and rewards!
