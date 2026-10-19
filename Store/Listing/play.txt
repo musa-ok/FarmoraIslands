@@ -1,0 +1,14 @@
+=== Google Play store listing ===
+App name (every language): Farmora Islands
+Full description: the "Description" of Store/Listing/<lang>.txt
+Graphics: Store/Play/icon_512.png, Store/Play/feature_1024x500.png
+Phone screenshots: Store/Screenshots/full/<lang>/android_*.png (1080 x 2160)
+
+--- Short description (max 80 characters) ---
+en-US: Plant, harvest and build your island farm. Cute animals, pets and rewards!
+tr-TR: Ek, biç ve ada çiftliğini kur. Sevimli hayvanlar, evcil dostlar ve ödüller!
+de-DE: Säe, ernte und bau deine Inselfarm. Süße Tiere, Haustiere und Belohnungen!
+es-ES: Siembra, cosecha y crea tu granja en la isla. ¡Animales, mascotas y premios!
+es-419: (same as es-ES)
+pt-BR: Plante, colha e crie sua fazenda na ilha. Animais fofos, pets e prêmios!
+pt-PT: (same as pt-BR)

@@ -346,7 +346,8 @@ logo için kısa bir giriş) ve film bunlardan birleştirilir: H.264 High 4.0, 3
 2. Başlık ve çerçeve eklenir: `python Store/Screenshots/mkshots.py /tmp/raw iphone tr Store/Screenshots/tr` (Pillow gerekir).
    Başlıklar, sahne sırası ve renkler betiğin başındadır.
 
-**Tam ekran stili** (`Store/Screenshots/full/<dil>/`, mağazaya yüklenen bu; iPhone 1206x2622, iPad 2048x2732): oyun görüntüsü bütün ekranı kaplar, başlık üstüne biner. Bot ekran
+**Tam ekran stili** (`Store/Screenshots/full/<dil>/`, mağazaya yüklenen bu; iPhone 1206x2622, iPad 2048x2732, Google Play
+`android_*` 1080x2160: Play en fazla 2:1 oran kabul ediyor): oyun görüntüsü bütün ekranı kaplar, başlık üstüne biner. Bot ekran
 ölçüsünde ve HUD butonları gizli çeker (`FARM_STOREFULL=1 FARM_SIZE=1206x2622` ya da `2048x2732`; kamera biraz geri çekilir,
 sandık penceresi aşağı kayar), betik sonuna `full` alır: `mkshots.py /tmp/raw iphone tr Store/Screenshots/full/tr full`.
 

@@ -1,5 +1,7 @@
 using UnityEngine;
+#if UNITY_IOS
 using UnityEngine.SocialPlatforms.GameCenter;
+#endif
 
 /// <summary>
 /// The Game Center leaderboard of player levels (iOS only; elsewhere it does nothing and its button is not shown).
@@ -39,7 +41,12 @@ public static class Leaderboard
         Social.ReportScore(Save.D.level, LevelId, ok => { if (!ok) Debug.Log("[GameCenter] level not reported"); });
     }
 
-    static void Open() { GameCenterPlatform.ShowLeaderboardUI(LevelId, UnityEngine.SocialPlatforms.TimeScope.AllTime); }
+    static void Open()
+    {
+#if UNITY_IOS
+        GameCenterPlatform.ShowLeaderboardUI(LevelId, UnityEngine.SocialPlatforms.TimeScope.AllTime);
+#endif
+    }
 
     /// <summary>The Settings button: signs in if needed, then opens the leaderboard.</summary>
     public static void Show() { if (Available) SignIn(true); }
