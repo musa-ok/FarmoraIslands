@@ -594,6 +594,8 @@ public partial class AutoShot : MonoBehaviour
             g.hud.OpenOffer(); yield return Wait(1.4f); yield return Shot("ui_k_offer");
             g.hud.Close();
             Save.D.workerCostume = 2; foreach (var w in g.world.workers) w.Redress(); yield return Wait(1.0f); yield return Shot("ui_l_miners");
+            for (int gl = 0; gl < 3; gl++) { Gfx.Set(gl); yield return Wait(0.8f); yield return Shot("ui_m_gfx" + gl); }
+            Debug.Log("[UiTest] graphics: sun shadows " + g.sun.shadows + ", post " + g.rig.cam.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>().renderPostProcessing);
             Debug.Log("[UiTest] done, workers " + g.world.workers.Count + ", uniforms " + Character.WorkerOutfits.Length);
             Quit(); yield break;
         }

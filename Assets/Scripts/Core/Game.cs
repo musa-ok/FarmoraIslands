@@ -133,6 +133,7 @@ public class Game : MonoBehaviour
         // Authored as an asset (see BuildTools.CreatePostFx) so its shaders survive build stripping.
         var prof = Resources.Load<VolumeProfile>("PostFx");
         vol.sharedProfile = prof;
+        Gfx.Apply();        // (again, now that the light and the camera exist)
 
         if (EventSystem.current == null)
         {

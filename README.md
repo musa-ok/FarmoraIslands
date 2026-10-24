@@ -304,8 +304,11 @@ Yukarıdaki maliyet ve ölçüm satırlarından sonra değişenler (bunlar geçe
   - Kumbara ikonunda zümrüt varken atan kırmızı nokta durur.
   - Sağ üstte, taşınan eşyaların solunda, üstü çizili "ADS" butonu Reklamsız teklifini açar (paket alınmadıysa, 3. seviyeden itibaren).
 - **Ayarlar:**
-  - **Grafik** Düşük / Orta / Yüksek (`Core/Gfx.cs`). Düşük: düşük çözünürlük, gölge yok, kenar yumuşatma yok, 30 fps. Orta: zayıf
-    cihaz ayarı. Seçilmezse cihaza göre seçilir.
+  - **Grafik** Düşük / Orta / Yüksek (`Core/Gfx.cs`), Mac'te de çalışır.
+    - Düşük: gölge yok, son işleme (renk düzeltme, parlama) yok, kenar yumuşatma yok, düşük çözünürlük, 30 fps.
+    - Orta: sert ve kısa gölge, hafif kenar yumuşatma, biraz düşük çözünürlük.
+    - Yüksek: yumuşak gölge, tam kalite.
+    - Seçilmezse cihaza göre seçilir: belleği 3,5 GB'tan az ya da 4 ve daha az çekirdekli cihazda Orta, diğerlerinde Yüksek.
   - **Promo Kod** (`Core/Promo.cs`). `FARM50` oyuncu başına bir kez 50 zümrüt verir. `NXV-ZMRT-7Q4K-9931` 999.999 zümrüt +
     100 milyon altın verir, **yalnızca test modunda** (services.json `testMode`); mağaza sürümünde geçersiz koddur.
   - "Puan ver" artık "Çiftliğini seviyor musun?" penceresini açar. Pencerede **Yorum Gönder** butonu destek adresine e-posta açar.
