@@ -446,6 +446,7 @@ public partial class AutoShot : MonoBehaviour
         if (Environment.GetEnvironmentVariable("FARM_QUICK") == "31")
         {
             // the special offers: each window, what buying gives, the order of the ladder, the king'wS draws, one plus six, the endless chains, the pop-up rules
+            Services.C.testMode = true;         // (the stand-in store sells for free only in test mode; services.json has it off for the stores)
             yield return Wait(3.2f); g.hud.Close();
             System.Action<string> dClick = path => { var tr = g.hud.transform.Find("safe/popups/" + path); if (tr != null) { var bt = tr.GetComponent<UnityEngine.UI.Button>(); if (bt != null) bt.onClick.Invoke(); } else Debug.Log("[DealTest] MISSING " + path); };
             System.Func<string> purse = () => Save.D.coins + " coins, " + Save.D.gems + " gems, " + Cards.Tickets + " tickets, chests " + Chests.Owned(ChestKind.Wood) + "/" + Chests.Owned(ChestKind.Silver) + "/" + Chests.Owned(ChestKind.Gold);
@@ -497,6 +498,20 @@ public partial class AutoShot : MonoBehaviour
             // how much more each offer gives
             string wPct = ""; foreach (var wPk in Store.Packs) if (wPk.deal && !string.IsNullOrEmpty(wPk.price)) wPct += wPk.id + " %" + Deals.BonusPercent(wPk) + "  ";
             Debug.Log("[DealTest] bonus percents: " + wPct);
+            // no ads and the piggy bank as offers: their windows, what buying gives, and that they come up once a day
+            {
+                Save.D.level = Mathf.Max(Save.D.level, 3); Save.D.piggy = Store.PiggyMax; Save.D.dNoAdsDay = -1; Save.D.dPiggyDay = -1;
+                bool nOn = Deals.NoAdsDue, pOn = Deals.PiggyDue;
+                var nList = Deals.Active();
+                g.hud.OpenDeal("piggy"); yield return Wait(1.2f); yield return Shot("deals_n_piggy");
+                int gp0 = Save.D.gems; dClick("popup_deal_piggy/win/buy"); yield return Wait(1.2f);
+                g.hud.OpenDeal("noads"); yield return Wait(1.2f); yield return Shot("deals_o_noads");
+                dClick("popup_deal_noads/win/buy"); yield return Wait(1.2f);
+                Debug.Log("[DealTest] offers due: piggy=" + pOn + " noads=" + nOn + " (chain starts " + string.Join(" ", nList.GetRange(0, Mathf.Min(3, nList.Count)).ToArray()) + ")"
+                    + " | piggy bought: emeralds +" + (Save.D.gems - gp0) + ", piggy now " + Save.D.piggy + " | no ads bought=" + Save.D.noAds
+                    + " | due again today: piggy=" + Deals.PiggyDue + " noads=" + Deals.NoAdsDue + " | countdown: " + Deals.LadderSeconds + "s to midnight, ladder/king reset daily");
+                g.hud.Close(); yield return Wait(0.4f);
+            }
             // the chain: all the offers that are on, one after the other, the next when one is closed
             {
                 var wList = Deals.Active(); string wSeen = "";

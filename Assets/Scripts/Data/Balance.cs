@@ -139,8 +139,9 @@ public static class Balance
     public const int XpPurchase = 15;           // every upgrade, hire or animal bought
     // what a new level pays
     // (kept small on purpose: measured with the play-through bot, bigger coin prizes made the first islands open twice as fast)
-    public static int LevelGems(int level) { return level % 5 == 0 ? 5 : 1; }
-    public static int LevelCoins(int level) { return 10 * level; }
+    // (build 41: emeralds only every fifth level, coins lower: emeralds were too easy to come by)
+    public static int LevelGems(int level) { return level % 5 == 0 ? 3 : 0; }
+    public static int LevelCoins(int level) { return 6 * level; }
 
     // ================================================================== upgrade tree
     // Branches: 0 the farmer, 1 the staff, 2 the business. The existing backpack / speed / income / rod / storage
@@ -271,9 +272,9 @@ public static class Balance
     /// <summary>By mine: what opening it costs, then each of its two upgrades.</summary>
     public static readonly int[][] MineCost = { new[] { 8000000, 12000000, 16000000 }, new[] { 6000000, 9000000, 12000000 } };
     /// <summary>What a mine makes in an hour at its first level (emeralds; coins); every level adds the same again.</summary>
-    public static readonly int[] MineHourly = { 10, 1000000 };      // (the gold mine earns its price back in six to twelve hours, working day and night)
+    public static readonly int[] MineHourly = { 6, 1000000 };      // (the gold mine earns its price back in six to twelve hours, working day and night)
     /// <summary>How much a mine holds at its first level; every level adds the same again (emeralds: three hours' worth; coins: two).</summary>
-    public static readonly int[] MineHold = { 30, 2000000 };
+    public static readonly int[] MineHold = { 18, 2000000 };
     public static int MinePerHour(int kind, int lvl) { return MineHourly[kind] * (lvl + 1); }
     public static int MineStore(int kind, int lvl) { return MineHold[kind] * (lvl + 1); }
 
@@ -285,7 +286,7 @@ public static class Balance
     public const float ShipPay = 1.6f;              // a crate is worth this many times the market value of what is in it
     public const float ShipBonus = 0.25f;           // a full ship pays this share of its crates on top...
     public const int ShipBonusMin = 7500;           // ...and never less than this
-    public const int ShipGems = 2;                  // ...and these emeralds, and a wooden chest
+    public const int ShipGems = 1;                  // ...and these emeralds, and a wooden chest
     public const float ShipSailSeconds = 7f;        // how long the ship takes to come in, and to sail off
     public const int ShipCropCap = 40;              // a crate never asks for more of a crop than this
 
@@ -383,11 +384,11 @@ public static class Balance
     public const float OrderCooldown = 90f;         // seconds until a delivered or turned-down order is replaced
     /// <summary>What a customer pays, as a multiple of the market value: 0 normal, 1 big (more items), 2 special (less coin, but emeralds).</summary>
     public static readonly float[] OrderPay = { 1.5f, 1.8f, 1.2f };
-    public const int OrderBigChance = 20, OrderGemChance = 15;      // percent of new orders
+    public const int OrderBigChance = 20, OrderGemChance = 8;       // percent of new orders
     public const float OrderBigCount = 1.6f;        // a big order asks for this many times more
     public const int WheatOrderValue = 30;          // wheat has no market price; this is what a customer pays for one
     public static int OrderXp(int count) { return 10 + count / 2; }
-    public static int OrderGems(int coins) { return Mathf.Clamp(coins / 600, 1, 4); }
+    public static int OrderGems(int coins) { return Mathf.Clamp(coins / 1200, 1, 2); }
     // how many are asked for, by kind of item (crops also grow with the backpack and the storage)
     public const float OrderCropMin = 0.5f, OrderCropMax = 1f;
     public const int OrderCropCap = 120;
@@ -411,9 +412,9 @@ public static class Balance
             default: return 3;                      // purchases
         }
     }
-    public static int QuestCoins(int unlocked) { return Round10(1.5f * CoinUnit(unlocked)); }
+    public static int QuestCoins(int unlocked) { return Round10(1f * CoinUnit(unlocked)); }
     public const int QuestGems = 1, QuestXp = 50;
-    public const int QuestBonusGems = 5, QuestBonusXp = 100;      // for finishing all of the day's quests
+    public const int QuestBonusGems = 3, QuestBonusXp = 100;      // for finishing all of the day's quests
 
     // ================================================================== achievements
     public static readonly AchDef[] Achievements =
@@ -430,7 +431,7 @@ public static class Balance
         new AchDef(Stat.Level,     "a_level",   5, 10, 20, 35),
     };
     /// <summary>Emeralds for each step of an achievement.</summary>
-    public static readonly int[] AchievementGems = { 1, 3, 6, 12 };
+    public static readonly int[] AchievementGems = { 1, 2, 4, 8 };
     public static int AchievementXp(int tier) { return 30 * (tier + 1); }
 
     // ================================================================== real-money packs
@@ -475,10 +476,10 @@ public static class Balance
         // ---- special offers, each in its own window (Core/Deals.cs). Coins grow with the farm like every pack's.
         new Pack { id = "deal_harvest", title = "deal_harvest", price = "₺94,99", gems = 400, coins = 200000, boosts = 2, tickets = 3, deal = true },
         // (a step with no price is free: the first and the fourth, with less in them; the last one is paid)
-        new Pack { id = "ladder1", title = "deal_ladder", price = "", gems = 40, coins = 20000, tickets = 1, deal = true, step = 1 },
+        new Pack { id = "ladder1", title = "deal_ladder", price = "", gems = 10, coins = 10000, deal = true, step = 1 },
         new Pack { id = "ladder2", title = "deal_ladder", price = "₺79,99", gems = 300, coins = 80000, tickets = 2, deal = true, step = 2 },
         new Pack { id = "ladder3", title = "deal_ladder", price = "₺149,99", gems = 600, coins = 150000, tickets = 4, boosts = 1, deal = true, step = 3 },
-        new Pack { id = "ladder4", title = "deal_ladder", price = "", gems = 80, tickets = 2, silverChests = 1, deal = true, step = 4 },
+        new Pack { id = "ladder4", title = "deal_ladder", price = "", gems = 15, tickets = 1, deal = true, step = 4 },
         new Pack { id = "ladder5", title = "deal_ladder", price = "₺149,99", gems = 700, coins = 200000, tickets = 5, goldChests = 1, deal = true, step = 5 },
         new Pack { id = "ladder6", title = "deal_ladder", price = "₺249,99", gems = 1200, coins = 400000, tickets = 8, goldChests = 2, boosts = 3, deal = true, step = 6 },
         new Pack { id = "ladder_all", title = "deal_ladder", price = "₺529,99", deal = true },                                                  // all six at once (about 15% off the four paid ones)
@@ -507,9 +508,9 @@ public static class Balance
         if (n == SeasonTiers) return new[] { 3, (int)ChestKind.Gold };
         if (n % 10 == 0) return new[] { 3, (int)ChestKind.Silver };
         if (n % 5 == 0) return new[] { 3, (int)ChestKind.Wood };
-        if (n % 4 == 0) return new[] { 1, 2 };
+        if (n % 4 == 0) return new[] { 1, 1 };
         if (n % 3 == 0) return new[] { 2, (n / 3) % 3 };
-        return new[] { 0, 2 + n / 4 };
+        return new[] { 0, 1 + n / 5 };
     }
     public static int[] SeasonPaid(int tier)
     {
@@ -546,8 +547,9 @@ public static class Balance
     // It saves emeralds: every emerald earned by playing (quests, orders, levels, the wheel, chests, the season, ships...)
     // puts PiggyPerGem more aside. Bought emeralds, the emerald mine and the piggy bank's own pay-out do not count.
     // It is opened with real money (the "piggy" pack) once it holds PiggyMin, and stops filling at PiggyMax.
-    // Free emeralds come to about 8 a day without ads and 30 with them, so it fills in one to three weeks.
-    public const int PiggyMin = 150, PiggyMax = 500, PiggyPerGem = 3;
+    // Free emeralds were cut down in build 41 (levels, orders, quests, chests, the wheel, the calendar, the emeralds lying
+    // about); PiggyPerGem went up from 3 to 5 so that the piggy bank still fills in one to three weeks.
+    public const int PiggyMin = 150, PiggyMax = 500, PiggyPerGem = 5;
 
     // ================================================================== lucky cards
     // Twenty stages; each shows four cards face down, one of them a bomb (the same one in four chances every time,
@@ -560,7 +562,7 @@ public static class Balance
     public const int CardStartTickets = 1, CardAdsPerTicket = 3;
 
     // ================================================================== special offers (Deals)
-    public const float DealHarvestHours = 4f, DealKingHours = 60f;
+    public const float DealHarvestHours = 4f;         // (the farm king and the ladder start afresh every day, at midnight)
     public const int DealKingBonusEvery = 4;
     /// <summary>The offers come up one after the other (the next when one is closed): soon after the game opens, and again this often.</summary>
     public const float DealChainFirst = 6f, DealChainEvery = 300f;
@@ -584,13 +586,13 @@ public static class Balance
     /// 2 a boost (amount = which Boost), 3 a chest (amount = which ChestKind). A missed day is not punished: the calendar waits.</summary>
     public static readonly int[][] DailyReward =
     {
-        new[] { 0, 3 }, new[] { 2, (int)Boost.Coins }, new[] { 1, 5 }, new[] { 3, (int)ChestKind.Silver },
-        new[] { 1, 8 }, new[] { 2, (int)Boost.Production }, new[] { 3, (int)ChestKind.Gold },
+        new[] { 0, 2 }, new[] { 2, (int)Boost.Coins }, new[] { 1, 3 }, new[] { 3, (int)ChestKind.Wood },
+        new[] { 1, 4 }, new[] { 2, (int)Boost.Production }, new[] { 3, (int)ChestKind.Silver },
     };
-    public const int MaxAdSpins = 5, MaxFreeGems = 3, FreeGemAmount = 3;
+    public const int MaxAdSpins = 5, MaxFreeGems = 3, FreeGemAmount = 2;
     /// <summary>The eight wheel slices, clockwise from the top: emeralds, or coins as a multiple of CoinUnit, and how likely each is.</summary>
-    public static readonly int[] WheelGems = { 0, 2, 0, 5, 0, 10, 0, 25 };
-    public static readonly int[] WheelCoinMul = { 1, 0, 2, 0, 4, 0, 8, 0 };
+    public static readonly int[] WheelGems = { 0, 1, 0, 3, 0, 5, 0, 12 };
+    public static readonly int[] WheelCoinMul = { 1, 0, 2, 0, 3, 0, 6, 0 };
     public static readonly int[] WheelWeight = { 22, 16, 18, 12, 12, 8, 9, 3 };
 
     // ================================================================== boosts
@@ -602,11 +604,15 @@ public static class Balance
     /// <summary>By ChestKind: { coins from, coins to (x CoinUnit), emeralds from, emeralds to, chance of a boost in percent, boosts at most }.</summary>
     public static readonly int[][] ChestLoot =
     {
-        new[] { 2, 4, 0, 1, 30, 1 },            // wood
-        new[] { 6, 10, 2, 4, 60, 1 },           // silver
-        new[] { 15, 25, 6, 12, 100, 2 },        // gold
+        new[] { 1, 3, 0, 1, 30, 1 },            // wood
+        new[] { 4, 7, 1, 2, 60, 1 },            // silver
+        new[] { 10, 16, 3, 6, 100, 2 },         // gold
     };
     public const float FreeChestHours = 4f;     // a wooden chest for watching an ad, this often
+    /// <summary>An emerald appears on the farm once in this many seconds (at most one lies about at a time; it was every
+    /// 28 to 45 seconds, two at a time, before build 41), and a lucky horseshoe pays this share of the next thing to buy.</summary>
+    public static readonly float[] GemPickupEvery = { 150f, 240f };
+    public const float HorseshoeShare = 0.05f;
     public const int LevelChestEvery = 5;       // a silver chest on every fifth level
     public const int XpDiscovery = 5;           // for every new entry in the collection
 

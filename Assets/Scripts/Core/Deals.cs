@@ -5,9 +5,10 @@ using UnityEngine;
 /// The special offers, each in its own window (Hud.Deals), their numbers in Balance and the packs they sell there:
 /// - the harvest offer: once a day, for a few hours from when it first comes up;
 /// - the harvest ladder: six steps, each opening the next; the first and the fourth are free (with less in them), the
-///   others paid, the last too; new every week; all six can also be had at once for about 15% less while none is taken;
+///   others paid, the last too; new every day (at midnight); all six can also be had at once for about 15% less while none is taken;
 /// - the farm king: a board of twelve prizes; each draw gives one of those not yet won (all equally likely), the first
-///   draw of every board is free, and every fourth draw pays a bonus; a new board every few days;
+///   draw of every board is free, and every fourth draw pays a bonus; a new board every day (at midnight);
+/// - "no ads + offline" (while not owned) and the piggy bank (once it can be opened): each comes up once a day in the chain;
 /// - one plus six: one pack bought, six free rewards after it, taken one after the other;
 /// - two endless chains of cards (one in a column, one in a grid): free cards and paid ones in a fixed pattern, each
 ///   adding points to a bar that pays a bonus when full; there is always a next card.
@@ -18,6 +19,8 @@ public static class Deals
 {
     static SaveData D => Save.D;
     static long Now => Offline.Now;
+    /// <summary>Seconds until local midnight, when the daily offers start afresh.</summary>
+    public static int DaySeconds => Mathf.Max(1, (int)(System.DateTime.Now.Date.AddDays(1) - System.DateTime.Now).TotalSeconds);
 
     // ---------------------------------------------------------------- the harvest offer
     public static bool HarvestOn => Now < D.dHarvestUntil;
@@ -30,9 +33,9 @@ public static class Deals
     }
     public static bool HarvestToday => HarvestOn || D.dHarvestDay != Daily.Today;
 
-    // ---------------------------------------------------------------- the harvest ladder (weekly)
-    static int Week => (int)(Now / 604800L);
-    public static int LadderSeconds => (int)(604800L - Now % 604800L);
+    // ---------------------------------------------------------------- the harvest ladder (daily; the save field keeps its old name)
+    static int Week => Daily.Today;
+    public static int LadderSeconds => DaySeconds;
     /// <summary>Steps taken this week (0..6; the sixth is the free one).</summary>
     public static int LadderStep => D.dLadderWeek == Week ? Mathf.Clamp(D.dLadderStep, 0, 6) : 0;
     public static Pack LadderPack(int step) { return Store.Find("ladder" + Mathf.Clamp(step, 1, 6)); }
@@ -53,8 +56,8 @@ public static class Deals
 
     // ---------------------------------------------------------------- the farm king's board
     public const int KingTiles = 12;
-    static int KingRound => (int)(Now / (long)(Balance.DealKingHours * 3600f));
-    public static int KingSeconds => (int)((long)(Balance.DealKingHours * 3600f) - Now % (long)(Balance.DealKingHours * 3600f));
+    static int KingRound => Daily.Today;
+    public static int KingSeconds => DaySeconds;
     static void KingFresh() { if (D.dKingRound != KingRound) { D.dKingRound = KingRound; D.dKingTaken = 0; D.dKingPicks = 0; D.dKingFreeUsed = false; Save.Dirty(); } }
     /// <summary>Every board starts with one free draw.</summary>
     public static bool KingFree { get { KingFresh(); return !D.dKingFreeUsed && KingLeft > 0; } }
@@ -71,18 +74,18 @@ public static class Deals
             case 1: return new Pack { id = "k1", costume = KingCostume() };
             case 2: return new Pack { id = "k2", coins = 120000 };
             case 3: return new Pack { id = "k3", goldChests = 1 };
-            case 4: return new Pack { id = "k4", gems = 150 };
+            case 4: return new Pack { id = "k4", gems = 80 };
             case 5: return new Pack { id = "k5", tickets = 2 };
             case 6: return new Pack { id = "k6", silverChests = 1 };
             case 7: return new Pack { id = "k7", boosts = 1 };
             case 8: return new Pack { id = "k8", tickets = 4 };
-            case 9: return new Pack { id = "k9", gems = 60 };
-            case 10: return new Pack { id = "k10", gems = 400 };
+            case 9: return new Pack { id = "k9", gems = 40 };
+            case 10: return new Pack { id = "k10", gems = 250 };
             default: return new Pack { id = "k11", coins = 300000 };
         }
     }
     /// <summary>The bonus for every fourth draw.</summary>
-    public static Pack KingBonus => new Pack { id = "kb", gems = 200, tickets = 3, goldChests = 1 };
+    public static Pack KingBonus => new Pack { id = "kb", gems = 120, tickets = 3, goldChests = 1 };
     /// <summary>A rare or epic costume the player does not have (a legendary one if all those are owned; emeralds if every costume is).</summary>
     static int KingCostume()
     {
@@ -231,10 +234,23 @@ public static class Deals
     /// <summary>A moment ago an ad was on: the chain waits a little.</summary>
     public static bool Quiet(float dt) { quiet -= dt; return quiet > 0f; }
 
+    // ---------------------------------------------------------------- no ads, and the piggy bank, as offers
+    /// <summary>"No ads + offline" while it is not owned, from level 3 on.</summary>
+    public static bool NoAdsOn => !D.noAds && D.level >= 3 && Store.Find("noads") != null && !Store.Owned(Store.Find("noads"));
+    /// <summary>The piggy bank, once it holds enough to be opened.</summary>
+    public static bool PiggyOn => Store.PiggyReady;
+    /// <summary>Whether it still comes up by itself today (once a day each).</summary>
+    public static bool NoAdsDue => NoAdsOn && D.dNoAdsDay != Daily.Today;
+    public static bool PiggyDue => PiggyOn && D.dPiggyDay != Daily.Today;
+    public static void ShownNoAds() { D.dNoAdsDay = Daily.Today; Save.Dirty(); }
+    public static void ShownPiggy() { D.dPiggyDay = Daily.Today; Save.Dirty(); }
+
     /// <summary>The offers that are on right now, in the order they come up one after the other.</summary>
     public static List<string> Active()
     {
         var l = new List<string>();
+        if (PiggyDue) l.Add("piggy");
+        if (NoAdsDue) l.Add("noads");
         if (HarvestToday) l.Add("harvest");
         if (KingLeft > 0) l.Add("king");
         if (!LadderDone) l.Add("ladder");

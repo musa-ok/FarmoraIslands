@@ -271,7 +271,18 @@ Yukarıdaki maliyet ve ölçüm satırlarından sonra değişenler (bunlar geçe
   tarlada eylem butonu, ambarın penceresinde ilk eleman, yükseltme butonu ve en ucuz yükseltme, harita ve "Git".
 - Test: `FARM_QUICK=30`. (Öğreticiyle ilgisi olmayan bot testleri öğreticiyi bitmiş sayar.)
 
-## Fırsatlar (özel teklifler, build 34–35)
+## Fırsatlar (özel teklifler, build 34–35; build 41'de değişti)
+
+**Build 41:** Hasat Merdiveni ve Çiftlik Kralı artık **her gece yarısı** yenilenir (`Deals.DaySeconds`); merdivenin bedava
+basamakları 10 zümrüt + 10.000 altın ve 15 zümrüt + 1 bilet, Kral tahtasındaki zümrütler 80 / 40 / 250 (bonus 120) oldu.
+Süresi dolan tekliflerde (Hasat Fırsatı, Merdiven, Kral) sayaç kırmızı ve kalan süreye göre **SADECE BUGÜN! / SON SAATLER! /
+SON DAKİKALAR!** yazar (`Hud.UrgentNote`; her zaman gerçek süre, sahte aciliyet yok). **Reklamsız + Çevrimdışı** (sahip değilse,
+3. seviyeden itibaren) ve **Kumbara** (açılabilecek kadar dolunca) zincirde **günde bir kez** en başta çıkar ve Fırsatlar listesinde durur
+(`Deals.NoAdsDue / PiggyDue`, `Save.D.dNoAdsDay / dPiggyDay`). Ödüller de azaldı: seviye zümrüdü yalnız her 5. seviyede 3, özel sipariş
+%8 ve en çok 2 zümrüt, görev bonusu 3, başarımlar 1/2/4/8, gemi 1, takvim (2x altın, 3 ve 4 zümrüt, tahta ve gümüş sandık), çark
+zümrütü 1/3/5/12, reklamla zümrüt 3x2, sandıklar yaklaşık yarıya, yerde zümrüt 150–240 saniyede bir (aynı anda en çok 1), at nalı
+altını %5, zümrüt madeni saatte 6; kumbara kazanılan her zümrüt için 5 biriktirir (eskiden 3), böylece dolma süresi aynı kalır.
+
 
 Soldaki sütunun en altındaki pembe hediye butonu **Fırsatlar** listesini açar (`Hud.Deals.cs`; kurallar `Core/Deals.cs`, ürünler
 `Balance.Packs` içinde `deal = true`, sayılar `Balance.Deal*`). Görünüm `Hud.Show.cs` (koyu mor arka plan, renkli sahneli kart, kalın

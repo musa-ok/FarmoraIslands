@@ -49,7 +49,7 @@ public class GemPickup : MonoBehaviour
             Destroy(gameObject);
             if (lucky)
             {
-                int amount = Mathf.Clamp(Mathf.RoundToInt(g.world.NextCoinCost() * 0.08f / 5f) * 5, 20, 600);
+                int amount = Mathf.Clamp(Mathf.RoundToInt(g.world.NextCoinCost() * Balance.HorseshoeShare / 5f) * 5, 20, 400);
                 for (int i = 0; i < 8; i++)
                     Fx.Fly(Models.Coin, Mats.Shiny, from, () => g.player.Chest, 0.35f, 1.5f, 0.9f, () => Sfx.Coin(), i * 0.04f);
                 g.AddCoins(amount);

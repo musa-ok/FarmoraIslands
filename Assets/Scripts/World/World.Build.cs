@@ -346,9 +346,9 @@ public partial class World
         gemT -= dt; luckT -= dt;
         if (gemT <= 0)
         {
-            gemT = UnityEngine.Random.Range(28f, 45f);
+            gemT = UnityEngine.Random.Range(Balance.GemPickupEvery[0], Balance.GemPickupEvery[1]);
             int n = 0; foreach (var g in gems) if (!g.lucky) n++;
-            if (n < 2) SpawnPickup(false);
+            if (n < 1) SpawnPickup(false);
         }
         if (luckT <= 0)
         {

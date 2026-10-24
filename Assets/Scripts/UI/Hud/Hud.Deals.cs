@@ -5,8 +5,10 @@ using UnityEngine.UI;
 
 /// <summary>
 /// The special offers' windows (the rules are in Deals): the harvest offer, the harvest ladder, the farm king's board,
-/// one plus six, and the two endless chains; the "offers" button on the left that lists them all; and the pop-up of an
-/// offer at a quiet moment. They share the showy look of Hud.Show.
+/// one plus six, the two endless chains, "no ads + offline" and the piggy bank; the "offers" button on the left that
+/// lists them all; and the pop-up of an offer at a quiet moment. They share the showy look of Hud.Show. The offers that
+/// run out carry a red countdown that says how pressing it is (only today / last hours / last minutes), always true to
+/// the time really left.
 /// </summary>
 public partial class Hud
 {
@@ -32,8 +34,8 @@ public partial class Hud
         if (dealsDot != null) dealsDot.gameObject.SetActive(Deals.HarvestOn || Deals.LadderFreeNow || Deals.KingFree || (Deals.One6Bought && Deals.One6Claimed < 6));
         if (dealTimerT != null && popup != null)
         {
-            string left = popupKind == "deal_harvest" ? LongClock(Deals.HarvestSeconds) : popupKind == "ladder" ? DayClock(Deals.LadderSeconds) : popupKind == "king" ? DayClock(Deals.KingSeconds) : null;
-            if (left != null) dealTimerT.text = string.Format(Loc.T("deal_left"), left);
+            int left = popupKind == "deal_harvest" ? Deals.HarvestSeconds : popupKind == "ladder" ? Deals.LadderSeconds : popupKind == "king" ? Deals.KingSeconds : -1;
+            if (left >= 0) dealTimerT.text = UrgentText(left);
         }
         var g = Game.I;
         // soon after the game opens, and every few minutes after that, all the offers that are on come up one after the other
@@ -60,6 +62,27 @@ public partial class Hud
 
     static string DayClock(int s) { return s >= 86400 ? (s / 86400) + Loc.T("day_short") + " " + LongClock(s % 86400) : LongClock(s); }
 
+    /// <summary>The countdown of an offer that runs out, with a word on how pressing it is.</summary>
+    static string UrgentText(int seconds)
+    {
+        string key = seconds <= 3600 ? "deal_urgent3" : seconds <= 6 * 3600 ? "deal_urgent2" : "deal_urgent1";
+        return string.Format(Loc.T(key), DayClock(seconds));
+    }
+
+    /// <summary>A red, gently beating pill with that countdown (it takes the place of the plain one).</summary>
+    static Text UrgentNote(Transform win, Vector2 pos, Vector2 size, int seconds, int textSize)
+    {
+        var r = UIKit.Rect("left", win, MC, MC, pos, size);
+        UIKit.Panel("lip", r, MC, MC, new Vector2(0, -6), size, new Color32(0x8A, 0x0E, 0x22, 255), size.y * 0.5f);
+        UIKit.Panel("face", r, MC, MC, Vector2.zero, size, new Color32(0xF0, 0x2E, 0x46, 255), size.y * 0.5f);
+        var sh = UIKit.Panel("shine", r, MC, MC, new Vector2(0, size.y * 0.2f), new Vector2(size.x - 30, size.y * 0.36f), new Color(1, 1, 1, 0.22f), size.y * 0.18f); sh.sprite = UIKit.Grad; sh.type = Image.Type.Simple;
+        UIKit.Icon("clock", r, UIKit.Clock, new Vector2(-size.x * 0.5f + size.y * 0.55f, 0), size.y * 0.7f, Color.white);
+        var t = Chunky("t", r, UrgentText(seconds), textSize, Color.white, new Color32(0x7A, 0x08, 0x1C, 255), new Vector2(size.y * 0.3f, 2), size);
+        Fit(t, size.x - size.y * 1.4f);
+        Loop(r, k => r.localScale = Vector3.one * (1f + (seconds <= 3600 ? 0.06f : 0.03f) * Mathf.Sin(k * (seconds <= 3600 ? 7f : 4f))));
+        return t;
+    }
+
     public void OpenDeal(string kind)
     {
         dealTimerT = null;
@@ -69,6 +92,8 @@ public partial class Hud
             case "ladder": BuildLadder(); break;
             case "king": kingBusy = false; BuildKing(); break;
             case "one6": BuildOne6(); break;
+            case "noads": Deals.ShownNoAds(); BuildNoAdsDeal(); break;
+            case "piggy": Deals.ShownPiggy(); BuildPiggyDeal(); break;
             case "endless1": BuildEndless(1); break;
             default: BuildEndless(0); break;
         }
@@ -114,6 +139,8 @@ public partial class Hud
     {
         dealFromHub = false; dealTimerT = null; dealChain.Clear();
         var rows = new List<string>();
+        if (Deals.PiggyOn) rows.Add("piggy");
+        if (Deals.NoAdsOn) rows.Add("noads");
         if (Deals.HarvestToday) rows.Add("harvest");
         if (Deals.KingLeft > 0) rows.Add("king");
         if (!Deals.LadderDone) rows.Add("ladder");
@@ -123,14 +150,14 @@ public partial class Hud
         for (int i = 0; i < rows.Count; i++)
         {
             string kind = rows[i];
-            Color c0 = kind == "harvest" ? new Color32(0x56, 0xC8, 0x4E, 255) : kind == "king" ? new Color32(0xA8, 0x46, 0xE0, 255) : kind == "ladder" ? new Color32(0xFF, 0x8A, 0x1F, 255) : kind == "one6" ? new Color32(0xFF, 0x5F, 0xB0, 255) : kind == "endless0" ? new Color32(0x3A, 0xA8, 0xF0, 255) : new Color32(0x2E, 0xC4, 0xA8, 255);
+            Color c0 = kind == "piggy" ? new Color32(0xFF, 0x7A, 0xB4, 255) : kind == "noads" ? new Color32(0xF0, 0x3A, 0x4E, 255) : kind == "harvest" ? new Color32(0x56, 0xC8, 0x4E, 255) : kind == "king" ? new Color32(0xA8, 0x46, 0xE0, 255) : kind == "ladder" ? new Color32(0xFF, 0x8A, 0x1F, 255) : kind == "one6" ? new Color32(0xFF, 0x5F, 0xB0, 255) : kind == "endless0" ? new Color32(0x3A, 0xA8, 0xF0, 255) : new Color32(0x2E, 0xC4, 0xA8, 255);
             var row = UIKit.Panel("row_" + kind, win, TC, TC, new Vector2(0, -116 - i * 206), new Vector2(830, 188), Shade(c0, 0.7f), 34).transform;
             var face = UIKit.Panel("face", row, MC, MC, new Vector2(0, 5), new Vector2(830, 178), c0, 32);
             var sh = UIKit.Panel("shine", row, TC, TC, new Vector2(0, -8), new Vector2(800, 70), new Color(1, 1, 1, 0.2f), 26); sh.sprite = UIKit.Grad; sh.type = Image.Type.Simple;
-            Sprite pic = kind == "harvest" ? Icons.Get("big_gift") : kind == "king" ? (Icons.Get("big_costume5") ?? Icons.Get("costume5")) : kind == "ladder" ? Icons.Get("big_chest") : kind == "one6" ? Icons.Get("big_gift") : kind == "endless0" ? Icons.Get("big_coins") : Icons.Get("big_gems");
+            Sprite pic = kind == "piggy" ? Icons.Get("piggy") : kind == "noads" ? Icons.Get("block") : kind == "harvest" ? Icons.Get("big_gift") : kind == "king" ? (Icons.Get("big_costume5") ?? Icons.Get("costume5")) : kind == "ladder" ? Icons.Get("big_chest") : kind == "one6" ? Icons.Get("big_gift") : kind == "endless0" ? Icons.Get("big_coins") : Icons.Get("big_gems");
             UIKit.Icon("pic", row, pic, new Vector2(-322, 6), 170);
-            Bold(UIKit.Label("t", row, Loc.T("deal_" + kind), 42, Color.white, TextAnchor.MiddleLeft, new Vector2(-30, 34), new Vector2(380, 56)), Shade(c0, 0.45f), 3f);
-            string sub = kind == "harvest" ? (Deals.HarvestOn ? string.Format(Loc.T("deal_left"), LongClock(Deals.HarvestSeconds)) : Loc.T("deal_new")) : kind == "king" ? Deals.KingLeft + " / " + Deals.KingTiles + "   •   " + DayClock(Deals.KingSeconds)
+            Bold(UIKit.Label("t", row, kind == "piggy" ? Loc.T("piggy") : kind == "noads" ? Loc.T("pack_noads") : Loc.T("deal_" + kind), 42, Color.white, TextAnchor.MiddleLeft, new Vector2(-30, 34), new Vector2(380, 56)), Shade(c0, 0.45f), 3f);
+            string sub = kind == "piggy" ? string.Format(Loc.T("piggy_card"), Loc.Num(Save.D.piggy), Loc.Num(Store.PiggyMax)) : kind == "noads" ? Loc.T("noads_info") : kind == "harvest" ? (Deals.HarvestOn ? string.Format(Loc.T("deal_left"), LongClock(Deals.HarvestSeconds)) : Loc.T("deal_new")) : kind == "king" ? Deals.KingLeft + " / " + Deals.KingTiles + "   •   " + DayClock(Deals.KingSeconds)
                 : kind == "ladder" ? Deals.LadderStep + " / 6   •   " + DayClock(Deals.LadderSeconds) : kind == "one6" ? (Deals.One6Bought ? Deals.One6Claimed + " / 6" : Loc.T("deal_one6_sub")) : Loc.T("deal_endless_sub");
             UIKit.Label("s", row, sub, 30, new Color(1, 1, 1, 0.92f), TextAnchor.MiddleLeft, new Vector2(-30, -26), new Vector2(380, 44));
             RectTransform f;
@@ -164,7 +191,7 @@ public partial class Hud
         int more = Deals.BonusPercent(p);
         if (more >= 20) Burst(win, new Vector2(316, 22), 270, more);
         ShowTitle(win, Loc.T("deal_harvest"), top);
-        dealTimerT = Note("left", win, new Vector2(0, bot + 68), new Vector2(540, 66), string.Format(Loc.T("deal_left"), LongClock(Deals.HarvestSeconds)), 36);
+        dealTimerT = UrgentNote(win, new Vector2(0, bot + 66), new Vector2(620, 76), Deals.HarvestSeconds, 38);
         var buy = Pill("buy", win, new Vector2(0, bot + 190), new Vector2(640, 156), Store.PriceText(p), () => BuyDeal(p, () => { if (popupKind == "deal_harvest") CloseDeal(); }));
         var brt = (RectTransform)buy.transform; Loop(brt, t => brt.localScale = Vector3.one * (1f + 0.025f * Mathf.Sin(t * 4f)));
         FrontX(win);
@@ -189,7 +216,7 @@ public partial class Hud
         UIKit.Panel("awning", win, MC, MC, new Vector2(0, top - 50), new Vector2(1008, 180), new Color32(0xFF, 0x8A, 0x1F, 255), 54);
         UIKit.Panel("awning1", win, MC, MC, new Vector2(0, top + 8), new Vector2(950, 40), new Color(1, 1, 1, 0.25f), 20);
         Fit(Chunky("title", win, Upper(Loc.T("deal_ladder")), 100, new Color32(0xFF, 0xF0, 0x6A, 255), new Color32(0x86, 0x1C, 0x10, 255), new Vector2(0, top - 48), new Vector2(900, 130), new Color32(0xFF, 0xB8, 0x1C, 255)), 660f);
-        dealTimerT = Note("left", win, new Vector2(0, top - 200), new Vector2(520, 62), string.Format(Loc.T("deal_left"), DayClock(Deals.LadderSeconds)), 32);
+        dealTimerT = UrgentNote(win, new Vector2(0, top - 200), new Vector2(620, 68), Deals.LadderSeconds, 34);
         UIKit.Label("sub", win, Loc.T("deal_ladder_sub"), 30, new Color32(0xFF, 0xE8, 0x9A, 255), TextAnchor.MiddleCenter, new Vector2(0, top - 258), new Vector2(860, 44));
         float y0 = top - 380, pitch = 186;
         Color32[] shelf = { new Color32(0x3A, 0xE0, 0xC8, 255), new Color32(0x4A, 0xA8, 0xFF, 255), new Color32(0xB0, 0x6A, 0xFF, 255), new Color32(0xFF, 0x6A, 0xC8, 255), new Color32(0xFF, 0x8A, 0x3A, 255), new Color32(0xFF, 0xD2, 0x3A, 255) };
@@ -279,7 +306,7 @@ public partial class Hud
         UIKit.Panel("band2", crown, MC, MC, new Vector2(0, -8), new Vector2(720, 120), GiltDark, 40);
         UIKit.Panel("band", crown, MC, MC, Vector2.zero, new Vector2(720, 112), Gilt, 40);
         Fit(Chunky("title", crown, Upper(Loc.T("deal_king")), 80, Color.white, new Color32(0xA0, 0x1E, 0x6A, 255), new Vector2(0, 4), new Vector2(700, 100), new Color32(0xFF, 0xD6, 0xF0, 255)), 660f);
-        dealTimerT = Note("left", win, new Vector2(0, top - 140), new Vector2(380, 58), string.Format(Loc.T("deal_left"), DayClock(Deals.KingSeconds)), 30);
+        dealTimerT = UrgentNote(win, new Vector2(0, top - 140), new Vector2(560, 64), Deals.KingSeconds, 32);
         // the bar: every fourth draw pays a bonus
         int picks = Deals.KingPicks, into = picks % Balance.DealKingBonusEvery;
         UIKit.Panel("bar2", win, MC, MC, new Vector2(20, top - 222), new Vector2(620, 54), GiltDark, 27);
@@ -409,6 +436,74 @@ public partial class Hud
                 UIKit.Icon("lock", tile, Icons.Get("lock"), new Vector2(86, -128), 58);
             }
         }
+        FrontX(win);
+    }
+
+    // ================================================================== no ads + offline, as an offer
+    void BuildNoAdsDeal()
+    {
+        Pack p = Store.Find("noads");
+        float w = 920, h = 1320, top = h * 0.5f, bot = -h * 0.5f;
+        RectTransform scene;
+        var win = OpenShow("deal_noads", w, h, new Color32(0xFF, 0x8A, 0x9A, 255), new Color32(0x8A, 0x16, 0x3A, 255), new Color32(0xFF, 0xD6, 0xDE, 255), out scene, CloseDeal);
+        Rays(scene, new Vector2(0, 300), 12, 700f, new Color(1, 1, 1, 0.18f), 8f);
+        Sparkles(scene, new Vector2(0, 200), new Vector2(820, 700), 10, new Color(1, 1, 1, 0.85f));
+        // a screen that says AD, crossed out in red
+        var sign = UIKit.Rect("sign", win, MC, MC, new Vector2(0, 250), new Vector2(10, 10));
+        UIKit.Panel("tv2", sign, MC, MC, new Vector2(0, -10), new Vector2(380, 260), new Color32(0x2A, 0x1A, 0x40, 255), 40);
+        UIKit.Panel("tv", sign, MC, MC, Vector2.zero, new Vector2(380, 260), new Color32(0x4A, 0x3A, 0x70, 255), 40);
+        UIKit.Panel("screen", sign, MC, MC, new Vector2(0, 4), new Vector2(320, 200), new Color32(0xFF, 0xF4, 0xD6, 255), 26);
+        Chunky("ad", sign, "AD", 130, new Color32(0xFF, 0xB8, 0x1C, 255), new Color32(0x8A, 0x46, 0x00, 255), new Vector2(0, 6), new Vector2(320, 160));
+        UIKit.Icon("ring", sign, UIKit.RingSp, Vector2.zero, 470, new Color32(0xF0, 0x2E, 0x46, 255));
+        var slash = UIKit.Panel("slash", sign, MC, MC, Vector2.zero, new Vector2(460, 44), new Color32(0xF0, 0x2E, 0x46, 255), 22).rectTransform;
+        slash.localRotation = Quaternion.Euler(0, 0, -45f);
+        Loop(sign, t => sign.localScale = Vector3.one * (1f + 0.03f * Mathf.Sin(t * 3f)));
+        ShowTitle(win, Loc.T("pack_noads"), top);
+        // what it gives, each with a tick
+        string[] lines = { Loc.T("noads_a"), Loc.T("noads_b"), Loc.T("noads_c") };
+        for (int i = 0; i < lines.Length; i++)
+        {
+            float y = -60 - i * 92;
+            UIKit.Icon("ok0", win, UIKit.Dot, new Vector2(-300, y), 70, new Color32(0x45, 0xCC, 0x30, 255));
+            UIKit.Icon("ok", win, UIKit.Check, new Vector2(-300, y), 46, Color.white);
+            Fit(Chunky("l" + i, win, lines[i], 44, Color.white, new Color32(0x6A, 0x0E, 0x2A, 255), new Vector2(50, y + 2), new Vector2(620, 70)), 600f);
+        }
+        Note("once", win, new Vector2(0, bot + 250), new Vector2(720, 60), Loc.T("noads_once"), 30);
+        var buy = Pill("buy", win, new Vector2(0, bot + 130), new Vector2(640, 150), Store.PriceText(p), () => BuyDeal(p, () => { Toast(Loc.T("pack_noads") + "!"); if (popupKind == "deal_noads") CloseDeal(); }));
+        var brt = (RectTransform)buy.transform; Loop(brt, t => brt.localScale = Vector3.one * (1f + 0.025f * Mathf.Sin(t * 4f)));
+        FrontX(win);
+    }
+
+    // ================================================================== the piggy bank, as an offer
+    void BuildPiggyDeal()
+    {
+        Pack p = Store.Find("piggy");
+        float w = 920, h = 1320, top = h * 0.5f, bot = -h * 0.5f;
+        bool full = Save.D.piggy >= Store.PiggyMax;
+        RectTransform scene;
+        var win = OpenShow("deal_piggy", w, h, new Color32(0xFF, 0xC4, 0xE0, 255), new Color32(0xC8, 0x3A, 0x8A, 255), Gilt, out scene, CloseDeal);
+        Rays(scene, new Vector2(0, 260), 12, 700f, new Color(1, 1, 1, 0.22f), 9f);
+        Sparkles(scene, new Vector2(0, 200), new Vector2(820, 700), 10, new Color(1, 1, 1, 0.9f));
+        var pig = UIKit.Icon("pig", win, Icons.Get("piggy"), new Vector2(0, 240), 400).rectTransform;
+        Loop(pig, t => { pig.anchoredPosition = new Vector2(0, 240 + Mathf.Abs(Mathf.Sin(t * 3f)) * 12f); pig.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(t * 1.7f) * 3f); });
+        Floater(scene, Icons.Get("big_gem"), new Vector2(-300, 360), 96, 12); Floater(scene, Icons.Get("big_gem"), new Vector2(310, 300), 84, -14);
+        ShowTitle(win, Loc.T("piggy"), top);
+        // how full it is
+        float k = Mathf.Clamp01(Save.D.piggy / (float)Store.PiggyMax);
+        UIKit.Panel("bar2", win, MC, MC, new Vector2(0, -6), new Vector2(700, 64), GiltDark, 32);
+        UIKit.Panel("bar", win, MC, MC, new Vector2(0, -6), new Vector2(684, 50), Plum, 25);
+        if (k > 0.02f) UIKit.Panel("fill", win, MC, new Vector2(0f, 0.5f), new Vector2(-340, -6), new Vector2(680 * k, 44), full ? new Color32(0xF0, 0x2E, 0x46, 255) : new Color32(0x3A, 0xD8, 0xF0, 255), 22);
+        UIKit.Icon("gem", win, Icons.Get("gem"), new Vector2(-330, -6), 82);
+        Chunky("n", win, Loc.Num(Save.D.piggy) + " / " + Loc.Num(Store.PiggyMax), 40, Color.white, Night, new Vector2(20, -4), new Vector2(400, 56));
+        Fit(Chunky("say", win, full ? Loc.T("piggy_deal_full") : string.Format(Loc.T("piggy_deal"), Loc.Num(Save.D.piggy)), 46, full ? new Color32(0xFF, 0xF0, 0x6A, 255) : Color.white, new Color32(0x7A, 0x0E, 0x4A, 255), new Vector2(0, -120), new Vector2(860, 70)), 820f);
+        Note("info", win, new Vector2(0, -210), new Vector2(760, 58), full ? Loc.T("piggy_full") : string.Format(Loc.T("piggy_info"), Store.PiggyPerGem), 28);
+        var buy = Pill("buy", win, new Vector2(0, bot + 140), new Vector2(660, 150), Loc.T("break_it") + "  " + Store.PriceText(p), () => BuyDeal(p, () =>
+        {
+            Toast("+" + Loc.Num(Store.LastPiggy) + " " + Loc.T("gems_word"));
+            PiggyChanged();
+            if (popupKind == "deal_piggy") CloseDeal();
+        }));
+        var brt = (RectTransform)buy.transform; Loop(brt, t => brt.localScale = Vector3.one * (1f + (full ? 0.05f : 0.025f) * Mathf.Sin(t * (full ? 6f : 4f))));
         FrontX(win);
     }
 

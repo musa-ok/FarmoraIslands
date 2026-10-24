@@ -64,6 +64,7 @@ public class SaveData
     public int cardTickets = Balance.CardStartTickets;
     // the special offers (Deals): their state, and which came up by themselves when
     public long dHarvestUntil; public int dHarvestDay = -1, dLadderWeek = -1, dLadderStep, dKingRound = -1, dKingTaken, dKingPicks;
+    public int dNoAdsDay = -1, dPiggyDay = -1;          // the day the "no ads" and piggy bank offers last came up by themselves
     public bool dOne6Bought; public int dOne6Claimed; public long dOne6At;
     public int dEnd0Step, dEnd0Pts, dEnd1Step, dEnd1Pts;
     public bool dKingFreeUsed;      // (a new game, and a game saved before tickets came, starts with one)
