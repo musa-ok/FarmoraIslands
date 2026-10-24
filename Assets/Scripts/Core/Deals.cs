@@ -7,13 +7,16 @@ using UnityEngine;
 /// - the harvest ladder: six steps, each opening the next; the first and the fourth are free (with less in them), the
 ///   others paid, the last too; new every day (at midnight); all six can also be had at once for about 15% less while none is taken;
 /// - the farm king: a board of twelve prizes; each draw gives one of those not yet won (all equally likely), the first
-///   draw of every board is free, and every fourth draw pays a bonus; a new board every day (at midnight);
+///   draw of every board is free (and gives a quarter of the prize), and every fourth draw pays a bonus; a new board every day (at midnight);
 /// - "no ads + offline" (while not owned) and the piggy bank (once it can be opened): each comes up once a day in the chain;
+/// - the unicorn (while not owned);
 /// - one plus six: one pack bought, six free rewards after it, taken one after the other;
-/// - two endless chains of cards (one in a column, one in a grid): free cards and paid ones in a fixed pattern, each
-///   adding points to a bar that pays a bonus when full; there is always a next card.
-/// The offers come up by themselves one after the other (the next one when the last is closed): soon after the game
-/// opens and every few minutes after that, at a quiet moment, never while the tutorial leads the player (Hud.Deals).
+/// - two chains of cards (one in a column, one in a grid): free cards and paid ones in a fixed pattern, each adding
+///   points to a bar that pays a bonus when full. The endless offer always has a next card; the endless harvest gives
+///   two a day (a free one and a paid one). Free cards give a quarter of what they gave before build 42.
+/// When the game opens the offers come up one after the other (the next one when the last is closed); after that one
+/// picked at random every few minutes, and the piggy bank in a pop-up of its own, at a quiet moment, never while the
+/// tutorial leads the player (Hud.Deals).
 /// </summary>
 public static class Deals
 {
@@ -93,7 +96,7 @@ public static class Deals
         return -1;
     }
     /// <summary>A paid draw: one of the prizes not yet won, each as likely as the others; handed over at once. -1 if the board is empty.</summary>
-    public static int KingDraw(out bool bonus)
+    public static int KingDraw(out bool bonus, bool free = false)
     {
         bonus = false; KingFresh();
         var left = new List<int>(); for (int i = 0; i < KingTiles; i++) if (!KingTaken(i)) left.Add(i);
@@ -101,6 +104,7 @@ public static class Deals
         int pick = left[Random.Range(0, left.Count)];
         var tile = KingTile(pick);
         if (tile.costume < 0 && pick == 1) tile.gems = 300;      // (every costume owned: emeralds instead)
+        if (free) tile = Quarter(tile);
         Store.Grant(tile);
         D.dKingTaken |= 1 << pick; D.dKingPicks++;
         if (D.dKingPicks % Balance.DealKingBonusEvery == 0) { Store.Grant(KingBonus); bonus = true; }
@@ -142,11 +146,21 @@ public static class Deals
 
     // ---------------------------------------------------------------- the endless chains
     // chain 0, the endless harvest: paid, free, free, paid, ...   chain 1, the endless offer: free, free, free, paid, free, free, ...
-    public static int EndStep(int chain) { return chain == 0 ? D.dEnd0Step : D.dEnd1Step; }
+    public static int EndStep(int chain) { if (chain == 0) End0Fresh(); return chain == 0 ? D.dEnd0Step : D.dEnd1Step; }
+    /// <summary>The endless harvest starts again from its first card every day.</summary>
+    static void End0Fresh() { if (D.dEnd0Day != Daily.Today) { D.dEnd0Day = Daily.Today; D.dEnd0Step = 0; Save.Dirty(); } }
+    /// <summary>The endless harvest's cards for today are all taken.</summary>
+    public static bool End0Done => EndStep(0) >= Balance.DealEndless0Cards;
+    public static int End0Seconds => DaySeconds;
     public static int EndPoints(int chain) { return chain == 0 ? D.dEnd0Pts : D.dEnd1Pts; }
     public static bool EndPaid(int chain, int k) { return chain == 0 ? k % 3 == 1 : k % 6 == 3; }
     public static int EndPointsOf(int chain, int k) { return EndPaid(chain, k) ? Balance.DealEndlessPaidPts[chain] : Balance.DealEndlessFreePts[chain]; }
     public static Pack EndCard(int chain, int k)
+    {
+        var p = EndCardFull(chain, k);
+        return EndPaid(chain, k) ? p : Quarter(p);
+    }
+    static Pack EndCardFull(int chain, int k)
     {
         bool paid = EndPaid(chain, k);
         if (k == 0) return chain == 0 ? new Pack { id = "e0", coins = 20000, gems = 10 } : new Pack { id = "e1", coins = 20000 };       // the first one is free, and small
@@ -163,6 +177,7 @@ public static class Deals
     public static bool EndTake(int chain)
     {
         int k = EndStep(chain);
+        if (chain == 0 && End0Done) return false;
         Store.Grant(EndCard(chain, k));
         int pts = EndPoints(chain) + EndPointsOf(chain, k), goal = Balance.DealEndlessGoal[chain];
         bool full = false;
@@ -180,6 +195,7 @@ public static class Deals
         if (p.id == "ladder_all") return LadderStep == 0;
         if (p.id == "king") return KingLeft > 0;
         if (p.id == "one6") return One6On && !D.dOne6Bought;
+        if (p.id == "endless0" && End0Done) return false;
         if (p.id == "endless0" || p.id == "endless1") return EndPaid(p.id == "endless0" ? 0 : 1, EndStep(p.id == "endless0" ? 0 : 1));
         return true;
     }
@@ -245,7 +261,32 @@ public static class Deals
     public static void ShownNoAds() { D.dNoAdsDay = Daily.Today; Save.Dirty(); }
     public static void ShownPiggy() { D.dPiggyDay = Daily.Today; Save.Dirty(); }
 
-    /// <summary>The offers that are on right now, in the order they come up one after the other.</summary>
+    // ---------------------------------------------------------------- the unicorn, as an offer
+    /// <summary>The unicorn while it is not owned, from level 3 on.</summary>
+    public static bool UnicornOn { get { var p = Store.Find("unicorn"); return p != null && D.level >= 3 && !Store.Owned(p) && !D.pets.Contains(p.pet); } }
+
+    /// <summary>
+    /// How much more the piggy bank gives for its price than the emerald packs, in percent (rounded down to a five): the
+    /// emeralds in it priced as the best-value emerald pack prices them, against what opening it costs. 0 while it is
+    /// not worth more than a pack.
+    /// </summary>
+    public static int PiggyProfitPercent()
+    {
+        var p = Store.Find("piggy");
+        return p == null ? 0 : BonusPercent(new Pack { gems = D.piggy, price = p.price });
+    }
+
+    /// <summary>A free reward cut to a quarter: emeralds, coins and tickets (at least one of what there was);
+    /// a single chest, boost or costume stays as it is.</summary>
+    public static Pack Quarter(Pack p)
+    {
+        p.gems = p.gems > 0 ? Mathf.Max(1, p.gems / 4) : 0;
+        p.coins = p.coins / 4;
+        p.tickets = p.tickets > 0 ? Mathf.Max(1, p.tickets / 4) : 0;
+        return p;
+    }
+
+    /// <summary>The offers that are on right now, in the order they come up one after the other when the game opens.</summary>
     public static List<string> Active()
     {
         var l = new List<string>();
@@ -255,7 +296,24 @@ public static class Deals
         if (KingLeft > 0) l.Add("king");
         if (!LadderDone) l.Add("ladder");
         if (One6On) l.Add("one6");
-        l.Add("endless0"); l.Add("endless1");
+        if (UnicornOn) l.Add("unicorn");
+        if (!End0Done) l.Add("endless0");
+        l.Add("endless1");
+        return l;
+    }
+
+    /// <summary>The offers one may come up from at random during play (the piggy bank has a pop-up of its own).</summary>
+    public static List<string> RandomPool()
+    {
+        var l = new List<string>();
+        if (NoAdsOn) l.Add("noads");
+        if (HarvestToday) l.Add("harvest");
+        if (KingLeft > 0) l.Add("king");
+        if (!LadderDone) l.Add("ladder");
+        if (One6On) l.Add("one6");
+        if (UnicornOn) l.Add("unicorn");
+        if (!End0Done) l.Add("endless0");
+        l.Add("endless1");
         return l;
     }
 }

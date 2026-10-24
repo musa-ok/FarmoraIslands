@@ -67,6 +67,7 @@ public class SaveData
     public int dNoAdsDay = -1, dPiggyDay = -1;          // the day the "no ads" and piggy bank offers last came up by themselves
     public bool dOne6Bought; public int dOne6Claimed; public long dOne6At;
     public int dEnd0Step, dEnd0Pts, dEnd1Step, dEnd1Pts;
+    public int dEnd0Day = -1;                           // the day the endless harvest last started afresh (it gives Balance.DealEndless0Cards a day)
     public bool dKingFreeUsed;      // (a new game, and a game saved before tickets came, starts with one)
     public bool cardWait, cardLost;
     public int costumeDraws;                            // costume draws since the last legendary one (the next is certain after Balance.CostumePity)
@@ -101,6 +102,8 @@ public class SaveData
     public bool notify = true, notifyAsked;             // reminders while the game is closed; whether the system was asked for permission
     public bool rated; public int rateAsked;            // the store page was opened; how many of Balance.RateLevels already asked
     public int lang = -1;
+    public int gfx = -1;                                // graphics: 0 low, 1 medium, 2 high; -1 = chosen for the device
+    public List<string> promoCodes = new List<string>(); // promo codes already used
     public float px = 3.2f, pz = 2.6f;
 }
 
@@ -378,6 +381,7 @@ public static class Save
         if (d.unlocked == null) d.unlocked = new List<string>();
         if (d.pads == null) d.pads = new List<PadSave>();
         if (d.packs == null) d.packs = new List<string>();
+        if (d.promoCodes == null) d.promoCodes = new List<string>();
         if (d.cropXp == null) d.cropXp = new List<int>();
         if (d.workerLvl == null) d.workerLvl = new List<int>();
         if (d.factoryLvl == null) d.factoryLvl = new List<int>();

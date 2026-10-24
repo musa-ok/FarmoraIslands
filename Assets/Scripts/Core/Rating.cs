@@ -6,7 +6,7 @@ using UnityEngine;
 /// On iOS the system's own review sheet is requested (Apple decides whether it is shown, and does not allow a
 /// home-made one). On Android the HUD shows a small window whose button opens the game's Play Store page;
 /// Google's in-app review sheet needs the Play Core library, which can replace this later without touching the rest.
-/// Settings also has a "rate" row that always opens the store page.
+/// Settings also has a "rate" button that opens the HUD window (store page, or an e-mail to us).
 /// </summary>
 public static class Rating
 {

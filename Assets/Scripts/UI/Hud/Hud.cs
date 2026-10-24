@@ -16,7 +16,7 @@ public partial class Hud : MonoBehaviour
     RectTransform hintRoot; Text hintT; string shownHint; float hintPop;
     readonly List<RectTransform> introLetters = new List<RectTransform>();
     readonly List<float> introY = new List<float>();        // each title letter's own height: the wave moves it about this
-    RectTransform coinIcon, gemIcon, blockIcon, piggyBadge, boostBadge;
+    RectTransform coinIcon, gemIcon, blockIcon, piggyBadge, piggyDot, boostBadge;
     float shownCoins;
     int lastCoins = -1, lastGems = -1, lastBlocks = -1;
 
@@ -147,6 +147,9 @@ public partial class Hud : MonoBehaviour
         var badge = UIKit.Panel("badge", pig.transform, new Vector2(0.5f, 0), MC, new Vector2(0, -6), new Vector2(96, 36), UIKit.Pink, 18);
         piggyBadge = (RectTransform)badge.transform;
         piggyT = UIKit.Label("t", badge.transform, "0", 26, Color.white, TextAnchor.MiddleCenter, new Vector2(0, 1), new Vector2(96, 36));
+        // a red dot, as if something were waiting there, while it holds emeralds
+        piggyDot = UIKit.Icon("dot", pig.transform, UIKit.Dot, new Vector2(40, 40), 32, new Color(1f, 0.22f, 0.28f)).rectTransform;
+        var pd = piggyDot; Loop(pd, t => pd.localScale = Vector3.one * (1f + 0.12f * Mathf.Abs(Mathf.Sin(t * 3f))));
 
         RectTransform face;
         UIKit.Button("settings", main, TL, TL, new Vector2(26, -502), new Vector2(98, 98), UIKit.Grey, UIKit.GreyDark, 24, OpenSettings, out face);
@@ -511,6 +514,7 @@ public partial class Hud : MonoBehaviour
     {
         piggyT.text = Loc.Num(Save.D.piggy);
         piggyBadge.gameObject.SetActive(Save.D.piggy > 0);
+        piggyDot.gameObject.SetActive(Save.D.piggy > 0);
     }
 
     public void ShowShake(bool on, string title)

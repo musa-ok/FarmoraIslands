@@ -74,9 +74,8 @@ public class Game : MonoBehaviour
         InputCtl.Locked = false; InputCtl.Override = Vector2.zero;
         Tw.Clear();
 
-        TuneForDevice();
-
         Save.Load();
+        Gfx.Apply();
         Loc.Init(Save.D.lang);
         // listeners (they read the save, so they come after it is loaded)
         Ads.Init();
@@ -188,20 +187,6 @@ public class Game : MonoBehaviour
             // first the studio's card, then (as it fades) the game's own opening
             hud.PlayStudio(() => { rig.StartIntro(); hud.PlayIntro(); });
         }
-    }
-
-    /// <summary>Caps the render resolution on very dense phone screens and eases off on weak devices.</summary>
-    static void TuneForDevice()
-    {
-#if !UNITY_EDITOR
-        var urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
-        if (urp == null || !Application.isMobilePlatform) return;
-        bool weak = SystemInfo.systemMemorySize < 3500 || SystemInfo.processorCount <= 4;
-        int longSide = Mathf.Max(Screen.width, Screen.height);
-        urp.renderScale = Mathf.Clamp((weak ? 1500f : 2200f) / longSide, 0.6f, 1f);
-        urp.msaaSampleCount = weak ? 2 : 4;
-        if (weak) urp.shadowDistance = 34f;
-#endif
     }
 
     // ================================================================== economy

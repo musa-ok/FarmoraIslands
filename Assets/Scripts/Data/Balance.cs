@@ -180,7 +180,7 @@ public static class Balance
     public const int CostumePity = 40;
     /// <summary>Drawing a rarity whose costumes are all owned gives one of them again: these emeralds come back (rare, epic, legendary).</summary>
     public static readonly int[] CostumeDupGems = { 30, 40, 60 };
-    public static readonly int[] VehicleCost = { 60, 150, 300, 500 };             // scooter, bicycle, quad bike, car
+    public static readonly int[] VehicleCost = { 120, 300, 600, 1000 };           // scooter, bicycle, quad bike, car (doubled in build 42)
     /// <summary>The pack a vehicle is sold as for real money (the car), or null for one bought with emeralds.</summary>
     public static string VehiclePack(int vehicle) { return vehicle == 3 ? "car" : null; }
     public static readonly float[] VehicleSpeed = { 1.25f, 1.4f, 1.55f, 1.75f };
@@ -281,7 +281,7 @@ public static class Balance
     // ================================================================== harbour: the ship's cargo
     public const int ShipCrates = 5;
     public const float ShipHours = 3f;              // a ship comes every three hours and leaves when the next one is due
-    public const int HarborCost = 500000, HarborLevel = 0;        // (no level is asked for the harbour any more: 0)
+    public const int HarborCost = 150000, HarborLevel = 0;        // (no level is asked for the harbour any more: 0)
     // Nothing is paid while loading: the reward comes when the full ship is sent off.
     public const float ShipPay = 1.6f;              // a crate is worth this many times the market value of what is in it
     public const float ShipBonus = 0.25f;           // a full ship pays this share of its crates on top...
@@ -450,7 +450,7 @@ public static class Balance
         new Pack { id = "starter_offer", title = "pack_starter", price = "₺49,99", icon = "gift", gems = 300, coins = 20000, costume = 5, once = true, hidden = true },
         // the season pass: bought anew every season (never listed in the store: it is sold in the season window)
         new Pack { id = "season", title = "pack_season", price = "₺249,99", icon = "", season = true, hidden = true },
-        new Pack { id = "noads", title = "pack_noads", price = "₺349,99", icon = "", noAds = true, once = true },     // no ads, and the game may be played without a connection
+        new Pack { id = "noads", title = "pack_noads", price = "₺49,99", icon = "", noAds = true, once = true },     // no ads, and the game may be played without a connection
         new Pack { id = "gems1", title = "pack_gems", price = "₺59,99", icon = "gem", gems = 100 },
         new Pack { id = "gems2", title = "pack_gems", price = "₺249,99", icon = "gem", gems = 550 },
         new Pack { id = "gems3", title = "pack_gems", price = "₺499,99", icon = "gem", gems = 1200 },
@@ -458,15 +458,15 @@ public static class Balance
         new Pack { id = "coins1", title = "pack_coins", price = "₺39,99", icon = "coin", coins = 30000 },
         new Pack { id = "coins2", title = "pack_coins", price = "₺179,99", icon = "coin", coins = 150000 },
         // opening the piggy bank: pays out the emeralds saved in it (never listed in the store: it is sold in the piggy bank's window)
-        new Pack { id = "piggy", title = "piggy", price = "₺119,99", icon = "", piggy = true, hidden = true },
+        new Pack { id = "piggy", title = "piggy", price = "₺80,00", icon = "", piggy = true, hidden = true },
         // the unicorn, the one pet that is bought with real money (never listed in the store: it is sold in the pets window)
-        new Pack { id = "unicorn", title = "pet7", price = "₺199,99", icon = "", pet = 7, once = true, hidden = true },
+        new Pack { id = "unicorn", title = "pet7", price = "₺59,99", icon = "", pet = 7, once = true, hidden = true },
         // bundles: emeralds, coins and boosts together, each a better bargain than buying its parts (appended: the order above is kept)
         new Pack { id = "bundle1", title = "pack_bundle1", price = "₺149,99", icon = "gift", gems = 200, coins = 40000, boosts = 2 },
         new Pack { id = "bundle2", title = "pack_bundle2", price = "₺379,99", icon = "gift", gems = 600, coins = 150000, boosts = 5, badge = "badge_popular" },
         new Pack { id = "bundle3", title = "pack_bundle3", price = "₺799,99", icon = "gift", gems = 1500, coins = 400000, boosts = 10, badge = "badge_best" },
         // the car: the fastest vehicle, sold for real money (the three before it are bought with emeralds)
-        new Pack { id = "car", title = "veh3", price = "₺249,99", icon = "", vehicle = 3, once = true, hidden = true },
+        new Pack { id = "car", title = "veh3", price = "₺69,00", icon = "", vehicle = 3, once = true, hidden = true },
         // tickets for the lucky cards
         new Pack { id = "ticket1", title = "pack_ticket", price = "₺19,99", icon = "ticket", tickets = 1 },
         new Pack { id = "ticket5", title = "pack_ticket", price = "₺79,99", icon = "ticket", tickets = 5 },
@@ -475,10 +475,10 @@ public static class Balance
         // ---- special offers, each in its own window (Core/Deals.cs). Coins grow with the farm like every pack's.
         new Pack { id = "deal_harvest", title = "deal_harvest", price = "₺94,99", gems = 400, coins = 200000, boosts = 2, tickets = 3, deal = true },
         // (a step with no price is free: the first and the fourth, with less in them; the last one is paid)
-        new Pack { id = "ladder1", title = "deal_ladder", price = "", gems = 10, coins = 10000, deal = true, step = 1 },
+        new Pack { id = "ladder1", title = "deal_ladder", price = "", gems = 2, coins = 2500, deal = true, step = 1 },
         new Pack { id = "ladder2", title = "deal_ladder", price = "₺79,99", gems = 300, coins = 80000, tickets = 2, deal = true, step = 2 },
         new Pack { id = "ladder3", title = "deal_ladder", price = "₺149,99", gems = 600, coins = 150000, tickets = 4, boosts = 1, deal = true, step = 3 },
-        new Pack { id = "ladder4", title = "deal_ladder", price = "", gems = 15, tickets = 1, deal = true, step = 4 },
+        new Pack { id = "ladder4", title = "deal_ladder", price = "", gems = 3, tickets = 1, deal = true, step = 4 },
         new Pack { id = "ladder5", title = "deal_ladder", price = "₺149,99", gems = 700, coins = 200000, tickets = 5, goldChests = 1, deal = true, step = 5 },
         new Pack { id = "ladder6", title = "deal_ladder", price = "₺249,99", gems = 1200, coins = 400000, tickets = 8, goldChests = 2, boosts = 3, deal = true, step = 6 },
         new Pack { id = "ladder_all", title = "deal_ladder", price = "₺529,99", deal = true },                                                  // all six at once (about 15% off the four paid ones)
@@ -490,7 +490,7 @@ public static class Balance
 
     // ================================================================== new player offer
     /// <summary>For this long after the first start the starter pack is offered at the price of the "starter_offer" pack.</summary>
-    public const float OfferHours = 48f;
+    public const float OfferHours = 24f;
     public const int OfferFromLevel = 2;            // the offer is first shown once the player has reached this level
 
     // ================================================================== season pass
@@ -563,11 +563,15 @@ public static class Balance
     // ================================================================== special offers (Deals)
     public const float DealHarvestHours = 4f;         // (the farm king and the ladder start afresh every day, at midnight)
     public const int DealKingBonusEvery = 4;
-    /// <summary>The offers come up one after the other (the next when one is closed): soon after the game opens, and again this often.</summary>
-    public const float DealChainFirst = 6f, DealChainEvery = 300f;
+    /// <summary>When the game opens, the offers come up one after the other (the next when one is closed), this soon.
+    /// After that one offer picked at random comes up every DealRandomEvery seconds of play, and the piggy bank in a
+    /// pop-up of its own every DealPiggyEvery seconds (while it can be opened).</summary>
+    public const float DealChainFirst = 6f, DealRandomEvery = 240f, DealPiggyEvery = 300f;
+    /// <summary>The endless harvest gives this many cards a day (a free one and a paid one), then waits for midnight.</summary>
+    public const int DealEndless0Cards = 2;
     /// <summary>The endless chains: points a paid / a free card brings, and how many fill the bar.</summary>
     public static readonly int[] DealEndlessPaidPts = { 20, 15 }, DealEndlessFreePts = { 5, 5 }, DealEndlessGoal = { 20, 10 };
-    public static readonly int[] ChestTicketChance = { 1, 30, 50 };
+    public static readonly int[] ChestTicketChance = { 0, 10, 17 };
     /// <summary>The emeralds under the four cards of a stage, shuffled; 0 is the bomb.</summary>
     public static readonly int[] CardPrizes = { 0, 1, 1, 1 };
     /// <summary>What every card holds in stages 5, 10 and 15 (no bomb there), and in the last one, stage 20.</summary>
@@ -600,12 +604,13 @@ public static class Balance
     public const float ProductionBoostMul = 2f, WorkerBoostMul = 2f;       // (the coin boost is IncomeBoostMul)
 
     // ================================================================== chests
-    /// <summary>By ChestKind: { coins from, coins to (x CoinUnit), emeralds from, emeralds to, chance of a boost in percent, boosts at most }.</summary>
+    /// <summary>By ChestKind: { coins from, coins to (in tenths of CoinUnit), emeralds from, emeralds to, chance of a boost in percent, boosts at most }.</summary>
     public static readonly int[][] ChestLoot =
     {
-        new[] { 1, 3, 0, 1, 30, 1 },            // wood
-        new[] { 4, 7, 1, 2, 60, 1 },            // silver
-        new[] { 10, 16, 3, 6, 100, 2 },         // gold
+        // (cut to a third in build 42: coins are in tenths of CoinUnit since then)
+        new[] { 3, 10, 0, 0, 10, 1 },           // wood
+        new[] { 13, 23, 0, 1, 20, 1 },          // silver
+        new[] { 33, 53, 1, 2, 33, 2 },          // gold
     };
     public const float FreeChestHours = 4f;     // a wooden chest for watching an ad, this often
     /// <summary>An emerald appears on the farm once in this many seconds (at most one lies about at a time; it was every

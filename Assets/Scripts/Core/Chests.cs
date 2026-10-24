@@ -19,8 +19,8 @@ public static class Chests
     public static int Total { get { int n = 0; foreach (int c in Save.D.chests) n += c; return n; } }
     public static void Give(ChestKind k, int n) { if (n > 0) { Save.D.chests[(int)k] += n; Save.Dirty(); } }
 
-    public static int CoinsMin(ChestKind k) { return Balance.ChestLoot[(int)k][0] * Daily.CoinUnit; }
-    public static int CoinsMax(ChestKind k) { return Balance.ChestLoot[(int)k][1] * Daily.CoinUnit; }
+    public static int CoinsMin(ChestKind k) { return Balance.ChestLoot[(int)k][0] * Daily.CoinUnit / 10; }
+    public static int CoinsMax(ChestKind k) { return Balance.ChestLoot[(int)k][1] * Daily.CoinUnit / 10; }
     public static int GemsMin(ChestKind k) { return Balance.ChestLoot[(int)k][2]; }
     public static int GemsMax(ChestKind k) { return Balance.ChestLoot[(int)k][3]; }
     public static int BoostChance(ChestKind k) { return Balance.ChestLoot[(int)k][4]; }
@@ -34,7 +34,7 @@ public static class Chests
         Save.D.chests[(int)k]--;
         int[] t = Balance.ChestLoot[(int)k];
         var loot = new Loot();
-        loot.coins = Mathf.RoundToInt(Random.Range((float)t[0], t[1]) * Daily.CoinUnit / 10f) * 10;
+        loot.coins = Mathf.RoundToInt(Random.Range((float)t[0], t[1]) * Daily.CoinUnit / 100f) * 10;      // (t[0], t[1] are tenths of CoinUnit)
         loot.gems = Random.Range(t[2], t[3] + 1);
         for (int i = 0; i < t[5]; i++)
             if (Random.Range(0, 100) < (i == 0 ? t[4] : t[4] / 2)) loot.boosts.Add((Boost)Random.Range(0, Balance.BoostSeconds.Length));

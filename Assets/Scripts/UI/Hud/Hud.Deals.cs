@@ -5,18 +5,21 @@ using UnityEngine.UI;
 
 /// <summary>
 /// The special offers' windows (the rules are in Deals): the harvest offer, the harvest ladder, the farm king's board,
-/// one plus six, the two endless chains, "no ads + offline" and the piggy bank; the "offers" button on the left that
-/// lists them all; and the pop-up of an offer at a quiet moment. They share the showy look of Hud.Show. The offers that
+/// one plus six, the two endless chains, "no ads + offline", the piggy bank and the unicorn; the "offers" button on the
+/// left that lists them all; and the pop-ups at a quiet moment: all the offers one after the other when the game opens,
+/// then one at random every few minutes, and the piggy bank on a clock of its own. They share the showy look of Hud.Show. The offers that
 /// run out carry a red countdown that says how pressing it is (only today / last hours / last minutes), always true to
 /// the time really left.
 /// </summary>
 public partial class Hud
 {
-    RectTransform dealsDot;
+    RectTransform dealsDot, noAdsBtn;
     Text dealTimerT;
     bool dealFromHub, kingBusy;
     readonly List<string> dealChain = new List<string>();
-    float dealChainT = Balance.DealChainEvery - Balance.DealChainFirst;
+    float dealStartT, dealRandomT, dealPiggyT;
+    bool dealStartDone;
+    string dealLast;
     static readonly Color Gilt = new Color32(0xFF, 0xC8, 0x3A, 255), GiltDark = new Color32(0xC2, 0x76, 0x00, 255), Plum = new Color32(0x1E, 0x0A, 0x45, 255);
 
     // ================================================================== on the screen
@@ -26,29 +29,55 @@ public partial class Hud
         UIKit.Button("deals", main, TL, TL, new Vector2(26, -1414), new Vector2(98, 98), new Color32(0xFF, 0x5F, 0xB0, 255), new Color32(0xC8, 0x2E, 0x7A, 255), 24, OpenDealsHub, out face);
         UIKit.Icon("i", face, Icons.Get("gift"), Vector2.zero, 84);
         dealsDot = UIKit.Icon("dot", face, UIKit.Dot, new Vector2(42, 40), 30, new Color(1f, 0.22f, 0.28f)).rectTransform;
+        // top right (beside the carried items' list), while "no ads + offline" is not owned: the word ADS crossed out in red, opening that offer
+        noAdsBtn = (RectTransform)UIKit.Button("noads", main, TR, TR, new Vector2(-205, -30), new Vector2(100, 100), Color.white, new Color32(0xB8, 0x18, 0x30, 255), 50, () => { dealChain.Clear(); dealFromHub = false; OpenDeal("noads"); }, out face).transform;
+        Chunky("ads", face, "ADS", 32, new Color32(0x3A, 0x2A, 0x5A, 255), Color.white, new Vector2(0, 2), new Vector2(92, 46));
+        UIKit.Icon("ring", face, UIKit.RingSp, Vector2.zero, 94, new Color32(0xF0, 0x2E, 0x46, 255));
+        var slash = UIKit.Panel("slash", face, MC, MC, Vector2.zero, new Vector2(88, 10), new Color32(0xF0, 0x2E, 0x46, 255), 5).rectTransform;
+        slash.localRotation = Quaternion.Euler(0, 0, -45f);
+        noAdsBtn.gameObject.SetActive(Deals.NoAdsOn);
     }
 
     /// <summary>Once a second: the dot on the button, the countdown of an open offer, and whether the offers should come up now.</summary>
     void TickDeals()
     {
+        if (noAdsBtn != null && noAdsBtn.gameObject.activeSelf != Deals.NoAdsOn) noAdsBtn.gameObject.SetActive(Deals.NoAdsOn);
         if (dealsDot != null) dealsDot.gameObject.SetActive(Deals.HarvestOn || Deals.LadderFreeNow || Deals.KingFree || (Deals.One6Bought && Deals.One6Claimed < 6));
         if (dealTimerT != null && popup != null)
         {
-            int left = popupKind == "deal_harvest" ? Deals.HarvestSeconds : popupKind == "ladder" ? Deals.LadderSeconds : popupKind == "king" ? Deals.KingSeconds : -1;
+            int left = popupKind == "deal_harvest" ? Deals.HarvestSeconds : popupKind == "ladder" ? Deals.LadderSeconds : popupKind == "king" ? Deals.KingSeconds : popupKind == "endless0" ? Deals.End0Seconds : -1;
             if (left >= 0) dealTimerT.text = UrgentText(left);
         }
         var g = Game.I;
-        // soon after the game opens, and every few minutes after that, all the offers that are on come up one after the other
+        // soon after the game opens all the offers that are on come up one after the other; after that one at random every
+        // few minutes, and the piggy bank (while it can be opened) on a clock of its own
         bool calm = g.state == Game.State.Playing && !PopupOpen && !AdShowing && !g.rig.Peeking && Offline.PendingCoins <= 0 && !Tutorial.Guided;
         bool hush = Deals.Quiet(1f);
-        if (g.state == Game.State.Playing && !Tutorial.Guided) dealChainT += 1f;
-        if (calm && !hush && dealChainT >= Balance.DealChainEvery) StartDealChain();
+        if (g.state != Game.State.Playing || Tutorial.Guided) return;
+        dealStartT += 1f;
+        if (!dealStartDone) { if (calm && !hush && dealStartT >= Balance.DealChainFirst) StartDealChain(); return; }
+        dealRandomT += 1f;
+        if (Deals.PiggyOn) dealPiggyT += 1f;
+        if (!calm || hush) return;
+        if (dealPiggyT >= Balance.DealPiggyEvery)
+        {
+            dealPiggyT = 0f; dealRandomT = Mathf.Min(dealRandomT, Balance.DealRandomEvery - 60f);       // (never two pop-ups in a row)
+            dealChain.Clear(); dealFromHub = false; OpenDeal("piggy");
+        }
+        else if (dealRandomT >= Balance.DealRandomEvery)
+        {
+            dealRandomT = 0f; dealPiggyT = Mathf.Min(dealPiggyT, Balance.DealPiggyEvery - 60f);
+            var pool = Deals.RandomPool();
+            if (pool.Count > 1) pool.Remove(dealLast);
+            if (pool.Count == 0) return;
+            dealChain.Clear(); dealFromHub = false; OpenDeal(pool[UnityEngine.Random.Range(0, pool.Count)]);
+        }
     }
 
     /// <summary>Puts up the first of the offers that are on; closing it brings the next.</summary>
     public void StartDealChain()
     {
-        dealChainT = 0f;
+        dealStartDone = true; dealRandomT = 0f; dealPiggyT = 0f;
         dealChain.Clear(); dealChain.AddRange(Deals.Active());
         if (dealChain.Count == 0) return;
         dealFromHub = false;
@@ -57,8 +86,10 @@ public partial class Hud
     }
     /// <summary>For the test bot: how many offers are still to come in the chain.</summary>
     public int DealChainLeft => dealChain.Count;
+    /// <summary>For the test bot: moves the offers' clocks on, as if that many seconds had been played.</summary>
+    public void DealClock(float seconds) { dealStartT += seconds; dealRandomT += seconds; if (Deals.PiggyOn) dealPiggyT += seconds; }
     /// <summary>For the store screenshots: the offers do not come up by themselves.</summary>
-    public void HoldDeals() { dealChainT = -1e9f; dealChain.Clear(); }
+    public void HoldDeals() { dealStartDone = true; dealRandomT = dealPiggyT = -1e9f; dealChain.Clear(); }
 
     static string DayClock(int s) { return s >= 86400 ? (s / 86400) + Loc.T("day_short") + " " + LongClock(s % 86400) : LongClock(s); }
 
@@ -85,7 +116,7 @@ public partial class Hud
 
     public void OpenDeal(string kind)
     {
-        dealTimerT = null;
+        dealTimerT = null; dealLast = kind;
         switch (kind)
         {
             case "harvest": Deals.StartHarvest(); BuildHarvestDeal(); break;
@@ -94,6 +125,7 @@ public partial class Hud
             case "one6": BuildOne6(); break;
             case "noads": Deals.ShownNoAds(); BuildNoAdsDeal(); break;
             case "piggy": Deals.ShownPiggy(); BuildPiggyDeal(); break;
+            case "unicorn": BuildUnicornDeal(); break;
             case "endless1": BuildEndless(1); break;
             default: BuildEndless(0); break;
         }
@@ -145,20 +177,23 @@ public partial class Hud
         if (Deals.KingLeft > 0) rows.Add("king");
         if (!Deals.LadderDone) rows.Add("ladder");
         if (Deals.One6On) rows.Add("one6");
-        rows.Add("endless0"); rows.Add("endless1");
+        if (Deals.UnicornOn) rows.Add("unicorn");
+        if (!Deals.End0Done) rows.Add("endless0");
+        rows.Add("endless1");
         var win = Open("deals", Loc.T("deals"), 220 + rows.Count * 206);
         for (int i = 0; i < rows.Count; i++)
         {
             string kind = rows[i];
-            Color c0 = kind == "piggy" ? new Color32(0xFF, 0x7A, 0xB4, 255) : kind == "noads" ? new Color32(0xF0, 0x3A, 0x4E, 255) : kind == "harvest" ? new Color32(0x56, 0xC8, 0x4E, 255) : kind == "king" ? new Color32(0xA8, 0x46, 0xE0, 255) : kind == "ladder" ? new Color32(0xFF, 0x8A, 0x1F, 255) : kind == "one6" ? new Color32(0xFF, 0x5F, 0xB0, 255) : kind == "endless0" ? new Color32(0x3A, 0xA8, 0xF0, 255) : new Color32(0x2E, 0xC4, 0xA8, 255);
+            Color c0 = kind == "piggy" ? new Color32(0xFF, 0x7A, 0xB4, 255) : kind == "noads" ? new Color32(0xF0, 0x3A, 0x4E, 255) : kind == "harvest" ? new Color32(0x56, 0xC8, 0x4E, 255) : kind == "king" ? new Color32(0xA8, 0x46, 0xE0, 255) : kind == "ladder" ? new Color32(0xFF, 0x8A, 0x1F, 255) : kind == "one6" ? new Color32(0xFF, 0x5F, 0xB0, 255) : kind == "unicorn" ? new Color32(0xB4, 0x8C, 0xF5, 255) : kind == "endless0" ? new Color32(0x3A, 0xA8, 0xF0, 255) : new Color32(0x2E, 0xC4, 0xA8, 255);
             var row = UIKit.Panel("row_" + kind, win, TC, TC, new Vector2(0, -116 - i * 206), new Vector2(830, 188), Shade(c0, 0.7f), 34).transform;
             var face = UIKit.Panel("face", row, MC, MC, new Vector2(0, 5), new Vector2(830, 178), c0, 32);
             var sh = UIKit.Panel("shine", row, TC, TC, new Vector2(0, -8), new Vector2(800, 70), new Color(1, 1, 1, 0.2f), 26); sh.sprite = UIKit.Grad; sh.type = Image.Type.Simple;
-            Sprite pic = kind == "piggy" ? Icons.Get("piggy") : kind == "noads" ? Icons.Get("block") : kind == "harvest" ? Icons.Get("big_gift") : kind == "king" ? (Icons.Get("big_costume5") ?? Icons.Get("costume5")) : kind == "ladder" ? Icons.Get("big_chest") : kind == "one6" ? Icons.Get("big_gift") : kind == "endless0" ? Icons.Get("big_coins") : Icons.Get("big_gems");
+            Sprite pic = kind == "piggy" ? Icons.Get("piggy") : kind == "noads" ? Icons.Get("block") : kind == "harvest" ? Icons.Get("big_gift") : kind == "king" ? (Icons.Get("big_costume5") ?? Icons.Get("costume5")) : kind == "ladder" ? Icons.Get("big_chest") : kind == "one6" ? Icons.Get("big_gift") : kind == "unicorn" ? Icons.Get("pet7") : kind == "endless0" ? Icons.Get("big_coins") : Icons.Get("big_gems");
             UIKit.Icon("pic", row, pic, new Vector2(-322, 6), 170);
-            Bold(UIKit.Label("t", row, kind == "piggy" ? Loc.T("piggy") : kind == "noads" ? Loc.T("pack_noads") : Loc.T("deal_" + kind), 42, Color.white, TextAnchor.MiddleLeft, new Vector2(-30, 34), new Vector2(380, 56)), Shade(c0, 0.45f), 3f);
+            Bold(UIKit.Label("t", row, kind == "piggy" ? Loc.T("piggy") : kind == "noads" ? Loc.T("pack_noads") : kind == "unicorn" ? Loc.T("pet7") : Loc.T("deal_" + kind), 42, Color.white, TextAnchor.MiddleLeft, new Vector2(-30, 34), new Vector2(380, 56)), Shade(c0, 0.45f), 3f);
             string sub = kind == "piggy" ? string.Format(Loc.T("piggy_card"), Loc.Num(Save.D.piggy), Loc.Num(Store.PiggyMax)) : kind == "noads" ? Loc.T("noads_info") : kind == "harvest" ? (Deals.HarvestOn ? string.Format(Loc.T("deal_left"), LongClock(Deals.HarvestSeconds)) : Loc.T("deal_new")) : kind == "king" ? Deals.KingLeft + " / " + Deals.KingTiles + "   •   " + DayClock(Deals.KingSeconds)
-                : kind == "ladder" ? Deals.LadderStep + " / 6   •   " + DayClock(Deals.LadderSeconds) : kind == "one6" ? (Deals.One6Bought ? Deals.One6Claimed + " / 6" : Loc.T("deal_one6_sub")) : Loc.T("deal_endless_sub");
+                : kind == "ladder" ? Deals.LadderStep + " / 6   •   " + DayClock(Deals.LadderSeconds) : kind == "one6" ? (Deals.One6Bought ? Deals.One6Claimed + " / 6" : Loc.T("deal_one6_sub")) : kind == "unicorn" ? Loc.T("unicorn_deal_sub")
+                : kind == "endless0" ? Deals.EndStep(0) + " / " + Balance.DealEndless0Cards + "   •   " + DayClock(Deals.End0Seconds) : Loc.T("deal_endless_sub");
             UIKit.Label("s", row, sub, 30, new Color(1, 1, 1, 0.92f), TextAnchor.MiddleLeft, new Vector2(-30, -26), new Vector2(380, 44));
             RectTransform f;
             UIKit.Button("open_" + kind, row, MC, MC, new Vector2(300, 0), new Vector2(190, 100), UIKit.Green, UIKit.GreenDark, 50, () => { dealChain.Clear(); dealFromHub = true; OpenDeal(kind); }, out f);
@@ -345,17 +380,17 @@ public partial class Hud
         var b = Pill("draw", win, new Vector2(0, bot + 120), new Vector2(620, 150), !any ? Loc.T("deal_king_done") : freeDraw ? Loc.T("deal_king_free") : Loc.T("deal_king_draw") + "  " + Store.PriceText(draw), () =>
         {
             if (kingBusy || Deals.KingLeft <= 0) return;
-            if (Deals.KingFree) { Deals.UseKingFree(); Sfx.Unlock(); KingSpin(win); return; }
-            BuyDeal(draw, () => KingSpin(win));
+            if (Deals.KingFree) { Deals.UseKingFree(); Sfx.Unlock(); KingSpin(win, true); return; }
+            BuyDeal(draw, () => KingSpin(win, false));
         }, freeDraw);
         if (!any) b.interactable = false;
         FrontX(win);
     }
 
     /// <summary>A light runs round the board, slows down and stops on the prize that was drawn.</summary>
-    void KingSpin(RectTransform win)
+    void KingSpin(RectTransform win, bool free)
     {
-        bool bonus; int pick = Deals.KingDraw(out bonus);
+        bool bonus; int pick = Deals.KingDraw(out bonus, free);
         if (pick < 0 || win == null) return;
         kingBusy = true;
         var order = new List<int>(); foreach (int i in KingRing) if (i == pick || !Deals.KingTaken(i)) order.Add(i);
@@ -374,7 +409,7 @@ public partial class Hud
             Sfx.Chest(); Haptics.Success();
             var t = win.Find("tile" + pick) as RectTransform;
             if (t != null) { Tw.Punch(t, 0.3f, 0.4f); StarBurst(win, t.anchoredPosition, 16); }
-            var p = Deals.KingTile(pick); Took(p);
+            var p = Deals.KingTile(pick); Took(free ? Deals.Quarter(p) : p);
             if (bonus) Tw.After(0.6f, () => { Banner(Loc.T("deal_king_bonus"), "", Gilt, UIKit.OrangeDark, false, null); }, win);
             Tw.After(1.2f, () => { if (popupKind == "king") Reopen(BuildKing); }, win);
         }, 0.2f, null, win);
@@ -474,6 +509,32 @@ public partial class Hud
         FrontX(win);
     }
 
+    // ================================================================== the unicorn, as an offer
+    void BuildUnicornDeal()
+    {
+        Pack p = Store.Find("unicorn");
+        float w = 920, h = 1320, top = h * 0.5f, bot = -h * 0.5f;
+        RectTransform scene;
+        var win = OpenShow("deal_unicorn", w, h, new Color32(0xD8, 0xC4, 0xFF, 255), new Color32(0x6A, 0x3E, 0xC8, 255), new Color32(0xFF, 0xE6, 0xFA, 255), out scene, CloseDeal);
+        Rays(scene, new Vector2(0, 260), 12, 700f, new Color(1, 1, 1, 0.22f), 9f);
+        Sparkles(scene, new Vector2(0, 200), new Vector2(820, 700), 12, new Color(1, 1, 1, 0.9f));
+        Cloud(scene, new Vector2(-280, 520), 200); Cloud(scene, new Vector2(300, 440), 160, 0.7f);
+        var pet = UIKit.Icon("pet", win, Icons.Get("pet7"), new Vector2(0, 230), 420).rectTransform;
+        Loop(pet, t => { pet.anchoredPosition = new Vector2(0, 230 + Mathf.Abs(Mathf.Sin(t * 3f)) * 14f); pet.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(t * 1.6f) * 3f); });
+        ShowTitle(win, Loc.T("pet7"), top);
+        string[] lines = { Loc.T("unicorn_a"), Loc.T("unicorn_b"), Loc.T("unicorn_c") };
+        for (int i = 0; i < lines.Length; i++)
+        {
+            float y = -60 - i * 92;
+            UIKit.Icon("ok0", win, UIKit.Dot, new Vector2(-300, y), 70, new Color32(0x45, 0xCC, 0x30, 255));
+            UIKit.Icon("ok", win, UIKit.Check, new Vector2(-300, y), 46, Color.white);
+            Fit(Chunky("l" + i, win, lines[i], 44, Color.white, new Color32(0x3A, 0x1A, 0x7A, 255), new Vector2(50, y + 2), new Vector2(620, 70)), 600f);
+        }
+        var buy = Pill("buy", win, new Vector2(0, bot + 130), new Vector2(640, 150), Store.PriceText(p), () => BuyDeal(p, () => { Toast(Loc.T("pet7") + "!"); if (popupKind == "deal_unicorn") CloseDeal(); }));
+        var brt = (RectTransform)buy.transform; Loop(brt, t => brt.localScale = Vector3.one * (1f + 0.025f * Mathf.Sin(t * 4f)));
+        FrontX(win);
+    }
+
     // ================================================================== the piggy bank, as an offer
     void BuildPiggyDeal()
     {
@@ -497,6 +558,12 @@ public partial class Hud
         Chunky("n", win, Loc.Num(Save.D.piggy) + " / " + Loc.Num(Store.PiggyMax), 40, Color.white, Night, new Vector2(20, -4), new Vector2(400, 56));
         Fit(Chunky("say", win, full ? Loc.T("piggy_deal_full") : string.Format(Loc.T("piggy_deal"), Loc.Num(Save.D.piggy)), 46, full ? new Color32(0xFF, 0xF0, 0x6A, 255) : Color.white, new Color32(0x7A, 0x0E, 0x4A, 255), new Vector2(0, -120), new Vector2(860, 70)), 820f);
         Note("info", win, new Vector2(0, -210), new Vector2(760, 58), full ? Loc.T("piggy_full") : string.Format(Loc.T("piggy_info"), Store.PiggyPerGem), 28);
+        int profit = Deals.PiggyProfitPercent();
+        if (profit > 0)
+        {
+            Burst(win, new Vector2(300, 330), 250, profit);
+            Fit(Chunky("profit", win, string.Format(Loc.T("piggy_profit"), profit), 40, new Color32(0xFF, 0xF0, 0x6A, 255), new Color32(0x7A, 0x0E, 0x4A, 255), new Vector2(0, -290), new Vector2(860, 60)), 820f);
+        }
         var buy = Pill("buy", win, new Vector2(0, bot + 140), new Vector2(660, 150), Loc.T("break_it") + "  " + Store.PriceText(p), () => BuyDeal(p, () =>
         {
             Toast("+" + Loc.Num(Store.LastPiggy) + " " + Loc.T("gems_word"));
@@ -538,7 +605,10 @@ public partial class Hud
         int k0 = Deals.EndStep(chain);
         if (chain == 0)
         {
-            for (int n = 0; n < 3; n++) EndlessCard(win, chain, k0 + n, n == 0, new Vector2(0, top - 590 - n * 310), new Vector2(860, 290));
+            // today's cards only (a free one and a paid one); the rest come back at midnight
+            for (int n = 0; k0 + n < Balance.DealEndless0Cards; n++) EndlessCard(win, chain, k0 + n, n == 0, new Vector2(0, top - 590 - n * 310), new Vector2(860, 290));
+            if (Deals.End0Done) Fit(Chunky("done", win, Loc.T("deal_endless0_done"), 48, Color.white, Navy, new Vector2(0, top - 620), new Vector2(860, 80)), 820f);
+            if (!Deals.End0Done) dealTimerT = UrgentNote(win, new Vector2(0, bot + 150), new Vector2(620, 76), Deals.End0Seconds, 38);
         }
         else
         {
@@ -554,7 +624,7 @@ public partial class Hud
                 EndlessCard(win, chain, k0 + n, n == 0, cell[n], new Vector2(410, 300));
             }
         }
-        UIKit.Label("more", win, Loc.T("deal_endless_more"), 32, Color.white, TextAnchor.MiddleCenter, new Vector2(0, bot + 60), new Vector2(880, 46));
+        if (chain == 1) UIKit.Label("more", win, Loc.T("deal_endless_more"), 32, Color.white, TextAnchor.MiddleCenter, new Vector2(0, bot + 60), new Vector2(880, 46));
         FrontX(win);
     }
 

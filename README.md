@@ -60,7 +60,7 @@ Editörde fare ile sürükleyerek ya da WASD ile yürünür; Space ağaç sallam
   ve yükseltmeler sıfırlanır; zümrütler, evcil hayvanlar, kostümler, araçlar, koleksiyon ve satın alınanlar kalır.
   Karşılığında her şey kalıcı olarak %10 pahalıya satılır (en çok 10 kez, +%100) ve 50 zümrüt verilir.
   Kod: `Core/Prestige.cs`.
-- **Yeni oyuncu teklifi:** ilk açılıştan sonraki 48 saat boyunca başlangıç paketi yarı fiyatına (₺24,99) sunulur;
+- **Yeni oyuncu teklifi:** ilk açılıştan sonraki 24 saat boyunca (build 42; önceden 48) başlangıç paketi yarı fiyatına (₺24,99) sunulur;
   2. seviyede pencere bir kez kendiliğinden açılır, sonra sayaçlı pembe buton kumbaranın yanında durur.
 - **Gece-gündüz:** yalnızca ışık değişir (8 dakikalık döngü: uzun gündüz, sıcak akşamüstü, mavi gece, şafak); oyunda
   hiçbir şey saate bağlı değildir. Kod: `Core/DayNight.cs`, `Balance.DayLength`.
@@ -226,7 +226,7 @@ Yukarıdaki maliyet ve ölçüm satırlarından sonra değişenler (bunlar geçe
 
 - **Oran kuralı:** her ekin adasının bütün maliyeti (ada + tarla + fabrika) kendi gelirinin yaklaşık 2 saatinde, her ağaç yaklaşık 45
   dakikada çıkar. Geç adalar erken adalardan daha yavaş geri dönmez.
-- **Liman:** seviye şartı yok, **500.000** altın (`HarborCost`, `HarborLevel 0`); gemi siparişinin en düşük ikramiyesi 7.500 (`ShipBonusMin`).
+- **Liman:** seviye şartı yok, **150.000** altın (build 42) (`HarborCost`, `HarborLevel 0`); gemi siparişinin en düşük ikramiyesi 7.500 (`ShipBonusMin`).
 - **Fener köprüsü:** 50 / 80 / 110 / 160 milyon (`LightCost`).
 - **Fabrika yükseltmesi** artık kazandırır: seviye başına o fabrikanın ürününe +%20 satış fiyatı (`FactoryPricePerLevel`, `Game.BasePrice`).
 - **Fırın ve mandıra** 50.000 (`World.Map.cs`), **ekmek** 150 (`Balance.Price`).
@@ -250,7 +250,7 @@ Yukarıdaki maliyet ve ölçüm satırlarından sonra değişenler (bunlar geçe
   de alır (eski 500 zümrüt build 41'de kaldırıldı). Eski sürümden kalan yarım tur `Cards.Settle()` ile o aşamayı yeniden dağıtır.
 - **Bilet (build 33):** her tur **1 bilet** ister (`Cards.Tickets`, `Save.D.cardTickets`). Oyuna başlarken **1 bilet** verilir, günlük
   bedava tur **yoktur**. Günde **3 video** izleyen **1 bilet** alır (`CardAdsPerTicket`; sayfada üç nokta ilerler). Sandıklardan bilet
-  çıkabilir: **tahta %1, gümüş %30, altın %50** (`ChestTicketChance`; sandık kartında yazar, açılınca satırı çıkar). Gerçek parayla:
+  çıkabilir: **tahta %0, gümüş %10, altın %17** (build 42; `ChestTicketChance`; sandık kartında yazar, açılınca satırı çıkar). Gerçek parayla:
   **1 bilet ₺19,99** (sayfada "1 bilet al"), mağazanın "Şans Kartı Biletleri" bölümünde **5'li ₺79,99, 25'li ₺324,99, 100'lü ₺999,99**
   (ürün kimlikleri `ticket1`, `ticket5`, `ticket25`, `ticket100`; mağaza ürünü sayısı 20 oldu). Butonun üstünde eldeki bilet sayısı yazar.
   Yarım kalan tur kayıtta durur.
@@ -270,7 +270,45 @@ Yukarıdaki maliyet ve ölçüm satırlarından sonra değişenler (bunlar geçe
   tarlada eylem butonu, ambarın penceresinde ilk eleman, yükseltme butonu ve en ucuz yükseltme, harita ve "Git".
 - Test: `FARM_QUICK=30`. (Öğreticiyle ilgisi olmayan bot testleri öğreticiyi bitmiş sayar.)
 
-## Fırsatlar (özel teklifler, build 34–35; build 41'de değişti)
+## Fırsatlar (özel teklifler, build 34–35; build 41 ve 42'de değişti)
+
+**Build 42:**
+- **Açılır pencereler (`Hud.TickDeals`):** bütün teklifler arka arkaya **yalnızca oyun açılınca** gelir (`DealChainFirst` saniye sonra).
+  Sonra oyunda **4 dakikada bir rastgele tek teklif** (`DealRandomEvery`, `Deals.RandomPool`, aynısı üst üste gelmez) ve kumbara
+  açılabilecek kadar doluysa **5 dakikada bir kendi penceresi** (`DealPiggyEvery`) gelir. İkisi arasında en az 1 dakika olur.
+- **Fiyatlar** (App Store ve Google Play'de de değişti):
+  - Araba ₺69,00.
+  - Reklamsız + Çevrimdışı ₺49,99.
+  - Kumbara ₺80,00.
+  - Unicorn ₺59,99. Unicorn sahip değilse 3. seviyeden itibaren ayrı teklif olarak da çıkar (`Deals.UnicornOn`, `Hud.BuildUnicornDeal`).
+- **Kumbara kârı (`Deals.PiggyProfitPercent`):** içindeki zümrütleri en avantajlı zümrüt paketinin fiyatıyla karşılaştırır.
+  Pencerede "%X Daha Fazla" rozeti ve "Mağazadaki zümrütlerden %X daha kârlı!" yazar. Örnek değerler: 150 zümrütte %0, 250'de %10,
+  350'de %55, 500'de %120.
+- **Bedava ödüller dörtte bir (`Deals.Quarter`):**
+  - Merdivenin bedava basamakları 2 zümrüt + 2.500 altın ve 3 zümrüt + 1 bilet.
+  - Kral tahtasında bedava çekiş ödülün dörtte birini verir; butonda "1/4 ÖDÜL" yazar.
+  - Sonsuz zincirlerdeki bedava kartlar da dörtte bire indi. Zümrüt, altın ve bilet dörde bölünür (en az 1); tek sandık, güçlendirme
+    ve kostüm bölünemediği için aynı kalır.
+- **Sonsuz Hasat** günde yalnızca **2 kart** verir (bedava + ücretli, `DealEndless0Cards`), sonra gece yarısına kadar kapanır
+  (`Deals.End0Done`, `Save.D.dEnd0Day`).
+- **Sandıklar üçte birine indi:**
+  - Altın aralığı `ChestLoot` içinde CoinUnit'in onda biri cinsinden yazılır.
+  - Zümrüt: tahta 0, gümüş 0–1, altın 1–2.
+  - Güçlendirme şansı %10 / %20 / %33.
+  - Bilet şansı %0 / %10 / %17.
+- **Diğer değişiklikler:**
+  - Araç zümrüt fiyatları iki katı: 120 / 300 / 600 / 1000.
+  - Liman 150.000.
+  - Yeni oyuncu teklifi 24 saat.
+- **Ekran:**
+  - Kumbara ikonunda zümrüt varken atan kırmızı nokta durur.
+  - Sağ üstte, taşınan eşyaların solunda, üstü çizili "ADS" butonu Reklamsız teklifini açar (paket alınmadıysa, 3. seviyeden itibaren).
+- **Ayarlar:**
+  - **Grafik** Düşük / Orta / Yüksek (`Core/Gfx.cs`). Düşük: düşük çözünürlük, gölge yok, kenar yumuşatma yok, 30 fps. Orta: zayıf
+    cihaz ayarı. Seçilmezse cihaza göre seçilir.
+  - **Promo Kod** (`Core/Promo.cs`). `FARM50` oyuncu başına bir kez 50 zümrüt verir. `NXV-ZMRT-7Q4K-9931` 999.999 zümrüt +
+    100 milyon altın verir, **yalnızca test modunda** (services.json `testMode`); mağaza sürümünde geçersiz koddur.
+  - "Puan ver" artık "Çiftliğini seviyor musun?" penceresini açar. Pencerede **Yorum Gönder** butonu destek adresine e-posta açar.
 
 **Build 41:** Hasat Merdiveni ve Çiftlik Kralı artık **her gece yarısı** yenilenir (`Deals.DaySeconds`); merdivenin bedava
 basamakları 10 zümrüt + 10.000 altın ve 15 zümrüt + 1 bilet, Kral tahtasındaki zümrütler 80 / 40 / 250 (bonus 120) oldu.
@@ -298,17 +336,17 @@ başlık, kırmızı "%X Daha Fazla" rozeti, yeşil fiyat butonu; büyük resiml
 - **Sonsuz Hasat** (`endless0`, ücretli kartı ₺149,99) ve **Sonsuz Teklif** (`endless1`, ₺144,99): bitmeyen kart zinciri (ilki dikey:
   bedava, ücretli, bedava, bedava, ücretli…; ikincisi ızgara: bedava ×3, ücretli, bedava ×2…). **İkisinde de ilk kart bedava ve küçük.** Her kart çubuğa puan ekler (sepet / tohum); çubuk dolunca
   bonus sandık.
-- **Kendiliğinden açılma** (`Hud.StartDealChain`, `Deals.Active`): oyuna girince (birkaç saniye sonra) ve **5 dakikada bir**, o an
+- **Kendiliğinden açılma** (`Hud.StartDealChain`, `Deals.Active`; build 42'den beri yukarıya bakın): oyuna girince (birkaç saniye sonra), o an
   açık olan **bütün teklifler sırayla** gelir: biri çarpıyla kapatılınca sıradaki açılır. Sıra: Hasat Fırsatı → Çiftlik Kralı →
   Merdiven → 1+6 → Sonsuz Hasat → Sonsuz Teklif. Öğretici oyuncuyu yönlendirirken (ilk eleman tutulana kadar) gelmez; başka bir
-  pencere açıkken ya da reklamdan hemen sonra bekler. (`Balance.DealChainFirst`, `DealChainEvery`)
+  pencere açıkken ya da reklamdan hemen sonra bekler. (`Balance.DealChainFirst`)
 - Mağaza ürünleri: 10 yeni (`deal_harvest`, `ladder2`, `ladder3`, `ladder5`, `ladder6`, `ladder_all`, `king`, `one6`, `endless0`,
   `endless1`; bedava basamaklar ürün değildir), toplam 30.
 - Test: `FARM_QUICK=31`.
 
 ## İnternetsiz oynama
 
-Oyun internet ister. İnternet yoksa ve oyuncu **Reklamsız + Çevrimdışı** paketini (`noads`, ₺349,99) almamışsa ekranı kaplayan
+Oyun internet ister. İnternet yoksa ve oyuncu **Reklamsız + Çevrimdışı** paketini (`noads`, ₺49,99) almamışsa ekranı kaplayan
 "İnternet bağlantısı yok" uyarısı çıkar; altında bu paketin adı, açıklaması ve fiyatı yazar, "Tekrar dene" butonu vardır
 (`Hud.NoNet.cs`, `Net.MayPlay`). Satın alma bu ekrandan yapılamaz (mağaza internetsiz çalışmaz); paket internet varken mağazadan alınır.
 
@@ -320,7 +358,7 @@ Oyun internet ister. İnternet yoksa ve oyuncu **Reklamsız + Çevrimdışı** p
   reklamla bedava zümrüt, **Paketler** (Başlangıç Paketi + üç karma paket), **Zümrüt** (4), **Altın** (2), **Özel** (FarmPass, Reklamsız +
   Çevrimdışı, Kumbara, Unicorn). Bir kere alınanlar alındıktan sonra "Alındı" yazar; kumbara yeterince dolmadan açılmaz. Satın alınca liste
   olduğu yerde kalır. İndirimli başlangıç teklifi listede yoktur (aynı paketin süreli indirimi, kendi penceresiyle gelir).
-- **Araba gerçek parayla:** dört araçtan en hızlısı (araba) zümrütle değil gerçek parayla satılır (`car` ürünü, ₺249,99, `Balance.VehiclePack`,
+- **Araba gerçek parayla:** dört araçtan en hızlısı (araba) zümrütle değil gerçek parayla satılır (`car` ürünü, ₺69,00, `Balance.VehiclePack`,
   `Pack.vehicle`); garajda fiyat butonu, mağazada "Özel" bölümünde kartı vardır. Önceden zümrütle almış olan oyuncuda alınmış sayılır.
 - **Karma paketler (`Balance.Packs`, `Pack.boosts`):** Çiftçi Paketi (200 zümrüt + 10.000 altın + her güçlendirmeden 2, ₺69,99), Hasat
   Paketi (600 + 40.000 + 5'er, ₺179,99, "EN POPÜLER"), Ada Paketi (1.500 + 120.000 + 10'ar, ₺379,99, "EN AVANTAJLI"). Parçaları ayrı

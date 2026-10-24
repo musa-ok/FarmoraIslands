@@ -485,14 +485,16 @@ public partial class AutoShot : MonoBehaviour
             for (int wI = 0; wI < 6; wI++) { dClick("popup_one6/win/free" + wI + "/claim" + wI); yield return Wait(0.6f); if (wI == 2) yield return Shot("deals_j_one6_three"); }
             Debug.Log("[DealTest] one plus six: a free one before buying=" + wEarly + " | bought and all six taken: " + Deals.One6Claimed + "/6 | " + wB3 + " -> " + purse());
             g.hud.Close(); yield return Wait(0.4f);
-            // the endless chains: seven cards of the wFirst (paid, free, free, paid, ...), seven of the second
+            // the endless chains: the harvest gives two cards a day (free, paid), the offer seven in a row (free cards a quarter of what they were)
+            Debug.Log("[DealTest] free cards: harvest first " + Deals.EndCard(0, 0).gems + " gems " + Deals.EndCard(0, 0).coins + " coins | offer card 1 " + Deals.EndCard(1, 1).tickets + " ticket, card 2 " + Deals.EndCard(1, 2).gems + " gems | ladder1 " + Deals.LadderPack(1).gems + " gems " + Deals.LadderPack(1).coins + " coins, ladder4 " + Deals.LadderPack(4).gems + " gems");
             for (int wCh = 0; wCh < 2; wCh++)
             {
                 g.hud.OpenDeal("endless" + wCh); yield return Wait(1.0f); yield return Shot("deals_k_endless" + wCh);
                 string wB4 = purse(); int wBonusN = 0, wPaidN = 0;
-                for (int wN = 0; wN < 7; wN++) { if (Deals.EndPaid(wCh, Deals.EndStep(wCh))) wPaidN++; int wPts0 = Deals.EndPoints(wCh); dClick("popup_endless" + wCh + "/win/card0/go"); yield return Wait(0.7f); if (Deals.EndPoints(wCh) < wPts0) wBonusN++; }
+                for (int wN = 0; wN < (wCh == 0 ? Balance.DealEndless0Cards : 7); wN++) { if (Deals.EndPaid(wCh, Deals.EndStep(wCh))) wPaidN++; int wPts0 = Deals.EndPoints(wCh); dClick("popup_endless" + wCh + "/win/card0/go"); yield return Wait(0.7f); if (Deals.EndPoints(wCh) < wPts0) wBonusN++; }
                 yield return Shot("deals_l_endless" + wCh + "_after");
-                Debug.Log("[DealTest] endless " + wCh + ": 7 cards taken (" + wPaidN + " paid), step " + Deals.EndStep(wCh) + ", points " + Deals.EndPoints(wCh) + "/" + Balance.DealEndlessGoal[wCh] + ", bonus bars " + wBonusN + " | " + wB4 + " -> " + purse());
+                if (wCh == 0) { Debug.Log("[DealTest] endless harvest: done today=" + Deals.End0Done + ", can buy more=" + Deals.CanBuy(Store.Find("endless0")) + ", in the chain=" + Deals.Active().Contains("endless0")); Save.D.dEnd0Day = -1; Debug.Log("[DealTest] endless harvest next day: step " + Deals.EndStep(0) + ", done=" + Deals.End0Done); }
+                Debug.Log("[DealTest] endless " + wCh + ": cards taken (" + wPaidN + " paid), step " + Deals.EndStep(wCh) + ", points " + Deals.EndPoints(wCh) + "/" + Balance.DealEndlessGoal[wCh] + ", bonus bars " + wBonusN + " | " + wB4 + " -> " + purse());
                 g.hud.Close(); yield return Wait(0.4f);
             }
             // how much more each offer gives
@@ -511,6 +513,49 @@ public partial class AutoShot : MonoBehaviour
                     + " | piggy bought: emeralds +" + (Save.D.gems - gp0) + ", piggy now " + Save.D.piggy + " | no ads bought=" + Save.D.noAds
                     + " | due again today: piggy=" + Deals.PiggyDue + " noads=" + Deals.NoAdsDue + " | countdown: " + Deals.LadderSeconds + "s to midnight, ladder/king reset daily");
                 g.hud.Close(); yield return Wait(0.4f);
+            }
+            // the unicorn as an offer, the piggy bank's profit, the clocks of the pop-ups, promo codes, chests, settings
+            {
+                Save.D.pets.Remove(7); Save.D.packs.Remove("unicorn");
+                bool uOn = Deals.UnicornOn;
+                g.hud.OpenDeal("unicorn"); yield return Wait(1.2f); yield return Shot("deals_p_unicorn");
+                dClick("popup_deal_unicorn/win/buy"); yield return Wait(1.2f);
+                Debug.Log("[DealTest] unicorn: on=" + uOn + ", bought: owned=" + Save.D.pets.Contains(7) + ", still on=" + Deals.UnicornOn);
+                g.hud.Close(); yield return Wait(0.4f);
+                string pr = ""; foreach (int pv in new[] { 150, 250, 350, 500 }) { Save.D.piggy = pv; pr += pv + ": %" + Deals.PiggyProfitPercent() + "  "; }
+                Debug.Log("[DealTest] piggy profit by emeralds in it: " + pr);
+                Save.D.piggy = 300; g.hud.PiggyChanged(); g.hud.OpenDeal("piggy"); yield return Wait(1.2f); yield return Shot("deals_q_piggy_profit"); g.hud.Close(); yield return Wait(0.6f);
+                // the clocks: when the game opens all come up in a row (done above); then one at random every 4 minutes, the piggy bank every 5
+                Save.D.dLadderWeek = -1; Save.D.dKingRound = -1;
+                string rnd = "";
+                for (int rN = 0; rN < 4; rN++) { g.hud.DealClock(Balance.DealRandomEvery); yield return Wait(1.5f); string open = ""; foreach (Transform c in g.hud.transform.Find("safe/popups")) open += c.name.Replace("popup_", ""); rnd += open + " "; g.hud.Close(); yield return Wait(0.6f); }
+                g.hud.DealClock(Balance.DealPiggyEvery); yield return Wait(1.5f); string pOpen = ""; foreach (Transform c in g.hud.transform.Find("safe/popups")) pOpen += c.name.Replace("popup_", ""); g.hud.Close(); yield return Wait(0.6f);
+                Debug.Log("[DealTest] pop-ups: random every " + Balance.DealRandomEvery + "s -> " + rnd + "| piggy every " + Balance.DealPiggyEvery + "s -> " + pOpen + " | pool " + string.Join(" ", Deals.RandomPool().ToArray()));
+                // promo codes
+                Save.D.promoCodes.Clear();
+                int pg0 = Save.D.gems; var r1 = Promo.Redeem(" farm50 "); int pg1 = Save.D.gems; var r2 = Promo.Redeem("FARM50"); var r3 = Promo.Redeem("NOPE");
+                Services.C.testMode = false; var r4 = Promo.Redeem("NXV-ZMRT-7Q4K-9931"); Services.C.testMode = true; var r5 = Promo.Redeem("nxv-zmrt-7q4k-9931");
+                Debug.Log("[DealTest] promo: FARM50 " + r1 + " (+" + (pg1 - pg0) + "), again " + r2 + ", other " + r3 + " | test code in a store build " + r4 + ", in test mode " + r5 + " (+" + Promo.LastGems + " gems +" + Promo.LastCoins + " coins)");
+                Save.D.promoCodes.Clear();
+                g.hud.OpenPromo(); yield return Wait(0.8f);
+                var inp = g.hud.transform.Find("safe/popups/popup_promo/win/box").GetComponent<UnityEngine.UI.InputField>(); inp.text = "FARM50"; yield return Wait(0.3f); yield return Shot("deals_r_promo");
+                int pg2 = Save.D.gems; dClick("popup_promo/win/use"); yield return Wait(0.8f);
+                Debug.Log("[DealTest] promo window: typed FARM50, emeralds +" + (Save.D.gems - pg2) + ", closed=" + !g.hud.PopupOpen);
+                // chests: what fifty of each kind give on average
+                string ch = "";
+                for (int ck = 0; ck < 3; ck++) { int cc = 0, cgm = 0, ct = 0, cb = 0; Chests.Give((ChestKind)ck, 50); for (int cn = 0; cn < 50; cn++) { var lt = Chests.Open((ChestKind)ck); cc += lt.coins; cgm += lt.gems; ct += lt.tickets; cb += lt.boosts.Count; } ch += (ChestKind)ck + ": coins " + cc / 50 + " (unit " + Daily.CoinUnit + "), gems " + (cgm / 50f).ToString("0.00") + ", tickets " + ct + "/50, boosts " + cb + "/50 | "; }
+                Debug.Log("[DealTest] chests: " + ch);
+                // settings: graphics levels; the rate window; the HUD with the no-ads button and the piggy bank's dot
+                string gf = ""; for (int gl = 0; gl < 3; gl++) { Gfx.Set(gl); gf += Loc.T("gfx" + gl) + " " + Application.targetFrameRate + "fps  "; }
+                Gfx.Set(2);
+                g.hud.OpenSettings(); yield return Wait(0.8f); yield return Shot("deals_s_settings");
+                Debug.Log("[DealTest] graphics: " + gf + "| saved " + Save.D.gfx);
+                g.hud.OpenRate(); yield return Wait(0.8f); yield return Shot("deals_t_rate"); g.hud.Close(); yield return Wait(0.6f);
+                Save.D.noAds = false; Save.D.packs.Remove("noads");
+                for (int ci = 0; ci < 6; ci++) g.player.inv.Add(ci % 2 == 0 ? Item.Carrot : Item.Wheat);
+                yield return Wait(1.5f); yield return Shot("deals_u_hud");
+                Debug.Log("[DealTest] hud: no-ads button=" + (g.hud.transform.Find("safe/main/noads") != null && g.hud.transform.Find("safe/main/noads").gameObject.activeSelf) + ", piggy dot=" + g.hud.transform.Find("safe/main/piggy/dot").gameObject.activeSelf
+                    + " | prices: car " + Store.Find("car").price + ", noads " + Store.Find("noads").price + ", piggy " + Store.Find("piggy").price + ", unicorn " + Store.Find("unicorn").price + " | vehicles " + string.Join(",", System.Array.ConvertAll(Balance.VehicleCost, x => x.ToString())) + " | harbour " + Balance.HarborCost + " | starter offer hours " + Balance.OfferHours);
             }
             // the chain: all the offers that are on, one after the other, the next when one is closed
             {

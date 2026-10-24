@@ -35,16 +35,18 @@ public partial class Hud
     {
         bool test = Game.TestTools;
         var cfg = Services.C;
-        var win = Open("settings", Loc.T("settings"), 150 + 6 * 166 + 70 + 110);
+        var win = Open("settings", Loc.T("settings"), 150 + 7 * 166 + 70 + 110);
         Toggle(win, -214, -110, UIKit.Play, UIKit.Pink, Loc.T("music"), Save.D.music, () => { Save.D.music = !Save.D.music; Sfx.SetMusic(Save.D.music); });
         Toggle(win, 214, -110, UIKit.Bolt, UIKit.Orange, Loc.T("sound"), Save.D.sound, () => { Save.D.sound = !Save.D.sound; Sfx.SetEnabled(Save.D.sound); });
         Toggle(win, -214, -276, UIKit.Dot, UIKit.Teal, Loc.T("haptics"), Save.D.haptics, () => { Save.D.haptics = !Save.D.haptics; Haptics.Medium(); });
         Toggle(win, 214, -276, UIKit.Clock, UIKit.Blue, Loc.T("notify"), Save.D.notify, () => { Save.D.notify = !Save.D.notify; if (Save.D.notify) Notify.Ask(); else Notify.Cancel(); });
-        Row(win, -442, Icons.Get("worker0"), Loc.T("language"), null, null, Loc.T("lang_name"), null, UIKit.Blue, UIKit.BlueDark, true, () =>
+        HalfRow(win, -214, -442, UIKit.Star, UIKit.Orange, Loc.T("gfx"), Loc.T("gfx" + Gfx.Level), UIKit.Blue, UIKit.BlueDark, () => { Gfx.Set((Gfx.Level + 1) % 3); Reopen(BuildSettings); });
+        HalfRow(win, 214, -442, Icons.Get("gift"), Color.white, Loc.T("promo_row"), Loc.T("promo_btn"), UIKit.Orange, UIKit.OrangeDark, OpenPromo);
+        Row(win, -608, Icons.Get("worker0"), Loc.T("language"), null, null, Loc.T("lang_name"), null, UIKit.Blue, UIKit.BlueDark, true, () =>
         {
             OpenLanguages();
         });
-        Row(win, -608, Icons.Get("gift"), Loc.T("restore"), null, null, Loc.T("restore_btn"), null, UIKit.Blue, UIKit.BlueDark, true, () =>
+        Row(win, -774, Icons.Get("gift"), Loc.T("restore"), null, null, Loc.T("restore_btn"), null, UIKit.Blue, UIKit.BlueDark, true, () =>
             Store.Restore(n => { if (n > 0) { Sfx.Unlock(); Toast(Loc.T("restore_done")); } else { Sfx.Tap(); Toast(Loc.T(n == 0 ? "restore_none" : "store_soon")); } }));
         var rt0 = win.GetChild(win.childCount - 1).Find("t"); if (rt0 != null) rt0.GetComponent<Text>().fontSize = 38;
         // rebirth: start the farm over for a lasting bonus (from a certain level on)
@@ -52,12 +54,12 @@ public partial class Hud
             string title = Loc.T("prestige") + (Prestige.Count > 0 ? "  ★" + Prestige.Count : "");
             string sub = Prestige.Maxed ? Loc.T("max") + "  +%" + Mathf.RoundToInt(Prestige.Bonus * 100f) : Prestige.CanDo ? string.Format(Loc.T("prestige_info"), Mathf.RoundToInt(Balance.PrestigeBonus * 100f)) : string.Format(Loc.T("needs_level"), Balance.PrestigeLevel);
             bool can = Prestige.CanDo;
-            Row(win, -774, Icons.Get("gift"), title, sub, null, Prestige.Maxed ? null : Loc.T("prestige_go"), null, can ? UIKit.Orange : UIKit.Grey, can ? UIKit.OrangeDark : UIKit.GreyDark, true, () => { if (Prestige.CanDo) ConfirmPrestige(); else { Sfx.Error(); Toast(string.Format(Loc.T("needs_level"), Balance.PrestigeLevel)); } });
+            Row(win, -940, Icons.Get("gift"), title, sub, null, Prestige.Maxed ? null : Loc.T("prestige_go"), null, can ? UIKit.Orange : UIKit.Grey, can ? UIKit.OrangeDark : UIKit.GreyDark, true, () => { if (Prestige.CanDo) ConfirmPrestige(); else { Sfx.Error(); Toast(string.Format(Loc.T("needs_level"), Balance.PrestigeLevel)); } });
             RowIcon(win.GetChild(win.childCount - 1), UIKit.Star, UIKit.Orange, 76);
         }
-        Row(win, -940, Icons.Get("block"), Loc.T("reset"), Loc.T("reset_info"), null, Loc.T("reset_btn"), null, UIKit.Pink, UIKit.PinkDark, true, ConfirmReset);
+        Row(win, -1106, Icons.Get("block"), Loc.T("reset"), Loc.T("reset_info"), null, Loc.T("reset_btn"), null, UIKit.Pink, UIKit.PinkDark, true, ConfirmReset);
         RowIcon(win.GetChild(win.childCount - 1), UIKit.Cross, UIKit.Pink, 70);
-        float fy = -150 - 6 * 166 + 20;
+        float fy = -150 - 7 * 166 + 20;
         {
             // rating, privacy, terms and support open outside the game; the last three show only if they are filled in services.json.
             // The leaderboard (Game Center, iOS only) opens over the game.
@@ -72,13 +74,51 @@ public partial class Hud
                 string url = urls[i]; bool rate = i == 0, board = i == 1;
                 RectTransform lf;
                 UIKit.Button("link" + i, win, TC, MC, new Vector2((k - (shown - 1) * 0.5f) * step, fy - 34), new Vector2(wide, 84), rate ? UIKit.Orange : board ? UIKit.Blue : UIKit.Grey, rate ? UIKit.OrangeDark : board ? UIKit.BlueDark : UIKit.GreyDark, 22,
-                    () => { if (rate) Rating.Open(); else if (board) Leaderboard.Show(); else Application.OpenURL(url); }, out lf);
+                    () => { if (rate) OpenRate(); else if (board) Leaderboard.Show(); else Application.OpenURL(url); }, out lf);
                 UIKit.Label("t", lf, Loc.T(keys[i]), shown > 4 ? 26 : shown > 3 ? 30 : 34, Color.white, TextAnchor.MiddleCenter, new Vector2(0, 2), new Vector2(wide - 10, 50));
                 k++;
             }
             fy -= 110;
         }
         Top(UIKit.Label("ver", win, Application.productName + "  v" + Application.version + (test ? "  •  TEST  •  " + SystemInfo.graphicsDeviceType + "  •  ikon " + (Icons.LooksBlank() ? "BOŞ" : "ok") + " " + Game.iconRedraws + "\naçılış sesi: " + Hud.VoiceReport : ""), 28, Soil, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(860, 80)).rectTransform, 0, fy - 14);
+    }
+
+    /// <summary>A box to type a promo code in (Promo), and a button that uses it.</summary>
+    public void OpenPromo()
+    {
+        var win = Open("promo", Loc.T("promo"), 640);
+        UIKit.Label("q", win, Loc.T("promo_q"), 40, UIKit.Ink, TextAnchor.MiddleCenter, new Vector2(0, 160), new Vector2(820, 100));
+        var box = UIKit.Panel("box", win, MC, MC, new Vector2(0, 30), new Vector2(720, 124), Color.white, 30, true);
+        var text = UIKit.Label("t", box.transform, "", 56, UIKit.Ink, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(680, 104));
+        text.supportRichText = false;
+        var hint = UIKit.Label("h", box.transform, Loc.T("promo_hint"), 46, new Color32(0xB0, 0xA0, 0x8C, 255), TextAnchor.MiddleCenter, Vector2.zero, new Vector2(680, 104));
+        var input = box.gameObject.AddComponent<InputField>();
+        input.textComponent = text; input.placeholder = hint; input.targetGraphic = box;
+        input.characterLimit = 24; input.lineType = InputField.LineType.SingleLine;
+        input.onValidateInput = (s, i, c) => char.ToUpperInvariant(c);
+        RectTransform f;
+        UIKit.Button("use", win, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 60), new Vector2(520, 124), UIKit.Green, UIKit.GreenDark, 30, () =>
+        {
+            var r = Promo.Redeem(input.text);
+            if (r != Promo.Result.Ok) { Sfx.Error(); Toast(Loc.T(r == Promo.Result.Used ? "promo_used" : "promo_bad")); return; }
+            Sfx.Unlock(); Haptics.Success();
+            Fx.Confetti(Game.I.player.Chest + Vector3.up, 40);
+            Toast("+" + Loc.Num(Promo.LastGems) + " " + Loc.T("gems_word") + (Promo.LastCoins > 0 ? "  +" + Loc.Num(Promo.LastCoins) + " " + Loc.T("coins_word") : ""));
+            Close();
+        }, out f);
+        UIKit.Label("t", f, Loc.T("promo_use"), 50, Color.white, TextAnchor.MiddleCenter, new Vector2(0, 2), new Vector2(500, 64));
+    }
+
+    /// <summary>Half a settings row with a button of its own (as Toggle, with any word on the button).</summary>
+    void HalfRow(Transform win, float x, float y, Sprite icon, Color tint, string title, string button, Color face, Color lip, Action onClick)
+    {
+        var row = UIKit.Panel("half", win, TC, TC, new Vector2(x, y), new Vector2(400, 150), new Color32(0xFF, 0xE9, 0xC4, 255), 30);
+        UIKit.Icon("i", row.transform, icon, new Vector2(-150, 0), 68, tint);
+        Fit(UIKit.Label("t", row.transform, title, title.Length > 9 ? 32 : 38, UIKit.Ink, TextAnchor.MiddleLeft, new Vector2(-30, 2), new Vector2(170, 60)), 166f);
+        RectTransform f;
+        UIKit.Button("b", row.transform, MC, MC, new Vector2(118, 0), new Vector2(144, 92), face, lip, 26, onClick, out f);
+        var t = UIKit.Label("t", f, button, 32, Color.white, TextAnchor.MiddleCenter, new Vector2(0, 2), new Vector2(140, 50));
+        Fit(t, 130f);
     }
 
     /// <summary>Half a settings row: an icon, a name and an on / off button. Two of them stand side by side.</summary>
@@ -92,14 +132,29 @@ public partial class Hud
         UIKit.Label("t", f, on ? Loc.T("on") : Loc.T("off"), 34, Color.white, TextAnchor.MiddleCenter, new Vector2(0, 2), new Vector2(120, 50));
     }
 
-    /// <summary>"Are you enjoying the farm?" with a button to the store page (Android; iOS shows the system's own sheet instead).</summary>
+    /// <summary>"Are you enjoying the farm?" with a button to the store page and one that writes to us (it comes up by
+    /// itself on Android, where iOS shows the system's own sheet instead; on both it opens from the Rate button in Settings).</summary>
     public void OpenRate()
     {
         Rating.Pending = false;
-        var win = Open("rate", Loc.T("rate_title"), 620);
-        for (int i = 0; i < 5; i++) UIKit.Icon("s" + i, win, UIKit.Star, new Vector2((i - 2) * 118, 110), 104, UIKit.Orange);
-        UIKit.Label("q", win, Loc.T("rate_q"), 42, UIKit.Ink, TextAnchor.MiddleCenter, new Vector2(0, -30), new Vector2(800, 120));
+        string mail = Services.C.supportEmail;
+        bool canMail = !string.IsNullOrEmpty(mail);
+        var win = Open("rate", Loc.T("rate_title"), canMail ? 780 : 620);
+        float up = canMail ? 80 : 0;
+        for (int i = 0; i < 5; i++) UIKit.Icon("s" + i, win, UIKit.Star, new Vector2((i - 2) * 118, 110 + up), 104, UIKit.Orange);
+        UIKit.Label("q", win, Loc.T("rate_q"), 42, UIKit.Ink, TextAnchor.MiddleCenter, new Vector2(0, -30 + up), new Vector2(800, 120));
         RectTransform f;
+        if (canMail)
+        {
+            // "send a comment": an e-mail to us, with the game's version in it
+            UIKit.Button("comment", win, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 206), new Vector2(824, 110), UIKit.Blue, UIKit.BlueDark, 30, () =>
+            {
+                string subject = System.Uri.EscapeDataString(Application.productName + " v" + Application.version + " - " + Loc.T("rate_comment"));
+                Application.OpenURL("mailto:" + mail + "?subject=" + subject);
+                Close();
+            }, out f);
+            UIKit.Label("t", f, Loc.T("rate_comment"), 46, Color.white, TextAnchor.MiddleCenter, new Vector2(0, 2), new Vector2(800, 60));
+        }
         UIKit.Button("no", win, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-212, 56), new Vector2(400, 124), UIKit.Grey, UIKit.GreyDark, 30, Close, out f);
         UIKit.Label("t", f, Loc.T("later"), 50, Color.white, TextAnchor.MiddleCenter, new Vector2(0, 2), new Vector2(390, 60));
         UIKit.Button("yes", win, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(212, 56), new Vector2(400, 124), UIKit.Green, UIKit.GreenDark, 30, () => { Rating.Open(); Close(); }, out f);
