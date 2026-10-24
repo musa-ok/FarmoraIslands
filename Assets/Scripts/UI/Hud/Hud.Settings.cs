@@ -132,33 +132,59 @@ public partial class Hud
         UIKit.Label("t", f, on ? Loc.T("on") : Loc.T("off"), 34, Color.white, TextAnchor.MiddleCenter, new Vector2(0, 2), new Vector2(120, 50));
     }
 
-    /// <summary>"Are you enjoying the farm?" with a button to the store page and one that writes to us (it comes up by
+    /// <summary>"Are you enjoying the farm?" in a show window: the farmer under turning light, five golden stars that pop
+    /// in one by one, a golden button to the store page, a green one that writes to us, and "later" (it comes up by
     /// itself on Android, where iOS shows the system's own sheet instead; on both it opens from the Rate button in Settings).</summary>
     public void OpenRate()
     {
         Rating.Pending = false;
         string mail = Services.C.supportEmail;
         bool canMail = !string.IsNullOrEmpty(mail);
-        var win = Open("rate", Loc.T("rate_title"), canMail ? 780 : 620);
-        float up = canMail ? 80 : 0;
-        for (int i = 0; i < 5; i++) UIKit.Icon("s" + i, win, UIKit.Star, new Vector2((i - 2) * 118, 110 + up), 104, UIKit.Orange);
-        UIKit.Label("q", win, Loc.T("rate_q"), 42, UIKit.Ink, TextAnchor.MiddleCenter, new Vector2(0, -30 + up), new Vector2(800, 120));
-        RectTransform f;
+        string[] q = Loc.T("rate_q").Split('\n');
+        float w = 900, h = canMail ? 1400 : 1240, top = h * 0.5f, bot = -h * 0.5f;
+        RectTransform scene;
+        var win = OpenShow("rate", w, h, new Color32(0x8E, 0xDC, 0xFF, 255), new Color32(0xFF, 0x8C, 0xC4, 255), new Color32(0xFF, 0xD8, 0x4A, 255), out scene);
+        Rays(scene, new Vector2(0, 250), 12, 700f, new Color(1, 1, 1, 0.26f), 8f);
+        Cloud(scene, new Vector2(-300, 430), 200); Cloud(scene, new Vector2(320, 360), 160, 0.7f);
+        Sparkles(scene, new Vector2(0, 160), new Vector2(820, 760), 12, new Color(1, 1, 1, 0.9f));
+        var farmer = UIKit.Icon("farmer", win, Icons.Get("big_farmer"), new Vector2(0, top - 300), 380).rectTransform;
+        float fy = top - 300;
+        Loop(farmer, t => { farmer.anchoredPosition = new Vector2(0, fy + Mathf.Abs(Mathf.Sin(t * 3f)) * 14f); farmer.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(t * 1.6f) * 3f); });
+        Floater(scene, Icons.Get("big_gem"), new Vector2(-330, 120), 90, 12); Floater(scene, Icons.Get("big_coin"), new Vector2(340, 170), 84, -14);
+        // five stars on a gentle arc, popping in one after the other, then twinkling
+        for (int i = 0; i < 5; i++)
+        {
+            float d = 0.25f + i * 0.12f, x = (i - 2) * 150f, y = top - 590 + (2 - Mathf.Abs(i - 2)) * 26f;
+            UIKit.Icon("sl" + i, win, UIKit.Star, new Vector2(x, y - 8), 150, new Color32(0xC2, 0x6A, 0x00, 255)).rectTransform.localScale = Vector3.zero;
+            var lip = (RectTransform)win.Find("sl" + i);
+            var st = UIKit.Icon("s" + i, win, UIKit.Star, new Vector2(x, y), 150, new Color32(0xFF, 0xD2, 0x2E, 255)).rectTransform;
+            st.localScale = Vector3.zero;
+            Loop(st, t =>
+            {
+                float k = Mathf.Clamp01((t - d) / 0.3f);
+                float sc = k < 1f ? Mathf.Sin(k * Mathf.PI * 0.5f) * (1f + 0.3f * Mathf.Sin(k * Mathf.PI)) : 1f + 0.06f * Mathf.Sin((t - d) * 4f + x);
+                st.localScale = Vector3.one * sc; lip.localScale = st.localScale;
+            });
+        }
+        Fit(Chunky("q0", win, Upper(q[0]), 70, Color.white, new Color32(0x8A, 0x14, 0x6A, 255), new Vector2(0, top - 740), new Vector2(880, 90), new Color32(0xFF, 0xF0, 0x9A, 255)), 800f);
+        if (q.Length > 1) Fit(Chunky("q1", win, q[1], 40, Color.white, new Color32(0x7A, 0x1E, 0x5A, 255), new Vector2(0, top - 830), new Vector2(860, 60)), 800f);
+        float by = top - 990;        // (under the two lines of text, never over them)
+        var rate = Pill("yes", win, new Vector2(0, by), new Vector2(660, 150), Loc.T("rate"), () => { Rating.Open(); Close(); }, true);
+        var rrt = (RectTransform)rate.transform; Loop(rrt, t => rrt.localScale = Vector3.one * (1f + 0.035f * Mathf.Sin(t * 4.5f)));
         if (canMail)
         {
             // "send a comment": an e-mail to us, with the game's version in it
-            UIKit.Button("comment", win, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 206), new Vector2(824, 110), UIKit.Blue, UIKit.BlueDark, 30, () =>
+            Pill("comment", win, new Vector2(0, by - 168), new Vector2(600, 124), Loc.T("rate_comment"), () =>
             {
                 string subject = System.Uri.EscapeDataString(Application.productName + " v" + Application.version + " - " + Loc.T("rate_comment"));
                 Application.OpenURL("mailto:" + mail + "?subject=" + subject);
                 Close();
-            }, out f);
-            UIKit.Label("t", f, Loc.T("rate_comment"), 46, Color.white, TextAnchor.MiddleCenter, new Vector2(0, 2), new Vector2(800, 60));
+            });
         }
-        UIKit.Button("no", win, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-212, 56), new Vector2(400, 124), UIKit.Grey, UIKit.GreyDark, 30, Close, out f);
-        UIKit.Label("t", f, Loc.T("later"), 50, Color.white, TextAnchor.MiddleCenter, new Vector2(0, 2), new Vector2(390, 60));
-        UIKit.Button("yes", win, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(212, 56), new Vector2(400, 124), UIKit.Green, UIKit.GreenDark, 30, () => { Rating.Open(); Close(); }, out f);
-        UIKit.Label("t", f, Loc.T("rate"), 50, Color.white, TextAnchor.MiddleCenter, new Vector2(0, 2), new Vector2(390, 60));
+        RectTransform f;
+        UIKit.Button("no", win, MC, MC, new Vector2(0, bot + 76), new Vector2(300, 84), new Color32(0xB8, 0x4A, 0x8C, 255), new Color32(0x7A, 0x1E, 0x5A, 255), 42, Close, out f);
+        UIKit.Label("t", f, Loc.T("later"), 38, Color.white, TextAnchor.MiddleCenter, new Vector2(0, 2), new Vector2(290, 60));
+        FrontX(win);
     }
 
     static void RowIcon(Transform row, Sprite sprite, Color tint, float size)

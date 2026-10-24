@@ -573,6 +573,30 @@ public partial class AutoShot : MonoBehaviour
             }
             Quit(); yield break;
         }
+        if (Environment.GetEnvironmentVariable("FARM_QUICK") == "32")
+        {
+            // the windows' look: each one in turn (build 42 gave them colours of their own), the rate window, the new player offer, the workers' uniforms
+            Services.C.testMode = true; g.hud.HoldDeals();
+            yield return Wait(3.2f); g.hud.Close();
+            Save.D.gems += 5000; Save.D.coins += 2000000; Chests.Give(ChestKind.Gold, 2); Chests.Give(ChestKind.Silver, 3);
+            g.hud.OpenShop(); yield return Wait(0.9f); yield return Shot("ui_a_upgrades");
+            g.hud.OpenPacks(); yield return Wait(0.9f); yield return Shot("ui_b_store");
+            g.hud.OpenBike(); yield return Wait(0.9f); yield return Shot("ui_c_garage");
+            g.hud.OpenWheel(); yield return Wait(0.9f); yield return Shot("ui_d_wheel");
+            g.hud.OpenDaily(); yield return Wait(0.9f); yield return Shot("ui_e_daily");
+            g.hud.OpenChests(); yield return Wait(0.9f); yield return Shot("ui_f_chests");
+            g.hud.OpenChest(ChestKind.Gold); yield return Wait(2.5f); yield return Shot("ui_g_chest_open");
+            g.hud.OpenBoost(); yield return Wait(0.9f); yield return Shot("ui_h_boosts");
+            for (int wo = 0; wo < Character.WorkerOutfits.Length; wo++) if (!Save.D.workerOutfits.Contains(wo)) Save.D.workerOutfits.Add(wo);
+            g.hud.ShowWorkerTab(); yield return Wait(0.9f); yield return Shot("ui_i_uniforms");
+            g.hud.OpenRate(); yield return Wait(1.6f); yield return Shot("ui_j_rate");
+            Save.D.firstSeen = Offline.Now; Save.D.packs.Remove("starter"); Save.D.packs.Remove("starter_offer");
+            g.hud.OpenOffer(); yield return Wait(1.4f); yield return Shot("ui_k_offer");
+            g.hud.Close();
+            Save.D.workerCostume = 2; foreach (var w in g.world.workers) w.Redress(); yield return Wait(1.0f); yield return Shot("ui_l_miners");
+            Debug.Log("[UiTest] done, workers " + g.world.workers.Count + ", uniforms " + Character.WorkerOutfits.Length);
+            Quit(); yield break;
+        }
         if (Environment.GetEnvironmentVariable("FARM_QUICK") == "29")
         {
             // lucky cards: five stages played on safe cards (the fifth with no bomb), a bomb on stage 6 (the emeralds gathered

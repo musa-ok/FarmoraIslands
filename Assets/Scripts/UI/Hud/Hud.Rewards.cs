@@ -152,6 +152,8 @@ public partial class Hud
 
     // ================================================================== rewards window: login calendar | chests
     int rewardTab;
+    /// <summary>The calendar's days still to come, each in a light colour of its own.</summary>
+    static readonly Color[] DayTint = { new Color32(0xFF, 0xE4, 0xB8, 255), new Color32(0xFF, 0xD6, 0xE8, 255), new Color32(0xD6, 0xF2, 0xFF, 255), new Color32(0xE4, 0xDA, 0xFF, 255), new Color32(0xD8, 0xF6, 0xD6, 255), new Color32(0xFF, 0xE0, 0xCC, 255), new Color32(0xFF, 0xF2, 0xB8, 255) };
     public void OpenDaily() { rewardTab = 0; BuildRewards(); }
     public void OpenChests() { rewardTab = 1; BuildRewards(); }
 
@@ -186,7 +188,7 @@ public partial class Hud
             float x = row == 0 ? -306 + col * 204 : -204 + col * 204;
             bool claimed = i < idx, today = can && i == idx;
             var tile = UIKit.Panel("d" + i, win, TC, TC, new Vector2(x, -216 - row * 250), new Vector2(190, 230),
-                claimed ? new Color32(0xBF, 0xF0, 0xD2, 255) : today ? new Color32(0xFF, 0xD9, 0x5A, 255) : new Color32(0xFF, 0xE9, 0xC4, 255), 30);
+                claimed ? new Color32(0xBF, 0xF0, 0xD2, 255) : today ? new Color32(0xFF, 0xD9, 0x5A, 255) : DayTint[i % DayTint.Length], 30);
             UIKit.Label("n", tile.transform, Loc.T("day") + " " + (i + 1), 34, UIKit.Ink, TextAnchor.MiddleCenter, new Vector2(0, 84), new Vector2(186, 40));
             int kind = Daily.Kind(i), amount = Daily.Amount(i);
             Sprite sp = kind == 0 ? Icons.Get("coin") : kind == 1 ? Icons.Get("gem") : kind == 2 ? BoostIcon((Boost)amount) : Icons.Get("chest" + amount);

@@ -309,6 +309,18 @@ Yukarıdaki maliyet ve ölçüm satırlarından sonra değişenler (bunlar geçe
   - **Promo Kod** (`Core/Promo.cs`). `FARM50` oyuncu başına bir kez 50 zümrüt verir. `NXV-ZMRT-7Q4K-9931` 999.999 zümrüt +
     100 milyon altın verir, **yalnızca test modunda** (services.json `testMode`); mağaza sürümünde geçersiz koddur.
   - "Puan ver" artık "Çiftliğini seviyor musun?" penceresini açar. Pencerede **Yorum Gönder** butonu destek adresine e-posta açar.
+- **Görünüm:**
+  - **Pencere renkleri (`Hud.ThemeOf`):** yükseltmeler yeşil, mağaza ve kumbara pembe, garaj mavi, çark mor, ödüller ve sandıklar
+    altın, kostümler turkuaz, güçlendirmeler turuncu. Bu pencerelerin çerçevesi, kurdele başlığı (iki ucunda yıldız), üstten renk
+    geçişi, kenarlardaki konfeti ve arkada dönen ışınlar o renkte. Satırlar (`Hud.Row`) da açık tonunu alır.
+  - Yükseltme kartları dal renginde, sandık kartları türünün renginde, takvim günleri ayrı açık renklerde.
+  - **"Çiftliğini seviyor musun?"** ve **başlangıç teklifi** artık gösterişli pencerede (`OpenShow`):
+    - Puan penceresinde el sallayan çiftçi, sırayla beliren 5 yıldız, altın "Puan ver", yeşil "Yorum Gönder" ve "Sonra" var.
+    - Başlangıç teklifinde kırmızı "YENİ OYUNCULARA ÖZEL" kurdelesi, -%50 rozeti, içerik, üstü çizili eski fiyat ve "SADECE BUGÜN!"
+      sayacı var.
+  - **İşçi kıyafetleri (`Character.WorkerOutfits`)** artık meslek üniformaları: Çiftçi, Arıcı, Madenci, Çoban, Fırıncı, Balıkçı,
+    Kaşif, Çiçekçi, Tamirci, Rock Yıldızı. Her birinin gömleği, pantolonu, şapkası ve aksesuarı ayrı; işçiler kendi saç renklerini
+    korur. Yeni şapkalar 12–15: arıcı, baret, balıkçı, kaşif. Test: `FARM_QUICK=32` her pencerenin görüntüsünü alır.
 
 **Build 41:** Hasat Merdiveni ve Çiftlik Kralı artık **her gece yarısı** yenilenir (`Deals.DaySeconds`); merdivenin bedava
 basamakları 10 zümrüt + 10.000 altın ve 15 zümrüt + 1 bilet, Kral tahtasındaki zümrütler 80 / 40 / 250 (bonus 120) oldu.

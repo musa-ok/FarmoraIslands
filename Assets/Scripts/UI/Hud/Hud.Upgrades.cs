@@ -89,9 +89,12 @@ public partial class Hud
         int lvl = Upgrades.Level(u);
         bool maxed = Upgrades.Maxed(u);
         string locked = Upgrades.Locked(u);
-        Color bg = locked != null ? new Color32(0xE4, 0xE0, 0xD8, 255) : maxed ? new Color32(0xBF, 0xF0, 0xD2, 255) : new Color32(0xFF, 0xE9, 0xC4, 255);
+        // each card in a light shade of its branch's colour, with a rim and a ring of that colour (grey while locked)
+        Color bc = BranchCol[def.branch];
+        Color bg = locked != null ? new Color32(0xE4, 0xE0, 0xD8, 255) : maxed ? new Color32(0xBF, 0xF0, 0xD2, 255) : Color.Lerp(Color.white, bc, 0.16f);
+        if (locked == null) UIKit.Panel("rim", win, TC, MC, pos + new Vector2(0, -4), new Vector2(272, 308), Shade(bc, 0.85f), 34);
         var card = UIKit.Panel("node", win, TC, MC, pos, new Vector2(264, 300), bg, 30).transform;
-        UIKit.Icon("ring", card, UIKit.Dot, new Vector2(0, 88), 108, locked != null ? new Color32(0xD2, 0xCE, 0xC6, 255) : new Color32(0xF5, 0xC2, 0x82, 255));
+        UIKit.Icon("ring", card, UIKit.Dot, new Vector2(0, 88), 108, locked != null ? new Color32(0xD2, 0xCE, 0xC6, 255) : Color.Lerp(Color.white, bc, 0.55f));
         var ic = UIKit.Icon("i", card, UpIcon(def), new Vector2(0, 90), def.icon == "clock" ? 76 : 96, def.icon == "clock" ? (Color?)UIKit.Ink : null);
         if (locked != null) ic.color = new Color(ic.color.r, ic.color.g, ic.color.b, 0.45f);
         var badge = UIKit.Panel("lvl", card, MC, MC, new Vector2(86, 128), new Vector2(78, 38), UIKit.Ink, 19);

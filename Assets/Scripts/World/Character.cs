@@ -57,18 +57,21 @@ public class Character : MonoBehaviour
     /// <summary>The colour that stands for a rarity (its frame, its label, its stars): rare blue, epic purple, legendary gold.</summary>
     public static Color RarityColor(int rarity) { return rarity == 3 ? new Color32(0xFF, 0xB3, 0x00, 255) : rarity == 2 ? new Color32(0xA4, 0x52, 0xFF, 255) : rarity == 1 ? new Color32(0x3B, 0x94, 0xFF, 255) : new Color32(0xC9, 0xB8, 0x9A, 255); }
 
-    /// <summary>Work clothes for the hired hands: their own set, separate from the player's costumes.
-    /// The shirt colour is ignored; workers keep the colour of their crop.</summary>
+    /// <summary>Work clothes for the hired hands: their own set, separate from the player's costumes. Each is a whole
+    /// uniform of a trade (shirt, trousers, hat, accessory); a worker in no uniform wears the colour of their crop.
+    /// The order is the saved order (build 42 gave every slot a trade of its own and added the last two).</summary>
     public static readonly Look[] WorkerOutfits =
     {
-        new Look("Hasır Şapka", "Straw Hat", 0, 0x8A5A34, 0x4B2C16, 0, 0),
-        new Look("Kasket", "Flat Cap", 0, 0x2B4FA8, 0x2B2B38, 2, 0),
-        new Look("Bandana", "Bandana", 0, 0x5A4632, 0x2B2B38, 5, 3),
-        new Look("Bere", "Beanie", 0, 0x6B7A8F, 0xE8721A, 8, 0),
-        new Look("Gözlüklü", "Glasses", 0, 0x3A3F4B, 0x7A4A24, -1, 1),
-        new Look("Usta", "Foreman", 0, 0x23262E, 0x4B2C16, 7, 6),
-        new Look("Müzisyen", "Music Fan", 0, 0x1E6F6A, 0xF2C94C, 10, 2),
-        new Look("Çiçekçi", "Florist", 0, 0x8E5AA8, 0xF2C94C, 9, 7),
+        new Look("Çiftçi", "Farmhand", 0xF2554D, 0x3B6FD9, 0x4B2C16, 0, 0),
+        new Look("Arıcı", "Beekeeper", 0xFFFFFF, 0xEDE6D6, 0x7A4A24, 12, 0),
+        new Look("Madenci", "Miner", 0xF28C28, 0x3A3F4B, 0x2B2B38, 13, 6),
+        new Look("Çoban", "Rancher", 0xD9A866, 0x5A4632, 0x4B2C16, 1, 3),
+        new Look("Fırıncı", "Baker", 0xFFFFFF, 0x3A3F4B, 0x2B2B38, 4, 6),
+        new Look("Balıkçı", "Fisher", 0xFFD23F, 0xFFC21C, 0x7A4A24, 14, 0),
+        new Look("Kaşif", "Explorer", 0xC9B27A, 0x8A6E45, 0xE8721A, 15, 1),
+        new Look("Çiçekçi", "Florist", 0xFF8FB8, 0x8E5AA8, 0xF2C94C, 9, 7),
+        new Look("Tamirci", "Mechanic", 0x2B4FA8, 0x2B4FA8, 0x2B2B38, 2, 6),
+        new Look("Rock Yıldızı", "Rock Star", 0x2B2B38, 0x1E1A24, 0xF2C94C, 10, 2),
     };
 
     const uint Skin = 0xFFD2A6;

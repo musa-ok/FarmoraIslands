@@ -291,6 +291,35 @@ public static partial class Models
                     b.C(0xD9A532); b.Torus(V(0, -0.02f, 0), 0.225f, 0.028f, 14, 5);
                     b.C(0xFFF6E0); for (int sx = -1; sx <= 1; sx += 2) { b.Push(V(sx * 0.2f, 0.04f, 0), V(0, 0, sx * -50)); b.Cyl(V(0, 0, 0), 0.055f, 0f, 0.24f, 7, false); b.Pop(); }
                     break;
+                case 12: // beekeeper: a wide pale hat with a dark veil hanging at the back and the sides (open at the face)
+                    b.C(0xF5EBD0); b.Cyl(V(0, 0, 0), 0.34f, 0.33f, 0.03f, 18, true, true);
+                    b.Cyl(V(0, 0.03f, 0), 0.19f, 0.17f, 0.13f, 14, true);
+                    b.C(0x56604F);
+                    for (int i = 0; i < 9; i++)
+                    {
+                        float a = Mathf.Lerp(150f, 390f, i / 8f);       // (degrees round the head; the face, at 90, stays open)
+                        float r = a * Mathf.Deg2Rad;
+                        b.Push(V(Mathf.Cos(r) * 0.3f, -0.11f, Mathf.Sin(r) * 0.3f), V(0, -(90f + a), 0)); b.Box(V(0, 0, 0), V(0.115f, 0.22f, 0.012f)); b.Pop();
+                    }
+                    break;
+                case 13: // miner's hard hat with a lamp
+                    b.C(0xFFC21C); b.Sphere(V(0, 0, 0), V(0.225f, 0.19f, 0.235f), 14, 8);
+                    b.Cyl(V(0, -0.01f, 0.02f), 0.27f, 0.27f, 0.025f, 18, true, true);
+                    b.RBox(V(0, 0.15f, 0), V(0.05f, 0.06f, 0.34f), 0.02f, 2);
+                    b.C(0x3A3F4B); b.Push(V(0, 0.08f, 0.21f), V(90, 0, 0)); b.Cyl(V(0, 0, 0), 0.05f, 0.05f, 0.05f, 10, true, true); b.Pop();
+                    b.C(0xFFF6B0); b.Sphere(V(0, 0.08f, 0.265f), V(0.04f, 0.04f, 0.015f), 8, 5);
+                    break;
+                case 14: // fisher's yellow rain hat, its brim longer at the back
+                    b.C(0xFFD23F); b.Sphere(V(0, 0, 0), V(0.22f, 0.17f, 0.22f), 14, 8);
+                    b.Push(Matrix4x4.TRS(V(0, -0.02f, -0.05f), Quaternion.Euler(-10, 0, 0), V(1, 1, 1.25f))); b.Cyl(V(0, 0, 0), 0.3f, 0.29f, 0.03f, 18, true, true); b.Pop();
+                    b.C(0xE8A81C); b.Torus(V(0, 0.0f, 0), 0.215f, 0.02f, 14, 4);
+                    break;
+                case 15: // explorer's pith helmet
+                    b.C(0xE6D3A3); b.Sphere(V(0, 0, 0), V(0.24f, 0.2f, 0.26f), 14, 8);
+                    b.Push(Matrix4x4.Scale(V(1, 1, 1.12f))); b.Cyl(V(0, -0.03f, 0), 0.32f, 0.3f, 0.03f, 18, true, true); b.Pop();
+                    b.C(0x8A6E45); b.Cyl(V(0, -0.005f, 0), 0.236f, 0.232f, 0.045f, 14, false);
+                    b.C(0xD4BF8C); b.Sphere(V(0, 0.2f, 0), 0.035f, 7, 5);
+                    break;
                 default: // crown
                     b.C(0xFFC928); b.Cyl(V(0, 0, 0), 0.17f, 0.19f, 0.1f, 14, false);
                     for (int i = 0; i < 6; i++)
@@ -304,7 +333,7 @@ public static partial class Models
         });
     }
 
-    public const int HatCount = 12;
+    public const int HatCount = 16;
 
     /// <summary>Face / neck accessories. 1-2, 6-8 hang on the head, 3-5 around the neck.</summary>
     public static Mesh Acc(int id)

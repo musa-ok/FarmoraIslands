@@ -11,12 +11,14 @@ public class Barn : MonoBehaviour
     public static int[] Costs => Balance.WorkerHireCost;
     public static readonly uint[] Colors = { 0xF2C21C, 0xF2304A, 0x4AA8F5, 0x9B6BF2, 0xF2B21C, 0x2FB86A, 0x7B3FD6, 0xE8281E, 0xC9A26B, 0xE86A9A };
 
-    /// <summary>Workers wear their crop colour; the chosen worker costume adds hat, accessory and trousers.</summary>
+    static readonly uint[] Hairs = { 0x4B2C16, 0x2B2B38, 0xE8721A, 0xF2C94C, 0x7A4A24 };
+    /// <summary>Workers wear their crop colour; the chosen worker uniform dresses them all alike (shirt, trousers, hat,
+    /// accessory), each keeping a hair colour of their own.</summary>
     public static Look WorkerLook(int i)
     {
-        var l = new Look("", "", Colors[i], 0x4A5568, 0x4B2C16, -1, 0);
+        var l = new Look("", "", Colors[i], 0x4A5568, Hairs[i % Hairs.Length], -1, 0);
         int c = Save.D.workerCostume;
-        if (c >= 0 && c < Character.WorkerOutfits.Length) { var o = Character.WorkerOutfits[c]; l.hat = o.hat; l.acc = o.acc; l.pants = o.pants; l.hair = o.hair; }
+        if (c >= 0 && c < Character.WorkerOutfits.Length) { var o = Character.WorkerOutfits[c]; l.shirt = o.shirt; l.hat = o.hat; l.acc = o.acc; l.pants = o.pants; }
         return l;
     }
     public const int MaxWorkerLvl = Balance.WorkerMaxLevel, MaxStoreLvl = Balance.StorageMaxLevel;

@@ -13,7 +13,10 @@ public partial class Hud
         {
             ChestKind k = (ChestKind)i;
             int owned = Chests.Owned(k);
-            var card = UIKit.Panel("chest", win, TC, TC, new Vector2(0, -214 - i * 214), new Vector2(820, 198), owned > 0 ? CardOn : CardOff, 32).transform;
+            // each kind in its own colour: wood brown, silver blue-grey, gold yellow (grey while none is owned)
+            Color kc = i == 0 ? new Color32(0xC8, 0x86, 0x48, 255) : i == 1 ? new Color32(0x8A, 0xA8, 0xD8, 255) : new Color32(0xFF, 0xC4, 0x2E, 255);
+            if (owned > 0) UIKit.Panel("rim", win, TC, TC, new Vector2(0, -210 - i * 214), new Vector2(828, 206), kc, 36);
+            var card = UIKit.Panel("chest", win, TC, TC, new Vector2(0, -214 - i * 214), new Vector2(820, 198), owned > 0 ? Color.Lerp(Color.white, kc, 0.22f) : CardOff, 32).transform;
             UIKit.Icon("i", card, Icons.Get("chest" + i), new Vector2(-316, 0), 176);
             UIKit.Label("n", card, ChestName(k), 42, UIKit.Ink, TextAnchor.MiddleLeft, new Vector2(-10, 56), new Vector2(380, 54));
             var cnt = UIKit.Panel("cnt", card, MC, MC, new Vector2(-316, -76), new Vector2(84, 42), UIKit.Ink, 21);

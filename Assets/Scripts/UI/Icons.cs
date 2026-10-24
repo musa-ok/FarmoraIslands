@@ -179,7 +179,7 @@ public static class Icons
         for (int i = 0; i < Character.WorkerOutfits.Length; i++)
         {
             int idx = i;
-            Shot("outfit" + i, () => { var o = Character.WorkerOutfits[idx]; Bust(new Look("", "", Barn.Colors[idx % Barn.Colors.Length], o.pants, o.hair, o.hat, o.acc)); }, 10, 0.66f);
+            Shot("outfit" + i, () => { var o = Character.WorkerOutfits[idx]; Bust(new Look("", "", o.shirt, o.pants, o.hair, o.hat, o.acc)); }, 10, 0.66f);
         }
 
         // ---- the large pictures of the offer windows and the harvest machine: drawn the same way, only bigger

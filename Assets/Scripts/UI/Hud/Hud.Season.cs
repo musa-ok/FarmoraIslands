@@ -30,39 +30,59 @@ public partial class Hud
         if (!on) return;
         string left = LongClock(OfferSeconds);
         offerT.text = left;
-        if (offerWinT != null && popupKind == "offer") offerWinT.text = left;
+        if (offerWinT != null && popupKind == "offer") offerWinT.text = UrgentText(OfferSeconds);
         var g = Game.I;
         if (!Save.D.offerSeen && g.state == Game.State.Playing && !PopupOpen && !AdShowing && !g.rig.Peeking && Offline.PendingCoins <= 0 && Tutorial.Step >= 2 && !Tutorial.Guided) OpenOffer();
     }
 
+    /// <summary>The new player offer in a show window: "new players only" on a red ribbon, the gift under turning light,
+    /// what is in it, half off (the old price struck through) and a red countdown of the first day.</summary>
     public void OpenOffer()
     {
         if (!OfferActive) return;
         Save.D.offerSeen = true; Save.Dirty();
         Pack offer = Store.Find("starter_offer"), full = Store.Find("starter");
-        var win = Open("offer", Loc.T("offer_title"), 900);
-        UIKit.Icon("gift", win, Icons.Get("gift"), new Vector2(0, 230), 250);
-        var tag = UIKit.Panel("tag", win, MC, MC, new Vector2(250, 300), new Vector2(190, 84), UIKit.Pink, 30);
-        tag.transform.localRotation = Quaternion.Euler(0, 0, -12);
-        UIKit.Label("t", tag.transform, "-%50", 46, Color.white, TextAnchor.MiddleCenter, new Vector2(0, 2), new Vector2(180, 60));
-        UIKit.Label("c", win, PackInfo(offer), 38, UIKit.Ink, TextAnchor.MiddleCenter, new Vector2(0, 50), new Vector2(820, 100));
-        UIKit.Label("o", win, Store.PriceText(full), 44, new Color32(0x9A, 0x8A, 0x78, 255), TextAnchor.MiddleCenter, new Vector2(-150, -50), new Vector2(300, 60));
-        UIKit.Panel("strike", win, MC, MC, new Vector2(-150, -50), new Vector2(190, 6), UIKit.Pink, 3);
-        UIKit.Label("n", win, Store.PriceText(offer), 72, UIKit.Orange, TextAnchor.MiddleCenter, new Vector2(130, -48), new Vector2(360, 90)).gameObject.AddComponent<Outline>().effectColor = UIKit.OrangeDark;
-        var strip = UIKit.Panel("left", win, MC, MC, new Vector2(0, -160), new Vector2(520, 76), new Color32(0xFF, 0xE9, 0xC4, 255), 30).transform;
-        UIKit.Icon("i", strip, UIKit.Clock, new Vector2(-200, 0), 48, UIKit.Pink);
-        UIKit.Label("t", strip, Loc.T("offer_left"), 30, Soil, TextAnchor.MiddleLeft, new Vector2(-40, 1), new Vector2(260, 44));
-        offerWinT = UIKit.Label("c", strip, LongClock(OfferSeconds), 40, UIKit.Ink, TextAnchor.MiddleRight, new Vector2(150, 1), new Vector2(200, 50));
-        RectTransform f;
-        UIKit.Button("buy", win, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 60), new Vector2(520, 130), UIKit.Green, UIKit.GreenDark, 32, () =>
+        float w = 920, h = 1460, top = h * 0.5f, bot = -h * 0.5f;
+        RectTransform scene;
+        var win = OpenShow("offer", w, h, new Color32(0xFF, 0xE2, 0x7A, 255), new Color32(0xFF, 0x5A, 0x9E, 255), new Color32(0xFF, 0xD2, 0x3A, 255), out scene);
+        Rays(scene, new Vector2(0, 330), 14, 760f, new Color(1, 1, 1, 0.3f), 9f);
+        Sparkles(scene, new Vector2(0, 250), new Vector2(840, 760), 14, new Color(1, 1, 1, 0.95f));
+        // "new players only": a red ribbon across the top
+        var rib = UIKit.Rect("ribbon", win, MC, MC, new Vector2(0, top - 230), new Vector2(10, 10));
+        for (int sx = -1; sx <= 1; sx += 2) { var tail = UIKit.Panel("tail", rib, MC, MC, new Vector2(sx * 380, -16), new Vector2(120, 76), new Color32(0x9A, 0x0E, 0x24, 255), 12).rectTransform; tail.localRotation = Quaternion.Euler(0, 0, sx * 10); }
+        UIKit.Panel("lip", rib, MC, MC, new Vector2(0, -6), new Vector2(760, 96), new Color32(0xA8, 0x10, 0x2A, 255), 30);
+        UIKit.Panel("face", rib, MC, MC, Vector2.zero, new Vector2(760, 92), new Color32(0xF0, 0x2E, 0x46, 255), 30);
+        Fit(Chunky("t", rib, Upper(Loc.T("offer_new")), 52, Color.white, new Color32(0x7A, 0x08, 0x1C, 255), new Vector2(0, 2), new Vector2(740, 90)), 700f);
+        Loop(rib, t => rib.localScale = Vector3.one * (1f + 0.025f * Mathf.Sin(t * 3.5f)));
+        // the gift, with coins and emeralds floating round it
+        var gift = UIKit.Icon("gift", win, Icons.Get("big_gift") ?? Icons.Get("gift"), new Vector2(-40, top - 470), 330).rectTransform;
+        float gy = top - 470;
+        Loop(gift, t => { gift.anchoredPosition = new Vector2(-40, gy + Mathf.Abs(Mathf.Sin(t * 2.8f)) * 16f); gift.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(t * 1.5f) * 4f); });
+        Floater(scene, Icons.Get("big_coin"), new Vector2(-350, 300), 96, -18); Floater(scene, Icons.Get("big_gem"), new Vector2(-300, 120), 86, 12);
+        Floater(scene, Icons.Get("big_gem"), new Vector2(330, 360), 80, -10);
+        // half off
+        var off = Burst(win, new Vector2(270, top - 430), 270, 50);
+        var pt = off.Find("p"); if (pt != null) pt.GetComponent<Text>().text = Loc.Lang == 0 ? "-%50" : "-50%";
+        var mt = off.Find("m"); if (mt != null) mt.GetComponent<Text>().text = Upper(Loc.T("offer_off"));
+        ShowTitle(win, Loc.T("pack_starter"), top);
+        // what is in it
+        LootRow(win, offer, new Vector2(0, -90), 170, 46, 250);
+        // the price: the full one struck through, the offer's big
+        var old = Chunky("old", win, Store.PriceText(full), 52, new Color(1, 1, 1, 0.85f), new Color32(0x8A, 0x14, 0x4A, 255), new Vector2(-190, -290), new Vector2(300, 70));
+        UIKit.Panel("strike", win, MC, MC, new Vector2(-190, -290), new Vector2(Mathf.Min(260f, old.preferredWidth + 20f), 8), new Color32(0xF0, 0x2E, 0x46, 255), 4).rectTransform.localRotation = Quaternion.Euler(0, 0, -8);
+        Chunky("new", win, Store.PriceText(offer), 86, new Color32(0xFF, 0xF0, 0x6A, 255), new Color32(0x86, 0x1C, 0x10, 255), new Vector2(150, -288), new Vector2(380, 110), new Color32(0xFF, 0xA8, 0x12, 255));
+        Note("once", win, new Vector2(0, -380), new Vector2(720, 58), Loc.T("offer_once"), 30);
+        offerWinT = UrgentNote(win, new Vector2(0, bot + 250), new Vector2(620, 76), OfferSeconds, 38);
+        var buy = Pill("buy", win, new Vector2(0, bot + 120), new Vector2(660, 156), Store.PriceText(offer), () =>
             Store.Buy(offer, ok =>
             {
                 if (!ok) { StoreFailed(); return; }
                 Sfx.Unlock(); Fx.Confetti(Game.I.player.Chest + Vector3.up, 40);
                 Toast(Loc.T("pack_starter") + "!");
                 Close();
-            }), out f);
-        UIKit.Label("t", f, Loc.T("buy") + "  " + Store.PriceText(offer), 50, Color.white, TextAnchor.MiddleCenter, new Vector2(0, 2), new Vector2(500, 64));
+            }));
+        var brt = (RectTransform)buy.transform; Loop(brt, t => brt.localScale = Vector3.one * (1f + 0.035f * Mathf.Sin(t * 4.5f)));
+        FrontX(win);
     }
 
     // ================================================================== season pass
