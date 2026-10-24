@@ -535,8 +535,7 @@ public partial class AutoShot : MonoBehaviour
                 // promo codes
                 Save.D.promoCodes.Clear();
                 int pg0 = Save.D.gems; var r1 = Promo.Redeem(" farm50 "); int pg1 = Save.D.gems; var r2 = Promo.Redeem("FARM50"); var r3 = Promo.Redeem("NOPE");
-                Services.C.testMode = false; var r4 = Promo.Redeem("NXV-ZMRT-7Q4K-9931"); Services.C.testMode = true; var r5 = Promo.Redeem("nxv-zmrt-7q4k-9931");
-                Debug.Log("[DealTest] promo: FARM50 " + r1 + " (+" + (pg1 - pg0) + "), again " + r2 + ", other " + r3 + " | test code in a store build " + r4 + ", in test mode " + r5 + " (+" + Promo.LastGems + " gems +" + Promo.LastCoins + " coins)");
+                Debug.Log("[DealTest] promo: FARM50 " + r1 + " (+" + (pg1 - pg0) + "), again " + r2 + ", other " + r3);
                 Save.D.promoCodes.Clear();
                 g.hud.OpenPromo(); yield return Wait(0.8f);
                 var inp = g.hud.transform.Find("safe/popups/popup_promo/win/box").GetComponent<UnityEngine.UI.InputField>(); inp.text = "FARM50"; yield return Wait(0.3f); yield return Shot("deals_r_promo");

@@ -308,8 +308,8 @@ Yukarıdaki maliyet ve ölçüm satırlarından sonra değişenler (bunlar geçe
     - Orta: sert ve kısa gölge, hafif kenar yumuşatma, biraz düşük çözünürlük.
     - Yüksek: yumuşak gölge, tam kalite.
     - Seçilmezse cihaza göre seçilir: belleği 3,5 GB'tan az ya da 4 ve daha az çekirdekli cihazda Orta, diğerlerinde Yüksek.
-  - **Promo Kod** (`Core/Promo.cs`). `FARM50` oyuncu başına bir kez 50 zümrüt verir. `NXV-ZMRT-7Q4K-9931` 999.999 zümrüt +
-    100 milyon altın verir, **yalnızca test modunda** (services.json `testMode`); mağaza sürümünde geçersiz koddur.
+  - **Promo Kod** (`Core/Promo.cs`). `FARM50` oyuncu başına bir kez 50 zümrüt verir. (Test için yazılan sınırsız zümrüt kodu
+    mağazaya gitmeden kaldırıldı.)
   - "Puan ver" artık "Çiftliğini seviyor musun?" penceresini açar. Pencerede **Yorum Gönder** butonu destek adresine e-posta açar.
 - **Ahır ve işçiler:**
   - Ahırın halkası artık **ambarın içini** gösterir (`Hud.BuildBarn`). Her ürünün adı, adedi ve değeri yazar; yanında **Al**
