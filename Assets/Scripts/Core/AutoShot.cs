@@ -596,7 +596,7 @@ public partial class AutoShot : MonoBehaviour
                 zTotal += Save.D.gems - zBefore;
             }
             Save.D.cardTickets = zDay; Save.D.coins = kc5; Save.D.gems = kg5;
-            Debug.Log("[CardTest] " + zN + " cards turned on stage 1: bomb " + (100f * zBombs / zN).ToString("0.0") + "%, 1: " + (100f * zSeen[1] / zN).ToString("0.0") + "%, 3: " + (100f * zSeen[3] / zN).ToString("0.0") + "%, 10: " + (100f * zSeen[10] / zN).ToString("0.0") + "% (written 25% each)"
+            Debug.Log("[CardTest] " + zN + " cards turned on stage 1: bomb " + (100f * zBombs / zN).ToString("0.0") + "%, 1 emerald: " + (100f * zSeen[1] / zN).ToString("0.0") + "% (written 25% / 75%)"
                 + " | " + zRuns + " runs played at random: " + (zTotal / (float)zRuns).ToString("0.0") + " emeralds a ticket on average");
             Quit(); yield break;
         }

@@ -2,8 +2,8 @@ using UnityEngine;
 
 /// <summary>
 /// Lucky cards: the rules and the run in progress (kept in the save, so that a run survives closing the game).
-/// Twenty stages of four cards. In most stages the cards hide 1, 3 and 10 emeralds and a bomb (Balance.CardPrizes, shuffled);
-/// in stages 5, 10, 15 and 20 there is no bomb and every card holds 10 (Balance.CardTopPrize). A card's emeralds go into the
+/// Twenty stages of four cards. In most stages three cards hide 1 emerald and one a bomb (Balance.CardPrizes, shuffled);
+/// in stages 5, 10 and 15 there is no bomb and every card holds 5 (Balance.CardTopPrize), in stage 20 every card 25 (CardFinalPrize). A card's emeralds go into the
 /// pot. A bomb ends the run and the pot is paid out: nothing gathered is ever lost, so there is no betting (the App Store
 /// does not allow simulated gambling from an individual developer's account). Clearing stage 20 adds the big prize.
 /// </summary>
@@ -43,6 +43,7 @@ public static class Cards
     /// <summary>The emeralds under a card of the stage being played; 0 is the bomb.</summary>
     public static int PrizeAt(int card)
     {
+        if (D.cardStage >= Balance.CardStages) return Balance.CardFinalPrize;
         if (IsCheckpoint(D.cardStage)) return Balance.CardTopPrize;
         return Balance.CardPrizes[(D.cardDeal >> (card * 2)) & 3];
     }

@@ -242,13 +242,12 @@ Yukarıdaki maliyet ve ölçüm satırlarından sonra değişenler (bunlar geçe
   her sıranın sonunda sandık, en üstte büyük altın sandık). Çiftçi oynanan aşamanın üstünde durur, aşama geçilince bir sonrakine
   zıplar. Sandıkların altında o noktada birikmiş ödül yazar. Üstte biriken ödül, altta tahta panoda dört kart (ya da o anki seçim).
   Bedava tur ya da yarım tur varsa butonda kırmızı nokta yanar.
-- **Kurallar (build 40):** her aşamada 4 kart kapalı gelir: **1, 3 ve 10 zümrüt ve 1 bomba**, yerleri karışık (her biri %25,
-  sayfada yazılı; `Balance.CardPrizes`). Seçilen kartın zümrüdü biriken ödüle eklenir. **5, 10, 15 ve 20. aşamada bomba yoktur,
-  dört kart da 10 zümrüttür** (`CardTopPrize`). **Bomba** turu bitirir ve **biriken zümrütler oyuncuya verilir**: hiçbir şey
-  kaybedilmez, zümrütle devam ya da "al / riske at" seçimi yoktur. Apple "riske at, kaybet" yapısını kumar benzeri sayıyor ve kumar
-  benzeri içeriği bireysel geliştirici hesabından yayınlatmıyor (yaş formunda Simulated Gambling: None). **20. aşamayı geçen**
-  biriken zümrütlerin üstüne **büyük ödülü** alır: 500 zümrüt + 2 Altın Sandık + 300 altın birimi. Bir biletin ortalaması yaklaşık
-  23 zümrüt (bot 20.000 rastgele turda ölçer). Eski sürümden kalan yarım tur `Cards.Settle()` ile o aşamayı yeniden dağıtır.
+- **Kurallar (build 41):** her aşamada 4 kart kapalı gelir: **3'ünde 1 zümrüt, 1'inde bomba**, yerleri karışık (her kart %25,
+  sayfada yazılı; `Balance.CardPrizes`). **5, 10 ve 15. aşamada bomba yok, dört kart da 5 zümrüt** (`CardTopPrize`), **20. aşamada
+  dört kart da 25 zümrüt** (`CardFinalPrize`). Seçilen kartın zümrüdü biriken ödüle eklenir; **bomba** turu bitirir ve biriken
+  zümrütler oyuncuya verilir: hiçbir şey kaybedilmez, zümrütle devam ya da "al / riske at" seçimi yoktur (Apple bireysel hesapta
+  kumar benzeri içeriğe izin vermiyor; yaş formunda Simulated Gambling: None). 20. aşamayı geçen 2 Altın Sandık + 300 altın birimi
+  de alır (eski 500 zümrüt build 41'de kaldırıldı). Eski sürümden kalan yarım tur `Cards.Settle()` ile o aşamayı yeniden dağıtır.
 - **Bilet (build 33):** her tur **1 bilet** ister (`Cards.Tickets`, `Save.D.cardTickets`). Oyuna başlarken **1 bilet** verilir, günlük
   bedava tur **yoktur**. Günde **3 video** izleyen **1 bilet** alır (`CardAdsPerTicket`; sayfada üç nokta ilerler). Sandıklardan bilet
   çıkabilir: **tahta %1, gümüş %30, altın %50** (`ChestTicketChance`; sandık kartında yazar, açılınca satırı çıkar). Gerçek parayla:

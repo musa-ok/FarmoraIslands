@@ -568,12 +568,12 @@ public static class Balance
     /// <summary>The endless chains: points a paid / a free card brings, and how many fill the bar.</summary>
     public static readonly int[] DealEndlessPaidPts = { 20, 15 }, DealEndlessFreePts = { 5, 5 }, DealEndlessGoal = { 20, 10 };
     public static readonly int[] ChestTicketChance = { 1, 30, 50 };
-    /// <summary>The emeralds under the four cards of a stage, shuffled; 0 is the bomb. A ticket brings about 23 on average.</summary>
-    public static readonly int[] CardPrizes = { 0, 1, 3, 10 };
-    /// <summary>What every card holds in stages 5, 10, 15 and 20 (no bomb there).</summary>
-    public const int CardTopPrize = 10;
+    /// <summary>The emeralds under the four cards of a stage, shuffled; 0 is the bomb.</summary>
+    public static readonly int[] CardPrizes = { 0, 1, 1, 1 };
+    /// <summary>What every card holds in stages 5, 10 and 15 (no bomb there), and in the last one, stage 20.</summary>
+    public const int CardTopPrize = 5, CardFinalPrize = 25;
     /// <summary>The big prize for clearing all twenty, on top of the pot.</summary>
-    public const int CardGrandGems = 500, CardGrandChests = 2, CardGrandCoins = 300;
+    public const int CardGrandGems = 0, CardGrandChests = 2, CardGrandCoins = 300;       // (the 500 emeralds went in build 41: stage 20 pays CardFinalPrize)
 
     // ================================================================== daily reward, wheel, free emeralds
     /// <summary>Coin prizes grow with the farm so they stay worth having: 50 at the start, +25 for everything bought.</summary>
