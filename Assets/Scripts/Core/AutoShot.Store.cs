@@ -43,10 +43,11 @@ public partial class AutoShot
         {
             UnityEngine.Random.InitState(s);
             UnityEngine.Random.Range((float)t[0], t[1]);
-            int gems = UnityEngine.Random.Range(t[2], t[3] + 1), boosts = 0;
-            for (int i = 0; i < t[5]; i++) if (UnityEngine.Random.Range(0, 100) < (i == 0 ? t[4] : t[4] / 2)) { boosts++; UnityEngine.Random.Range(0, Balance.BoostSeconds.Length); }
+            int gems = UnityEngine.Random.Range(t[2], t[3] + 1), boosts = 0, kinds = 0;
+            for (int i = 0; i < t[5]; i++) if (UnityEngine.Random.Range(0, 100) < (i == 0 ? t[4] : t[4] / 2)) { boosts++; kinds |= 1 << UnityEngine.Random.Range(0, Balance.BoostSeconds.Length); }
             bool ticket = UnityEngine.Random.Range(0, 100) < Balance.ChestTicketChance[(int)k];
-            if (gems > 0 && boosts >= Mathf.Min(2, t[5]) && ticket) return s;
+            bool twoKinds = boosts < 2 || (kinds & (kinds - 1)) != 0;       // (two boosts of two different kinds, not the same line twice)
+            if (gems >= Mathf.Max(1, t[3]) && boosts >= Mathf.Min(2, t[5]) && twoKinds && ticket) return s;      // (the most emeralds the kind can hold: "+2", never a lonely "+1")
         }
         return 1;
     }
@@ -64,6 +65,26 @@ public partial class AutoShot
             look += Vector3.up * off.magnitude * 0.14f;
         }
         g.rig.Cine(at, look, fov);
+    }
+
+    /// <summary>Scene 6: a golden chest opened beside the first field, its loot a real draw (a seed with emeralds, boosts and a ticket).</summary>
+    IEnumerator ChestShot(Field f)
+    {
+        g.rig.EndCine(); g.state = Game.State.Playing; ShowHud(true);
+        Teleport(f.center.x - f.w * 0.5f - 0.8f, f.center.z);
+        Chests.Give(ChestKind.Gold, 1);
+        yield return Wait(0.6f);
+        UnityEngine.Random.InitState(RichChestSeed(ChestKind.Gold));
+        g.hud.OpenChest(ChestKind.Gold);
+        yield return Wait(4f);          // (every line of the loot has flown in)
+        if (Bare)
+        {
+            // the window a little lower: the caption covers the top of the picture
+            var pops = g.hud.transform.Find("safe/popups");
+            if (pops != null) foreach (Transform p in pops) { var win = p.Find("win") as RectTransform; if (win != null) win.anchoredPosition += new Vector2(0, H < W * 1.9f ? -420 : H < W * 2.1f ? -330 : -240); }      // (more on shorter screens, where the caption takes more of the height)
+        }
+        yield return StoreShot("chest");
+        g.hud.Close();
     }
 
     IEnumerator StoreShots()
@@ -100,6 +121,9 @@ public partial class AutoShot
             yield return StoreShot("store");
             yield break;
         }
+
+        // (FARM_STOREONLY=chest: only the chest, to take that one picture again)
+        if (Environment.GetEnvironmentVariable("FARM_STOREONLY") == "chest") { yield return ChestShot(w.fields[0]); yield break; }
 
         // ---- 1. harvesting a ripe field
         Field f = w.fields[0];
@@ -151,21 +175,7 @@ public partial class AutoShot
         yield return StoreShot("factories");
 
         // ---- 6. a golden chest
-        g.rig.EndCine(); g.state = Game.State.Playing; ShowHud(true);
-        Teleport(f.center.x - f.w * 0.5f - 0.8f, f.center.z);
-        Chests.Give(ChestKind.Gold, 1);
-        yield return Wait(0.6f);
-        UnityEngine.Random.InitState(RichChestSeed(ChestKind.Gold));
-        g.hud.OpenChest(ChestKind.Gold);
-        yield return Wait(4f);          // (every line of the loot has flown in)
-        if (Bare)
-        {
-            // the window a little lower: the caption covers the top of the picture
-            var pops = g.hud.transform.Find("safe/popups");
-            if (pops != null) foreach (Transform p in pops) { var win = p.Find("win") as RectTransform; if (win != null) win.anchoredPosition += new Vector2(0, H < W * 1.9f ? -420 : H < W * 2.1f ? -330 : -240); }      // (more on shorter screens, where the caption takes more of the height)
-        }
-        yield return StoreShot("chest");
-        g.hud.Close();
+        yield return ChestShot(f);
 
         // ---- 7. the farmer on a quad bike with the cat, close up
         while (g.player.inv.Count > 0) g.player.inv.Remove(g.player.inv.items[0]);       // (nothing on the back: the leftovers of the market)

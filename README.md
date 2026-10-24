@@ -423,6 +423,8 @@ logo için kısa bir giriş) ve film bunlardan birleştirilir: H.264 High 4.0, 3
 `android_*` 1080x1920: Play tam 9:16 istiyor; telefon ve iki tablet alanına aynı set yüklenir): oyun görüntüsü bütün ekranı kaplar, başlık üstüne biner. Bot ekran
 ölçüsünde ve HUD butonları gizli çeker (`FARM_STOREFULL=1 FARM_SIZE=1206x2622` ya da `2048x2732`; kamera biraz geri çekilir,
 sandık penceresi aşağı kayar), betik sonuna `full` alır: `mkshots.py /tmp/raw iphone tr Store/Screenshots/full/tr full`.
+`FARM_STOREONLY=chest` yalnızca sandık sahnesini çeker (build 42'de sandık ödülleri değişince sadece o fotoğraf yenilendi; çekilen
+sandık gerçek bir çekiliştir: o türün en çok zümrüdü, iki ayrı güçlendirme ve bilet çıkan tohum seçilir).
 
 ## Gelir (reklam ve satın alma)
 
