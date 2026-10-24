@@ -5,15 +5,16 @@ using UnityEngine;
 /// The special offers, each in its own window (Hud.Deals), their numbers in Balance and the packs they sell there:
 /// - the harvest offer: once a day, for a few hours from when it first comes up;
 /// - the harvest ladder: six steps, each opening the next; the first and the fourth are free (with less in them), the
-///   others paid, the last too; new every day (at midnight); all six can also be had at once for about 15% less while none is taken;
+///   others paid, the last too; new every day (at midnight); the steps not yet taken can also be had all at once,
+///   for much less, while no paid step is taken (the free first one may be);
 /// - the farm king: a board of twelve prizes; each draw gives one of those not yet won (all equally likely), the first
 ///   draw of every board is free (and gives a quarter of the prize), and every fourth draw pays a bonus; a new board every day (at midnight);
 /// - "no ads + offline" (while not owned) and the piggy bank (once it can be opened): each comes up once a day in the chain;
 /// - the unicorn (while not owned);
 /// - one plus six: one pack bought, six free rewards after it, taken one after the other;
 /// - two chains of cards (one in a column, one in a grid): free cards and paid ones in a fixed pattern, each adding
-///   points to a bar that pays a bonus when full; there is always a next card. In the endless harvest only the first
-///   two cards are free, every one after them is paid. Free cards give a quarter of what they gave before build 42.
+///   points to a bar that pays a bonus when full; there is always a next card. In the endless harvest the first two
+///   cards are free, then paid and free ones take turns. Free cards give a quarter of what they gave before build 42.
 /// When the game opens the offers come up one after the other (the next one when the last is closed); after that one
 /// picked at random every few minutes, and the piggy bank in a pop-up of its own, at a quiet moment, never while the
 /// tutorial leads the player (Hud.Deals).
@@ -48,6 +49,16 @@ public static class Deals
     /// <summary>Whether the next step is a free one, waiting to be taken.</summary>
     public static bool LadderFreeNow => !LadderDone && LadderFree(LadderStep + 1);
     static void LadderTo(int step) { D.dLadderWeek = Week; D.dLadderStep = step; Save.Dirty(); }
+    /// <summary>"All at once" is on while no paid step is taken (taking the free first one does not end it).</summary>
+    public static bool LadderAllOn { get { if (LadderDone) return false; for (int s = 1; s <= LadderStep; s++) if (!LadderFree(s)) return false; return true; } }
+    /// <summary>How much more "all at once" gives than the plain packs, in percent (the emeralds and coins of the steps not yet taken).</summary>
+    public static int LadderAllPercent()
+    {
+        var all = Store.Find("ladder_all");
+        var sum = new Pack { price = all.price };
+        for (int s = LadderStep + 1; s <= 6; s++) { var lp = LadderPack(s); sum.gems += lp.gems; sum.coins += lp.coins; }
+        return BonusPercent(sum);
+    }
     /// <summary>Takes the next step when it is a free one.</summary>
     public static bool ClaimLadderFree()
     {
@@ -145,10 +156,10 @@ public static class Deals
     }
 
     // ---------------------------------------------------------------- the endless chains
-    // chain 0, the endless harvest: free, free, then paid ones only.   chain 1, the endless offer: free, free, free, paid, free, free, ...
+    // chain 0, the endless harvest: free, free, then paid and free by turns.   chain 1, the endless offer: free, free, free, paid, free, free, ...
     public static int EndStep(int chain) { return chain == 0 ? D.dEnd0Step : D.dEnd1Step; }
     public static int EndPoints(int chain) { return chain == 0 ? D.dEnd0Pts : D.dEnd1Pts; }
-    public static bool EndPaid(int chain, int k) { return chain == 0 ? k >= Balance.DealEndless0Free : k % 6 == 3; }
+    public static bool EndPaid(int chain, int k) { return chain == 0 ? k >= Balance.DealEndless0Free && (k - Balance.DealEndless0Free) % 2 == 0 : k % 6 == 3; }
     public static int EndPointsOf(int chain, int k) { return EndPaid(chain, k) ? Balance.DealEndlessPaidPts[chain] : Balance.DealEndlessFreePts[chain]; }
     public static Pack EndCard(int chain, int k)
     {
@@ -186,7 +197,7 @@ public static class Deals
     public static bool CanBuy(Pack p)
     {
         if (p.step > 0) return !LadderFree(p.step) && p.step == LadderStep + 1;
-        if (p.id == "ladder_all") return LadderStep == 0;
+        if (p.id == "ladder_all") return LadderAllOn;
         if (p.id == "king") return KingLeft > 0;
         if (p.id == "one6") return One6On && !D.dOne6Bought;
         if (p.id == "endless0" || p.id == "endless1") return EndPaid(p.id == "endless0" ? 0 : 1, EndStep(p.id == "endless0" ? 0 : 1));
@@ -198,7 +209,7 @@ public static class Deals
     {
         if (p.id == "deal_harvest") D.dHarvestUntil = 0;
         if (p.step > 0) LadderTo(Mathf.Max(LadderStep, p.step));
-        if (p.id == "ladder_all") { for (int s = 1; s <= 6; s++) { var lp = LadderPack(s); var copy = new Pack { gems = lp.gems, coins = lp.coins, tickets = lp.tickets, boosts = lp.boosts, goldChests = lp.goldChests }; Store.Grant(copy); } LadderTo(6); }
+        if (p.id == "ladder_all") { for (int s = LadderStep + 1; s <= 6; s++) { var lp = LadderPack(s); var copy = new Pack { gems = lp.gems, coins = lp.coins, tickets = lp.tickets, boosts = lp.boosts, goldChests = lp.goldChests }; Store.Grant(copy); } LadderTo(6); }
         if (p.id == "one6") { D.dOne6Bought = true; D.dOne6Claimed = 0; D.dOne6At = Now; }
         quiet = 5f;
         Save.Dirty();

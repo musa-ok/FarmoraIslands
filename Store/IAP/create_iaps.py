@@ -38,7 +38,7 @@ PRODUCTS = [
     ('ladder3', C, 149.99, ('Harvest Ladder Step 3', 'Step 3 of the harvest ladder'), ('Hasat Merdiveni 3. Basamak', 'Hasat merdiveninin 3. basamağı')),
     ('ladder5', C, 149.99, ('Harvest Ladder Step 5', 'Step 5 of the harvest ladder'), ('Hasat Merdiveni 5. Basamak', 'Hasat merdiveninin 5. basamağı')),
     ('ladder6', C, 249.99, ('Harvest Ladder Step 6', 'Step 6 of the harvest ladder'), ('Hasat Merdiveni 6. Basamak', 'Hasat merdiveninin 6. basamağı')),
-    ('ladder_all', C, 529.99, ('Whole Harvest Ladder', 'All six steps of the harvest ladder'), ('Tüm Hasat Merdiveni', 'Hasat merdiveninin altı basamağı')),
+    ('ladder_all', C, 299.99, ('Whole Harvest Ladder', 'All six steps of the harvest ladder'), ('Tüm Hasat Merdiveni', 'Hasat merdiveninin altı basamağı')),
     ('king', C, 47.99, ('Farm King Draw', 'One draw on the Farm King board'), ('Çiftlik Kralı Çekilişi', 'Çiftlik Kralı tahtasında bir çekiliş')),
     ('one6', C, 94.99, ('1+6 Pack', 'Rewards now and for six days'), ('1+6 Paket', 'Şimdi ve altı gün boyunca ödül')),
     ('endless0', C, 149.99, ('Endless Harvest', 'A paid card of the endless harvest'), ('Sonsuz Hasat', 'Sonsuz hasadın ücretli kartı')),

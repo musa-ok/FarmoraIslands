@@ -481,7 +481,7 @@ public static class Balance
         new Pack { id = "ladder4", title = "deal_ladder", price = "", gems = 3, tickets = 1, deal = true, step = 4 },
         new Pack { id = "ladder5", title = "deal_ladder", price = "₺149,99", gems = 700, coins = 200000, tickets = 5, goldChests = 1, deal = true, step = 5 },
         new Pack { id = "ladder6", title = "deal_ladder", price = "₺249,99", gems = 1200, coins = 400000, tickets = 8, goldChests = 2, boosts = 3, deal = true, step = 6 },
-        new Pack { id = "ladder_all", title = "deal_ladder", price = "₺529,99", deal = true },                                                  // all six at once (about 15% off the four paid ones)
+        new Pack { id = "ladder_all", title = "deal_ladder", price = "₺299,99", deal = true },                                                  // the steps not yet taken, all at once (while no paid one is taken; ₺529,99 before build 42)
         new Pack { id = "king", title = "deal_king", price = "₺47,99", deal = true },                                                          // one draw on the king's board
         new Pack { id = "one6", title = "deal_one6", price = "₺94,99", gems = 300, coins = 150000, tickets = 3, deal = true },
         new Pack { id = "endless0", title = "deal_endless0", price = "₺149,99", deal = true },                                                 // a paid card of the endless harvest
@@ -567,7 +567,7 @@ public static class Balance
     /// After that one offer picked at random comes up every DealRandomEvery seconds of play, and the piggy bank in a
     /// pop-up of its own every DealPiggyEvery seconds (while it can be opened).</summary>
     public const float DealChainFirst = 6f, DealRandomEvery = 240f, DealPiggyEvery = 300f;
-    /// <summary>The endless harvest's first cards that are free; every card after them is a paid one.</summary>
+    /// <summary>The endless harvest's first cards that are free; after them paid and free ones take turns.</summary>
     public const int DealEndless0Free = 2;
     /// <summary>The endless chains: points a paid / a free card brings, and how many fill the bar.</summary>
     public static readonly int[] DealEndlessPaidPts = { 20, 15 }, DealEndlessFreePts = { 5, 5 }, DealEndlessGoal = { 20, 10 };

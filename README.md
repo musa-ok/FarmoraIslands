@@ -289,7 +289,7 @@ Yukarıdaki maliyet ve ölçüm satırlarından sonra değişenler (bunlar geçe
   - Kral tahtasında bedava çekiş ödülün dörtte birini verir; butonda "1/4 ÖDÜL" yazar.
   - Sonsuz zincirlerdeki bedava kartlar da dörtte bire indi. Zümrüt, altın ve bilet dörde bölünür (en az 1); tek sandık, güçlendirme
     ve kostüm bölünemediği için aynı kalır.
-- **Sonsuz Hasat**'ta yalnızca **ilk 2 kart bedava** (`DealEndless0Free`), sonraki bütün kartlar ücretli; zincir bitmez.
+- **Sonsuz Hasat**'ta **ilk 2 kart bedava** (`DealEndless0Free`), sonra ücretli ve bedava kartlar sırayla gelir; zincir bitmez.
 - **Sandıklar üçte birine indi:**
   - Altın aralığı `ChestLoot` içinde CoinUnit'in onda biri cinsinden yazılır.
   - Zümrüt: tahta 0, gümüş 0–1, altın 1–2.
@@ -352,13 +352,14 @@ başlık, kırmızı "%X Daha Fazla" rozeti, yeşil fiyat butonu; büyük resiml
 - **Hasat Fırsatı** (`deal_harvest`, ₺94,99): günde bir, ilk açıldığından itibaren 4 saat; 400 zümrüt + 200.000 altın + güçlendirme + 3 bilet.
 - **Hasat Merdiveni** (6 basamak): **1. ve 4. basamak bedava** (içerikleri küçük), 2. ₺79,99, 3. ₺149,99, 5. ₺149,99, **6. (son)
   ₺249,99** (`ladder1`–`ladder6`; fiyatı boş olan basamak bedavadır). Biri alınınca sıradaki açılır, her hafta yenilenir; hiç basamak
-  alınmamışken **hepsi birden** `ladder_all` ₺529,99 (ücretli dördünden yaklaşık %15 indirim).
+  alınmamışken **hepsi birden** `ladder_all` ₺299,99 (build 42'de ₺529,99'dan indi): alınmamış basamakların hepsini verir, bedava
+  ilk basamak alınınca da durur, "%X Daha Fazla" rozetiyle (`Deals.LadderAllOn`, `LadderAllPercent`).
 - **Çiftlik Kralı** (`king`, çekiş başına ₺47,99; **her yeni tahtada ilk çekiş bedava**): 12 ödüllü tahta (altın, zümrüt, sandıklar, güçlendirme, bilet, sahip olunmayan bir
   kostüm), ortada Kral. Her çekişte kalanlardan biri çıkar, **hepsi eşit şans** (pencerede yazılı); her 4 çekişte bonus. 60 saatte bir
   yeni tahta.
 - **1+6 Paket** (`one6`, ₺94,99): 1 satın alınır, ardından 6 bedava ödül sırayla alınır; bitince bir hafta sonra yeniden gelir.
 - **Sonsuz Hasat** (`endless0`, ücretli kartı ₺149,99) ve **Sonsuz Teklif** (`endless1`, ₺144,99): bitmeyen kart zinciri (ilki dikey: build 42'den beri
-  ilk 2 kart bedava, sonra hep ücretli; ikincisi ızgara: bedava ×3, ücretli, bedava ×2…). **İkisinde de ilk kart bedava ve küçük.** Her kart çubuğa puan ekler (sepet / tohum); çubuk dolunca
+  ilk 2 kart bedava, sonra ücretli ve bedava sırayla; ikincisi ızgara: bedava ×3, ücretli, bedava ×2…). **İkisinde de ilk kart bedava ve küçük.** Her kart çubuğa puan ekler (sepet / tohum); çubuk dolunca
   bonus sandık.
 - **Kendiliğinden açılma** (`Hud.StartDealChain`, `Deals.Active`; build 42'den beri yukarıya bakın): oyuna girince (birkaç saniye sonra), o an
   açık olan **bütün teklifler sırayla** gelir: biri çarpıyla kapatılınca sıradaki açılır. Sıra: Hasat Fırsatı → Çiftlik Kralı →
@@ -595,7 +596,7 @@ bekleyenler:
 | `com.nexvory.farmora.bundle1` / `bundle2` / `bundle3` | Tüketilen | ₺149,99 / ₺379,99 / ₺799,99 |
 | `com.nexvory.farmora.ticket1` / `ticket5` / `ticket25` / `ticket100` | Tüketilen | ₺19,99 / ₺79,99 / ₺324,99 / ₺999,99 |
 | `com.nexvory.farmora.deal_harvest` / `one6` | Tüketilen | ₺94,99 / ₺94,99 |
-| `com.nexvory.farmora.ladder2` / `ladder3` / `ladder5` / `ladder6` / `ladder_all` | Tüketilen | ₺79,99 / ₺149,99 / ₺149,99 / ₺249,99 / ₺529,99 |
+| `com.nexvory.farmora.ladder2` / `ladder3` / `ladder5` / `ladder6` / `ladder_all` | Tüketilen | ₺79,99 / ₺149,99 / ₺149,99 / ₺249,99 / ₺299,99 |
 | `com.nexvory.farmora.king` / `endless0` / `endless1` | Tüketilen | ₺47,99 / ₺149,99 / ₺144,99 |
 
 (Tablodaki her `/` ayrı bir üründür, kimliğin başına `com.nexvory.farmora.` gelir.) Bir ürün App Store Connect'te yoksa

@@ -458,9 +458,10 @@ public partial class AutoShot : MonoBehaviour
             Debug.Log("[DealTest] harvest offer: was on, " + wB0 + " -> " + purse() + " | over=" + !Deals.HarvestOn + ", window closed=" + !g.hud.PopupOpen);
             // the ladder: step 3 cannot come before 1; five bought, the sixth free; then a new week, all at once
             g.hud.OpenDeal("ladder"); yield return Wait(1.0f); yield return Shot("deals_c_ladder");
+            Debug.Log("[DealTest] ladder all at once: on=" + Deals.LadderAllOn + ", %" + Deals.LadderAllPercent() + " more, " + Store.Find("ladder_all").price);
             bool wSkip = true; Store.Buy(Deals.LadderPack(3), ok => wSkip = ok);
             string wFree = "";
-            for (int wS = 1; wS <= 6; wS++) { wFree += Deals.LadderFree(wS) ? wS + " " : ""; dClick("popup_ladder/win/step" + wS + "/buy"); yield return Wait(0.7f); if (wS == 2) yield return Shot("deals_d_ladder_two"); }
+            for (int wS = 1; wS <= 6; wS++) { wFree += Deals.LadderFree(wS) ? wS + " " : ""; dClick("popup_ladder/win/step" + wS + "/buy"); yield return Wait(0.7f); if (wS == 1) { Debug.Log("[DealTest] after the free first step: all at once still on=" + Deals.LadderAllOn + " (%" + Deals.LadderAllPercent() + ")"); yield return Shot("deals_d0_ladder_after_free"); } if (wS == 2) { Debug.Log("[DealTest] after a paid step: all at once on=" + Deals.LadderAllOn); yield return Shot("deals_d_ladder_two"); } }
             yield return Wait(0.3f); yield return Shot("deals_e_ladder_done");
             Debug.Log("[DealTest] ladder: free steps " + wFree + "| a free step can be bought for money=" + Deals.CanBuy(Deals.LadderPack(1)));
             Debug.Log("[DealTest] ladder: step 3 wFirst allowed=" + wSkip + " | after five bought and the free one: step " + Deals.LadderStep + " | " + purse());

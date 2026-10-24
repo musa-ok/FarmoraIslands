@@ -293,15 +293,14 @@ public partial class Hud
                 UIKit.Icon("lock", row, Icons.Get("lock"), new Vector2(322 + 104, -34), 66);
             }
         }
-        // all six at once, while none is bought
-        if (done == 0)
+        // the steps not yet taken, all at once, while no paid one is taken (the free first one may be), with how much more it gives
+        if (Deals.LadderAllOn)
         {
             Pack all = Store.Find("ladder_all");
-            var b = Pill("all", win, new Vector2(-40, bot + 110), new Vector2(560, 140), Store.PriceText(all), () => BuyDeal(all, () => { if (popupKind == "ladder") Reopen(BuildLadder); }));
-            var tag = UIKit.Panel("off", win, MC, MC, new Vector2(300, bot + 120), new Vector2(190, 96), new Color32(0xFF, 0x5F, 0xB0, 255), 30).rectTransform;
-            tag.localRotation = Quaternion.Euler(0, 0, -16f);
-            Chunky("t", tag, Loc.T("deal_off15"), 38, Color.white, new Color32(0x8A, 0x14, 0x5A, 255), new Vector2(0, 2), new Vector2(180, 80));
-            UIKit.Label("allt", win, Loc.T("deal_all"), 28, new Color(1f, 0.92f, 0.8f, 1f), TextAnchor.MiddleCenter, new Vector2(-40, bot + 200), new Vector2(600, 40));
+            Pill("all", win, new Vector2(-60, bot + 110), new Vector2(540, 140), Store.PriceText(all), () => BuyDeal(all, () => { if (popupKind == "ladder") Reopen(BuildLadder); }));
+            int more = Deals.LadderAllPercent();
+            if (more > 0) Burst(win, new Vector2(320, bot + 130), 210, more);
+            UIKit.Label("allt", win, string.Format(Loc.T("deal_all"), 6 - done), 28, new Color(1f, 0.92f, 0.8f, 1f), TextAnchor.MiddleCenter, new Vector2(-60, bot + 200), new Vector2(600, 40));
         }
         else if (done >= 6) Fit(Chunky("done", win, Loc.T("deal_ladder_done"), 40, new Color32(0xB6, 0xFF, 0xC0, 255), Night, new Vector2(0, bot + 110), new Vector2(860, 56)), 820f);
         FrontX(win);
