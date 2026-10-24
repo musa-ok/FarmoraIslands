@@ -491,9 +491,9 @@ public partial class AutoShot : MonoBehaviour
             {
                 g.hud.OpenDeal("endless" + wCh); yield return Wait(1.0f); yield return Shot("deals_k_endless" + wCh);
                 string wB4 = purse(); int wBonusN = 0, wPaidN = 0;
-                for (int wN = 0; wN < (wCh == 0 ? Balance.DealEndless0Cards : 7); wN++) { if (Deals.EndPaid(wCh, Deals.EndStep(wCh))) wPaidN++; int wPts0 = Deals.EndPoints(wCh); dClick("popup_endless" + wCh + "/win/card0/go"); yield return Wait(0.7f); if (Deals.EndPoints(wCh) < wPts0) wBonusN++; }
+                for (int wN = 0; wN < 7; wN++) { if (Deals.EndPaid(wCh, Deals.EndStep(wCh))) wPaidN++; int wPts0 = Deals.EndPoints(wCh); dClick("popup_endless" + wCh + "/win/card0/go"); yield return Wait(0.7f); if (Deals.EndPoints(wCh) < wPts0) wBonusN++; }
                 yield return Shot("deals_l_endless" + wCh + "_after");
-                if (wCh == 0) { Debug.Log("[DealTest] endless harvest: done today=" + Deals.End0Done + ", can buy more=" + Deals.CanBuy(Store.Find("endless0")) + ", in the chain=" + Deals.Active().Contains("endless0")); Save.D.dEnd0Day = -1; Debug.Log("[DealTest] endless harvest next day: step " + Deals.EndStep(0) + ", done=" + Deals.End0Done); }
+                if (wCh == 0) { string pat = ""; for (int pk = 0; pk < 8; pk++) pat += Deals.EndPaid(0, pk) ? "P" : "F"; Debug.Log("[DealTest] endless harvest pattern " + pat + " (first two free, then paid)"); }
                 Debug.Log("[DealTest] endless " + wCh + ": cards taken (" + wPaidN + " paid), step " + Deals.EndStep(wCh) + ", points " + Deals.EndPoints(wCh) + "/" + Balance.DealEndlessGoal[wCh] + ", bonus bars " + wBonusN + " | " + wB4 + " -> " + purse());
                 g.hud.Close(); yield return Wait(0.4f);
             }

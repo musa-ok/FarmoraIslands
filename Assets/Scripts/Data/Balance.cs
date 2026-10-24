@@ -567,8 +567,8 @@ public static class Balance
     /// After that one offer picked at random comes up every DealRandomEvery seconds of play, and the piggy bank in a
     /// pop-up of its own every DealPiggyEvery seconds (while it can be opened).</summary>
     public const float DealChainFirst = 6f, DealRandomEvery = 240f, DealPiggyEvery = 300f;
-    /// <summary>The endless harvest gives this many cards a day (a free one and a paid one), then waits for midnight.</summary>
-    public const int DealEndless0Cards = 2;
+    /// <summary>The endless harvest's first cards that are free; every card after them is a paid one.</summary>
+    public const int DealEndless0Free = 2;
     /// <summary>The endless chains: points a paid / a free card brings, and how many fill the bar.</summary>
     public static readonly int[] DealEndlessPaidPts = { 20, 15 }, DealEndlessFreePts = { 5, 5 }, DealEndlessGoal = { 20, 10 };
     public static readonly int[] ChestTicketChance = { 0, 10, 17 };

@@ -45,7 +45,7 @@ public partial class Hud
         if (dealsDot != null) dealsDot.gameObject.SetActive(Deals.HarvestOn || Deals.LadderFreeNow || Deals.KingFree || (Deals.One6Bought && Deals.One6Claimed < 6));
         if (dealTimerT != null && popup != null)
         {
-            int left = popupKind == "deal_harvest" ? Deals.HarvestSeconds : popupKind == "ladder" ? Deals.LadderSeconds : popupKind == "king" ? Deals.KingSeconds : popupKind == "endless0" ? Deals.End0Seconds : -1;
+            int left = popupKind == "deal_harvest" ? Deals.HarvestSeconds : popupKind == "ladder" ? Deals.LadderSeconds : popupKind == "king" ? Deals.KingSeconds : -1;
             if (left >= 0) dealTimerT.text = UrgentText(left);
         }
         var g = Game.I;
@@ -178,8 +178,7 @@ public partial class Hud
         if (!Deals.LadderDone) rows.Add("ladder");
         if (Deals.One6On) rows.Add("one6");
         if (Deals.UnicornOn) rows.Add("unicorn");
-        if (!Deals.End0Done) rows.Add("endless0");
-        rows.Add("endless1");
+        rows.Add("endless0"); rows.Add("endless1");
         var win = Open("deals", Loc.T("deals"), 220 + rows.Count * 206);
         for (int i = 0; i < rows.Count; i++)
         {
@@ -193,7 +192,7 @@ public partial class Hud
             Bold(UIKit.Label("t", row, kind == "piggy" ? Loc.T("piggy") : kind == "noads" ? Loc.T("pack_noads") : kind == "unicorn" ? Loc.T("pet7") : Loc.T("deal_" + kind), 42, Color.white, TextAnchor.MiddleLeft, new Vector2(-30, 34), new Vector2(380, 56)), Shade(c0, 0.45f), 3f);
             string sub = kind == "piggy" ? string.Format(Loc.T("piggy_card"), Loc.Num(Save.D.piggy), Loc.Num(Store.PiggyMax)) : kind == "noads" ? Loc.T("noads_info") : kind == "harvest" ? (Deals.HarvestOn ? string.Format(Loc.T("deal_left"), LongClock(Deals.HarvestSeconds)) : Loc.T("deal_new")) : kind == "king" ? Deals.KingLeft + " / " + Deals.KingTiles + "   •   " + DayClock(Deals.KingSeconds)
                 : kind == "ladder" ? Deals.LadderStep + " / 6   •   " + DayClock(Deals.LadderSeconds) : kind == "one6" ? (Deals.One6Bought ? Deals.One6Claimed + " / 6" : Loc.T("deal_one6_sub")) : kind == "unicorn" ? Loc.T("unicorn_deal_sub")
-                : kind == "endless0" ? Deals.EndStep(0) + " / " + Balance.DealEndless0Cards + "   •   " + DayClock(Deals.End0Seconds) : Loc.T("deal_endless_sub");
+                : Loc.T("deal_endless_sub");
             UIKit.Label("s", row, sub, 30, new Color(1, 1, 1, 0.92f), TextAnchor.MiddleLeft, new Vector2(-30, -26), new Vector2(380, 44));
             RectTransform f;
             UIKit.Button("open_" + kind, row, MC, MC, new Vector2(300, 0), new Vector2(190, 100), UIKit.Green, UIKit.GreenDark, 50, () => { dealChain.Clear(); dealFromHub = true; OpenDeal(kind); }, out f);
@@ -605,10 +604,7 @@ public partial class Hud
         int k0 = Deals.EndStep(chain);
         if (chain == 0)
         {
-            // today's cards only (a free one and a paid one); the rest come back at midnight
-            for (int n = 0; k0 + n < Balance.DealEndless0Cards; n++) EndlessCard(win, chain, k0 + n, n == 0, new Vector2(0, top - 590 - n * 310), new Vector2(860, 290));
-            if (Deals.End0Done) Fit(Chunky("done", win, Loc.T("deal_endless0_done"), 48, Color.white, Navy, new Vector2(0, top - 620), new Vector2(860, 80)), 820f);
-            if (!Deals.End0Done) dealTimerT = UrgentNote(win, new Vector2(0, bot + 150), new Vector2(620, 76), Deals.End0Seconds, 38);
+            for (int n = 0; n < 3; n++) EndlessCard(win, chain, k0 + n, n == 0, new Vector2(0, top - 590 - n * 310), new Vector2(860, 290));
         }
         else
         {
@@ -624,7 +620,7 @@ public partial class Hud
                 EndlessCard(win, chain, k0 + n, n == 0, cell[n], new Vector2(410, 300));
             }
         }
-        if (chain == 1) UIKit.Label("more", win, Loc.T("deal_endless_more"), 32, Color.white, TextAnchor.MiddleCenter, new Vector2(0, bot + 60), new Vector2(880, 46));
+        UIKit.Label("more", win, Loc.T("deal_endless_more"), 32, Color.white, TextAnchor.MiddleCenter, new Vector2(0, bot + 60), new Vector2(880, 46));
         FrontX(win);
     }
 

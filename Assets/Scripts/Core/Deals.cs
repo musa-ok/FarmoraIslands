@@ -12,8 +12,8 @@ using UnityEngine;
 /// - the unicorn (while not owned);
 /// - one plus six: one pack bought, six free rewards after it, taken one after the other;
 /// - two chains of cards (one in a column, one in a grid): free cards and paid ones in a fixed pattern, each adding
-///   points to a bar that pays a bonus when full. The endless offer always has a next card; the endless harvest gives
-///   two a day (a free one and a paid one). Free cards give a quarter of what they gave before build 42.
+///   points to a bar that pays a bonus when full; there is always a next card. In the endless harvest only the first
+///   two cards are free, every one after them is paid. Free cards give a quarter of what they gave before build 42.
 /// When the game opens the offers come up one after the other (the next one when the last is closed); after that one
 /// picked at random every few minutes, and the piggy bank in a pop-up of its own, at a quiet moment, never while the
 /// tutorial leads the player (Hud.Deals).
@@ -145,15 +145,10 @@ public static class Deals
     }
 
     // ---------------------------------------------------------------- the endless chains
-    // chain 0, the endless harvest: paid, free, free, paid, ...   chain 1, the endless offer: free, free, free, paid, free, free, ...
-    public static int EndStep(int chain) { if (chain == 0) End0Fresh(); return chain == 0 ? D.dEnd0Step : D.dEnd1Step; }
-    /// <summary>The endless harvest starts again from its first card every day.</summary>
-    static void End0Fresh() { if (D.dEnd0Day != Daily.Today) { D.dEnd0Day = Daily.Today; D.dEnd0Step = 0; Save.Dirty(); } }
-    /// <summary>The endless harvest's cards for today are all taken.</summary>
-    public static bool End0Done => EndStep(0) >= Balance.DealEndless0Cards;
-    public static int End0Seconds => DaySeconds;
+    // chain 0, the endless harvest: free, free, then paid ones only.   chain 1, the endless offer: free, free, free, paid, free, free, ...
+    public static int EndStep(int chain) { return chain == 0 ? D.dEnd0Step : D.dEnd1Step; }
     public static int EndPoints(int chain) { return chain == 0 ? D.dEnd0Pts : D.dEnd1Pts; }
-    public static bool EndPaid(int chain, int k) { return chain == 0 ? k % 3 == 1 : k % 6 == 3; }
+    public static bool EndPaid(int chain, int k) { return chain == 0 ? k >= Balance.DealEndless0Free : k % 6 == 3; }
     public static int EndPointsOf(int chain, int k) { return EndPaid(chain, k) ? Balance.DealEndlessPaidPts[chain] : Balance.DealEndlessFreePts[chain]; }
     public static Pack EndCard(int chain, int k)
     {
@@ -177,7 +172,6 @@ public static class Deals
     public static bool EndTake(int chain)
     {
         int k = EndStep(chain);
-        if (chain == 0 && End0Done) return false;
         Store.Grant(EndCard(chain, k));
         int pts = EndPoints(chain) + EndPointsOf(chain, k), goal = Balance.DealEndlessGoal[chain];
         bool full = false;
@@ -195,7 +189,6 @@ public static class Deals
         if (p.id == "ladder_all") return LadderStep == 0;
         if (p.id == "king") return KingLeft > 0;
         if (p.id == "one6") return One6On && !D.dOne6Bought;
-        if (p.id == "endless0" && End0Done) return false;
         if (p.id == "endless0" || p.id == "endless1") return EndPaid(p.id == "endless0" ? 0 : 1, EndStep(p.id == "endless0" ? 0 : 1));
         return true;
     }
@@ -297,8 +290,7 @@ public static class Deals
         if (!LadderDone) l.Add("ladder");
         if (One6On) l.Add("one6");
         if (UnicornOn) l.Add("unicorn");
-        if (!End0Done) l.Add("endless0");
-        l.Add("endless1");
+        l.Add("endless0"); l.Add("endless1");
         return l;
     }
 
@@ -312,8 +304,7 @@ public static class Deals
         if (!LadderDone) l.Add("ladder");
         if (One6On) l.Add("one6");
         if (UnicornOn) l.Add("unicorn");
-        if (!End0Done) l.Add("endless0");
-        l.Add("endless1");
+        l.Add("endless0"); l.Add("endless1");
         return l;
     }
 }

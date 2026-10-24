@@ -133,7 +133,7 @@ public partial class Hud
     }
 
     /// <summary>"Are you enjoying the farm?" in a show window: the farmer under turning light, five golden stars that pop
-    /// in one by one, a golden button to the store page, a green one that writes to us, and "later" (it comes up by
+    /// in one by one, a golden button to the store page, a green one that writes to us, "maybe later" and "never" (it comes up by
     /// itself on Android, where iOS shows the system's own sheet instead; on both it opens from the Rate button in Settings).</summary>
     public void OpenRate()
     {
@@ -181,9 +181,12 @@ public partial class Hud
                 Close();
             });
         }
+        // "maybe later" (asked again at a later level) and "never" (the game stops asking by itself)
         RectTransform f;
-        UIKit.Button("no", win, MC, MC, new Vector2(0, bot + 76), new Vector2(300, 84), new Color32(0xB8, 0x4A, 0x8C, 255), new Color32(0x7A, 0x1E, 0x5A, 255), 42, Close, out f);
-        UIKit.Label("t", f, Loc.T("later"), 38, Color.white, TextAnchor.MiddleCenter, new Vector2(0, 2), new Vector2(290, 60));
+        UIKit.Button("no", win, MC, MC, new Vector2(-170, bot + 76), new Vector2(310, 84), new Color32(0xB8, 0x4A, 0x8C, 255), new Color32(0x7A, 0x1E, 0x5A, 255), 42, Close, out f);
+        Fit(UIKit.Label("t", f, Loc.T("rate_later"), 36, Color.white, TextAnchor.MiddleCenter, new Vector2(0, 2), new Vector2(300, 60)), 280f);
+        UIKit.Button("never", win, MC, MC, new Vector2(170, bot + 76), new Vector2(310, 84), new Color32(0x9A, 0x8A, 0xA8, 255), new Color32(0x5E, 0x50, 0x6A, 255), 42, () => { Save.D.rated = true; Save.Dirty(); Close(); }, out f);
+        Fit(UIKit.Label("t", f, Loc.T("rate_never"), 36, Color.white, TextAnchor.MiddleCenter, new Vector2(0, 2), new Vector2(300, 60)), 280f);
         FrontX(win);
     }
 

@@ -289,8 +289,7 @@ Yukarıdaki maliyet ve ölçüm satırlarından sonra değişenler (bunlar geçe
   - Kral tahtasında bedava çekiş ödülün dörtte birini verir; butonda "1/4 ÖDÜL" yazar.
   - Sonsuz zincirlerdeki bedava kartlar da dörtte bire indi. Zümrüt, altın ve bilet dörde bölünür (en az 1); tek sandık, güçlendirme
     ve kostüm bölünemediği için aynı kalır.
-- **Sonsuz Hasat** günde yalnızca **2 kart** verir (bedava + ücretli, `DealEndless0Cards`), sonra gece yarısına kadar kapanır
-  (`Deals.End0Done`, `Save.D.dEnd0Day`).
+- **Sonsuz Hasat**'ta yalnızca **ilk 2 kart bedava** (`DealEndless0Free`), sonraki bütün kartlar ücretli; zincir bitmez.
 - **Sandıklar üçte birine indi:**
   - Altın aralığı `ChestLoot` içinde CoinUnit'in onda biri cinsinden yazılır.
   - Zümrüt: tahta 0, gümüş 0–1, altın 1–2.
@@ -318,7 +317,8 @@ Yukarıdaki maliyet ve ölçüm satırlarından sonra değişenler (bunlar geçe
     geçişi, kenarlardaki konfeti ve arkada dönen ışınlar o renkte. Satırlar (`Hud.Row`) da açık tonunu alır.
   - Yükseltme kartları dal renginde, sandık kartları türünün renginde, takvim günleri ayrı açık renklerde.
   - **"Çiftliğini seviyor musun?"** ve **başlangıç teklifi** artık gösterişli pencerede (`OpenShow`):
-    - Puan penceresinde el sallayan çiftçi, sırayla beliren 5 yıldız, altın "Puan ver", yeşil "Yorum Gönder" ve "Sonra" var.
+    - Puan penceresinde el sallayan çiftçi, sırayla beliren 5 yıldız, altın "Puan ver", yeşil "Yorum Gönder", "Belki sonra" ve
+      "Asla" (oyun bir daha kendiliğinden sormaz) var. Puan verene ödül yok: Google Play ve App Store bunu yasaklıyor.
     - Başlangıç teklifinde kırmızı "YENİ OYUNCULARA ÖZEL" kurdelesi, -%50 rozeti, içerik, üstü çizili eski fiyat ve "SADECE BUGÜN!"
       sayacı var.
   - **İşçi kıyafetleri (`Character.WorkerOutfits`)** artık meslek üniformaları: Çiftçi, Arıcı, Madenci, Çoban, Fırıncı, Balıkçı,
@@ -348,8 +348,8 @@ başlık, kırmızı "%X Daha Fazla" rozeti, yeşil fiyat butonu; büyük resiml
   kostüm), ortada Kral. Her çekişte kalanlardan biri çıkar, **hepsi eşit şans** (pencerede yazılı); her 4 çekişte bonus. 60 saatte bir
   yeni tahta.
 - **1+6 Paket** (`one6`, ₺94,99): 1 satın alınır, ardından 6 bedava ödül sırayla alınır; bitince bir hafta sonra yeniden gelir.
-- **Sonsuz Hasat** (`endless0`, ücretli kartı ₺149,99) ve **Sonsuz Teklif** (`endless1`, ₺144,99): bitmeyen kart zinciri (ilki dikey:
-  bedava, ücretli, bedava, bedava, ücretli…; ikincisi ızgara: bedava ×3, ücretli, bedava ×2…). **İkisinde de ilk kart bedava ve küçük.** Her kart çubuğa puan ekler (sepet / tohum); çubuk dolunca
+- **Sonsuz Hasat** (`endless0`, ücretli kartı ₺149,99) ve **Sonsuz Teklif** (`endless1`, ₺144,99): bitmeyen kart zinciri (ilki dikey: build 42'den beri
+  ilk 2 kart bedava, sonra hep ücretli; ikincisi ızgara: bedava ×3, ücretli, bedava ×2…). **İkisinde de ilk kart bedava ve küçük.** Her kart çubuğa puan ekler (sepet / tohum); çubuk dolunca
   bonus sandık.
 - **Kendiliğinden açılma** (`Hud.StartDealChain`, `Deals.Active`; build 42'den beri yukarıya bakın): oyuna girince (birkaç saniye sonra), o an
   açık olan **bütün teklifler sırayla** gelir: biri çarpıyla kapatılınca sıradaki açılır. Sıra: Hasat Fırsatı → Çiftlik Kralı →
