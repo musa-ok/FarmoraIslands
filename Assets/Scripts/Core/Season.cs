@@ -70,7 +70,6 @@ public static class Season
             if (Game.I != null && Game.I.world != null)
             {
                 List<Item> can = Orders.Available();
-                can.Remove(Item.Wheat);                 // (wheat is not sold at the market)
                 can.Sort((a, b) => ((int)a).CompareTo((int)b));
                 if (can.Count > 0) { weekItem = can[week % can.Count]; weekAny = true; }
             }

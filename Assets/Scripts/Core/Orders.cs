@@ -73,7 +73,7 @@ public static class Orders
     }
 
     /// <summary>How many of an item a customer or the ship asks for at once, and what one is worth to them.</summary>
-    public static float Value(Item it) { return it == Item.Wheat ? Balance.WheatOrderValue : Game.BasePrice(it); }
+    public static float Value(Item it) { return Game.BasePrice(it); }
     public static bool IsFruit(Item it) { foreach (var t in Game.I.world.trees) if (t.item == it) return true; return false; }
 
     /// <summary>Turns an order down; another customer comes after the usual wait.</summary>

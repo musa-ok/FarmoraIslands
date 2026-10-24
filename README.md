@@ -130,8 +130,8 @@ Editörde fare ile sürükleyerek ya da WASD ile yürünür; Space ağaç sallam
 - **Ambar:** 9 seviye, kapasite 60'tan 5000'e çıkar; her yükseltmede ahır ve ambar binası da değişir (taş temel, yüksek duvar, kiremit çatı, fener,
   bayraklar, altın süsler).
 - **Buğday zinciri (buğday → un → hamur → ekmek):** buğday çiftliği ayrı satın alınır; panelden satın alınca ada
-  güneye büyür ve tarlaya 2 sıra eklenir, traktör ve silo yükseltilir. Buğday yalnızca traktörle biçilir ve markette
-  satılmaz. Silodan alınan buğday **değirmene** götürülür (3 buğday → 1 un); un **fırına** götürülür, fırın unu önce
+  güneye büyür ve tarlaya 2 sıra eklenir, traktör ve silo yükseltilir. Buğday yalnızca traktörle biçilir; build 41'den beri markette
+  de satılır (tanesi 20 altın, 3 buğdaydan yapılan un 60 eder). Silodan alınan buğday **değirmene** götürülür (3 buğday → 1 un); un **fırına** götürülür, fırın unu önce
   hamura yoğurur, sonra ekmek pişirir. Fırın **yalnızca ekmek** yapar (yumurta ve sütle pasta kaldırıldı; fırında
   bekleyen yumurta ve sütün parası eski kayıtlara geri ödenir). Ada parça parça satılır: ada (2.000) → buğday
   çiftliği (1.700) → avlunun batı yarısı ve **değirmen** (2.800) → avlunun doğu yarısı ve **fırın** (4.500).
@@ -168,7 +168,7 @@ Editörde fare ile sürükleyerek ya da WASD ile yürünür; Space ağaç sallam
   - **Siparişler:** üç müşteri, çiftliğin o an üretebildiği üç farklı üründen ister (ör. "× 30 çilek"). Çantadan ve
     ambardan birlikte, her yerden teslim edilir (buğday silodan da). Marketin 1,5 katını öder; BÜYÜK sipariş daha çok
     ister ve 1,8 kat öder; ÖZEL sipariş 1,2 kat altın ve zümrüt verir. Teslim edilen ya da reddedilen (✕) siparişin
-    yerine 90 saniye sonra yenisi gelir; reklamla hemen gelir. Buğday da sipariş edilebilir (tanesi 12 altın).
+    yerine 90 saniye sonra yenisi gelir; reklamla hemen gelir. Buğday da sipariş edilebilir (marketin 1,5 katı, tanesi 30 altından başlar).
   - **Günlük görevler:** her gün üç görev (hasat, satış, kazanç, üretim, balık, meyve, sipariş, satın alma);
     hedefler çiftliğin büyüklüğüne göre ölçeklenir. Her biri altın + 2 zümrüt + 50 XP, üçü bitince 10 zümrüt.
     Gece yarısı yenilenir. Yeni kurulan çiftlikte görevler gün içinde tamamlanarak üçe çıkar.

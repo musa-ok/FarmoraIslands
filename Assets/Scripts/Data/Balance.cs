@@ -97,7 +97,7 @@ public static class Balance
         30, 26000,                  // Orange, Coconut
         18, 32, 110,                // Egg, DuckEgg, Milk
         55, 320,                    // Fish, GoldFish
-        0, 150,                     // Wheat, Bread
+        20, 150,                    // Wheat (sold at the market since build 41: 3 make a flour worth 60), Bread
         45, 175, 350, 29000,        // Peach, Cookie, Cake, Cocoa (a tree of the tropical island)
         900, 200, 46, 5,            // Watermelon, Grape, Chili, Potato
         30, 54, 80, 19000, 46, 54, 62, 300, 330, 31000,     // Apple, Plum, Pear, Blueberry, Fig, Cherry, Banana, Lemon, Pomegranate, DragonFruit
@@ -386,7 +386,6 @@ public static class Balance
     public static readonly float[] OrderPay = { 1.5f, 1.8f, 1.2f };
     public const int OrderBigChance = 20, OrderGemChance = 8;       // percent of new orders
     public const float OrderBigCount = 1.6f;        // a big order asks for this many times more
-    public const int WheatOrderValue = 30;          // wheat has no market price; this is what a customer pays for one
     public static int OrderXp(int count) { return 10 + count / 2; }
     public static int OrderGems(int coins) { return Mathf.Clamp(coins / 1200, 1, 2); }
     // how many are asked for, by kind of item (crops also grow with the backpack and the storage)

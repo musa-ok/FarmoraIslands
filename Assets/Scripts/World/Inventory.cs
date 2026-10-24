@@ -21,7 +21,7 @@ public class Inventory
         return false;
     }
 
-    public static bool Sellable(Item it) { return it != Item.Wheat; }     // wheat is only for baking
+    public static bool Sellable(Item it) { return true; }      // (wheat too, since build 41; before it was only for baking)
     public int SellableCount { get { int n = 0; for (int i = 0; i < items.Count; i++) if (Sellable(items[i])) n++; return n; } }
 
     /// <summary>Takes the topmost item that a market will buy.</summary>
