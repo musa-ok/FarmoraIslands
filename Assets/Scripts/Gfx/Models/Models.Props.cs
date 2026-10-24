@@ -197,6 +197,50 @@ public static partial class Models
         if (kind > 1) { b.C(0x5AB8FF); b.Push(V(-0.2f, 0.47f, 0.05f), V(0, 50, 0)); b.Cyl(V(0, 0, 0), 0.036f, 0f, 0.055f, 6, false, false, false); b.Cyl(V(0, -0.03f, 0), 0f, 0.036f, 0.03f, 6, false, false, false); b.Pop(); }
     }
 
+    /// <summary>A shopping cart with a few things in it (the store button).</summary>
+    public static Mesh Cart => Get("cart", b =>
+    {
+        // wheels and the frame under the basket
+        b.C(0x2B2B38);
+        for (int sx = -1; sx <= 1; sx += 2) for (int sz = -1; sz <= 1; sz += 2) { b.Push(V(sx * 0.26f, 0.07f, sz * 0.16f), V(0, 0, 90)); b.Cyl(V(0, -0.03f, 0), 0.07f, 0.07f, 0.06f, 12, true, true); b.Pop(); }
+        b.C(0x8D99AA);
+        for (int sx = -1; sx <= 1; sx += 2) for (int sz = -1; sz <= 1; sz += 2) b.Capsule(V(sx * 0.26f, 0.08f, sz * 0.16f), V(sx * 0.28f, 0.3f, sz * 0.18f), 0.018f, 0.018f, 6, 1);
+        // the basket: floor, four sides, a rim, light slots on the front and the sides
+        b.C(0x2F7BF0);
+        b.RBox(V(0, 0.3f, 0), V(0.62f, 0.03f, 0.4f), 0.01f, 1);
+        b.RBox(V(0, 0.46f, -0.21f), V(0.66f, 0.32f, 0.03f), 0.012f, 1);
+        b.RBox(V(0, 0.46f, 0.21f), V(0.66f, 0.32f, 0.03f), 0.012f, 1);
+        for (int sx = -1; sx <= 1; sx += 2) b.RBox(V(sx * 0.32f, 0.46f, 0), V(0.03f, 0.32f, 0.44f), 0.012f, 1);
+        b.C(0x1E5BC0); b.RBox(V(0, 0.625f, -0.21f), V(0.7f, 0.035f, 0.05f), 0.015f, 1); b.RBox(V(0, 0.625f, 0.21f), V(0.7f, 0.035f, 0.05f), 0.015f, 1);
+        for (int sx = -1; sx <= 1; sx += 2) b.RBox(V(sx * 0.33f, 0.625f, 0), V(0.05f, 0.035f, 0.46f), 0.015f, 1);
+        b.C(0xBFE0FF);
+        for (int i = -2; i <= 2; i++) b.RBox(V(i * 0.12f, 0.45f, -0.228f), V(0.03f, 0.22f, 0.01f), 0.008f, 1);
+        for (int sx = -1; sx <= 1; sx += 2) for (int i = -1; i <= 1; i++) b.RBox(V(sx * 0.338f, 0.45f, i * 0.12f), V(0.01f, 0.22f, 0.03f), 0.008f, 1);
+        // what is in it: a gift, an apple, a carrot, a loaf
+        b.C(0xFF6B8A); b.RBox(V(-0.13f, 0.6f, 0.02f), V(0.2f, 0.2f, 0.2f), 0.03f, 1);
+        b.C(0xFFE04A); b.RBox(V(-0.13f, 0.6f, 0.02f), V(0.05f, 0.21f, 0.21f), 0.01f, 1);
+        b.C(0xF2304A); b.Sphere(V(0.08f, 0.6f, -0.06f), 0.085f, 10, 7);
+        b.C(0x5CC64E); b.Sphere(V(0.09f, 0.69f, -0.06f), V(0.02f, 0.035f, 0.02f), 5, 4);
+        b.C(0xFF8A2A); b.Push(V(0.2f, 0.62f, 0.08f), V(-20, 0, -30)); b.Cyl(V(0, -0.1f, 0), 0.012f, 0.05f, 0.22f, 8, true); b.Pop();
+        b.C(0xD9A050); b.RBox(V(0.02f, 0.62f, 0.1f), V(0.16f, 0.09f, 0.1f), 0.04f, 2);
+        // the handle at the back, its grip red
+        b.C(0xC9D1DC);
+        for (int sx = -1; sx <= 1; sx += 2) b.Capsule(V(sx * 0.3f, 0.6f, 0.22f), V(sx * 0.3f, 0.82f, 0.36f), 0.02f, 0.02f, 6, 1);
+        b.C(0xF2304A); b.Capsule(V(-0.32f, 0.83f, 0.37f), V(0.32f, 0.83f, 0.37f), 0.035f, 0.035f, 8, 2);
+    });
+
+    /// <summary>A fat green arrow pointing up, on a golden coin (the upgrades button).</summary>
+    public static Mesh UpArrow => Get("uparrow", b =>
+    {
+        b.C(0xE8A91C); b.Cyl(V(0, 0, 0), 0.34f, 0.34f, 0.06f, 18, true, true);
+        b.C(0xFFD23F); b.Cyl(V(0, 0.06f, 0), 0.3f, 0.3f, 0.015f, 18, true);
+        b.Push(Matrix4x4.Scale(V(1f, 1f, 0.6f)));
+        b.C(0x2E9E28); b.RBox(V(0, 0.33f, 0), V(0.22f, 0.5f, 0.2f), 0.04f, 2);
+        b.Push(V(0, 0.56f, 0), V(0, 45, 0)); b.Cyl(V(0, 0, 0), 0.32f, 0f, 0.36f, 4, false, true, false); b.Pop();
+        b.C(0x6EE05A); b.RBox(V(-0.04f, 0.36f, -0.1f), V(0.07f, 0.4f, 0.02f), 0.02f, 1);
+        b.Pop();
+    });
+
     public static Mesh Gift => Get("gift", b =>
     {
         b.C(0xFF6B8A); b.RBox(V(0, 0.2f, 0), V(0.5f, 0.4f, 0.5f), 0.05f, 2);

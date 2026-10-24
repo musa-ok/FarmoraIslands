@@ -97,7 +97,7 @@ public partial class Hud : MonoBehaviour
             var pl = Game.I != null ? Game.I.player : null;
             if (pl != null && pl.stillFor < RingStand) return false;
         }
-        if (owner is Barn) { ShowHire(inside); return true; }
+        if (owner is Barn) { ShowBarn(inside); return true; }
         if (owner is Pen) { ShowPen((Pen)owner, inside); return true; }
         if (owner is CowPen) { ShowCowPen((CowPen)owner, inside); return true; }
         if (owner is Silo) { ShowWheatFarm(inside); return true; }
@@ -161,11 +161,11 @@ public partial class Hud : MonoBehaviour
         // ---- right buttons
         // the store (everything bought with real money) on top, where it is seen first
         UIKit.Button("store", main, BR, BR, new Vector2(18, 768), new Vector2(160, 150), UIKit.Pink, UIKit.PinkDark, 30, OpenPacks, out face);
-        UIKit.Icon("i", face, Icons.Get("stall"), new Vector2(-6, 0), 128);
+        UIKit.Icon("i", face, Icons.Get("cart"), new Vector2(-6, 0), 132);
         UIKit.Button("costume", main, BR, BR, new Vector2(18, 600), new Vector2(160, 150), UIKit.Teal, UIKit.TealDark, 30, OpenCostumes, out face);
         UIKit.Icon("i", face, Icons.Get("wardrobe"), new Vector2(-6, 0), 124);
         shopBtn = (RectTransform)UIKit.Button("shop", main, BR, BR, new Vector2(18, 432), new Vector2(160, 150), UIKit.Orange, UIKit.OrangeDark, 30, OpenShop, out face).transform;
-        UIKit.Icon("i", face, Icons.Get("basket"), new Vector2(-6, 0), 122);
+        UIKit.Icon("i", face, Icons.Get("upgrade"), new Vector2(-6, 2), 126);
         UIKit.Button("bike", main, BR, BR, new Vector2(18, 264), new Vector2(160, 150), UIKit.Blue, UIKit.BlueDark, 30, OpenBike, out face);
         UIKit.Icon("i", face, Icons.Get("veh3"), new Vector2(-6, 0), 130);
         var bb = UIKit.Panel("badge", face, new Vector2(0.5f, 0), MC, new Vector2(-6, 8), new Vector2(104, 38), new Color(0.1f, 0.1f, 0.2f, 0.75f), 19);

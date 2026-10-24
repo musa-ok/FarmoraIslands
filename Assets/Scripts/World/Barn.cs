@@ -2,8 +2,9 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Barn: standing in its ring opens the barn panel (hire / upgrade workers, upgrade storage).
-/// Beside it is the storage bin: workers drop the harvest there and the player picks it up.
+/// Barn: standing in its ring opens the barn panel: what is in the storage, to take into the backpack or sell (one
+/// kind or everything), and the storage upgrade. Beside it is the storage bin, where workers drop the harvest.
+/// (Workers are hired and trained in the upgrades window since build 42.)
 /// </summary>
 public class Barn : MonoBehaviour
 {
@@ -28,7 +29,7 @@ public class Barn : MonoBehaviour
     int binLvl = -1;
     Transform ring;
     Material ringFill;
-    float hover, pickT, fullT;
+    float hover;
     Transform blades;
     bool wasInside;
     readonly List<GameObject> shown = new List<GameObject>();
@@ -122,6 +123,52 @@ public class Barn : MonoBehaviour
         return total;
     }
 
+    /// <summary>How many of one kind of item the storage holds.</summary>
+    public static int CountOf(Item it) { int n = 0; foreach (int id in Save.D.store) if (id == (int)it) n++; return n; }
+    /// <summary>The kinds of item in the storage, in the order they first came in.</summary>
+    public static List<Item> Kinds { get { var l = new List<Item>(); foreach (int id in Save.D.store) if (!l.Contains((Item)id)) l.Add((Item)id); return l; } }
+
+    /// <summary>Sells every item of one kind in the storage on the spot, at market prices. Returns the coins paid.</summary>
+    public int SellKind(Item it)
+    {
+        var g = Game.I;
+        var store = Save.D.store;
+        int total = 0;
+        for (int i = store.Count - 1; i >= 0; i--)
+        {
+            if (store[i] != (int)it) continue;
+            int value = g.PriceOf(it);
+            total += value;
+            Save.D.sold++;
+            GameEvents.Sold(it, value);
+            store.RemoveAt(i);
+        }
+        if (total <= 0) return 0;
+        g.AddCoins(total);
+        Save.Dirty();
+        Refresh();
+        return total;
+    }
+
+    /// <summary>Puts as many items of one kind into the backpack as it has room for (they fly over from the bin).
+    /// Returns how many; 0 when the bag is full or there is none.</summary>
+    public int Take(Item it)
+    {
+        var pl = Game.I.player;
+        var store = Save.D.store;
+        int n = 0;
+        for (int i = store.Count - 1; i >= 0 && pl.inv.HasSpace; i--)
+        {
+            if (store[i] != (int)it) continue;
+            store.RemoveAt(i);
+            pl.inv.pending++;
+            Fx.Fly(Models.ItemMesh(it), Mats.Toon, BinTop, () => pl.stack.TopWorld, 0.28f, 1.1f, 1.15f, () => { pl.inv.pending--; pl.inv.Add(it); Sfx.Pop(1.2f); }, n * 0.04f);
+            n++;
+        }
+        if (n > 0) { Save.Dirty(); Refresh(); }
+        return n;
+    }
+
     public void Refresh()
     {
         int n = Count, cap = Cap;
@@ -172,20 +219,7 @@ public class Barn : MonoBehaviour
         }
         if (g.rig != null) labelRoot.rotation = g.rig.cam.transform.rotation;
         blades.localRotation = Quaternion.Euler(0, 0, Time.time * (g.raining ? 110f : 38f));
-
-        // the player empties the bin into the backpack by standing next to it
-        pickT -= dt; fullT -= dt;
-        Vector3 sd = pl.transform.position - storePos; sd.y = 0;
-        if (g.state == Game.State.Playing && Count > 0 && pickT <= 0 && sd.magnitude < 1.9f)
-        {
-            if (!pl.inv.HasSpace) { pl.SayFull(); pickT = 0.5f; return; }
-            pickT = Count > 20 ? 0.04f : 0.07f;
-            Item it = (Item)Save.D.store[Count - 1];
-            Save.D.store.RemoveAt(Count - 1);
-            Save.Dirty();
-            Refresh();
-            pl.inv.pending++;
-            Fx.Fly(Models.ItemMesh(it), Mats.Toon, BinTop, () => pl.stack.TopWorld, 0.28f, 1.1f, 1.15f, () => { pl.inv.pending--; pl.inv.Add(it); Sfx.Pop(1.2f); });
-        }
+        // (the bin no longer empties itself into the backpack: since build 42 the player picks what to take, or sells,
+        // in the barn's window: Take, SellKind, SellAll)
     }
 }

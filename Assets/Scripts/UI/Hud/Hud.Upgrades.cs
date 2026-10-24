@@ -44,7 +44,32 @@ public partial class Hud
     }
 
     // ================================================================== upgrade tree
-    public void OpenShop() { BuildUpgrades(); }
+    /// <summary>The window has two tabs: the upgrade tree (0) and the field workers (1, hired and trained here since build 42).</summary>
+    int shopTab;
+    public void OpenShop() { shopTab = !Tutorial.Done && Tutorial.Step == Tutorial.Worker ? 1 : 0; BuildUpgrades(); }
+    public void OpenWorkers() { shopTab = 1; BuildUpgrades(); }
+
+    void ShopTabs(RectTransform win)
+    {
+        for (int t = 0; t < 2; t++)
+        {
+            int tab = t; bool on = tab == shopTab;
+            RectTransform tf;
+            UIKit.Button("tab" + t, win, TC, TC, new Vector2(-205 + t * 410, -96), new Vector2(390, 96), on ? UIKit.Green : UIKit.Grey, on ? UIKit.GreenDark : UIKit.GreyDark, 28, () => { shopTab = tab; Reopen(BuildUpgrades); }, out tf);
+            UIKit.Icon("i", tf, Icons.Get(tab == 0 ? "upgrade" : "worker0"), new Vector2(-130, 2), 70);
+            Fit(UIKit.Label("t", tf, Loc.T(tab == 0 ? "shop" : "workers"), 40, Color.white, TextAnchor.MiddleCenter, new Vector2(30, 2), new Vector2(270, 60)), 260f);
+        }
+    }
+
+    void BuildWorkersTab()
+    {
+        int n = ListedWorkers;
+        bool shrink = n >= 6;
+        var win = Open("shop", Loc.T("shop"), shrink ? 220 + n * 132 : 210 + n * 166);
+        ShopTabs(win);
+        BuildWorkers(win, -180);
+        if (shrink) ShrinkRows(win, -176);
+    }
 
     static readonly Color[] BranchCol = { UIKit.Teal, UIKit.Orange, UIKit.Blue };
 
@@ -52,30 +77,33 @@ public partial class Hud
 
     void BuildUpgrades()
     {
-        var win = Open("shop", Loc.T("shop"), 1250);
+        if (shopTab == 1) { BuildWorkersTab(); return; }
+        var win = Open("shop", Loc.T("shop"), 1250 + 110);
+        ShopTabs(win);
+        const float d = -110;       // (everything sits under the tabs)
 
         // where the player stands: level, and how far to the next one
         var star = UIKit.Icon("star", win, UIKit.Star, new Vector2(-330, 0), 104, Gold);
-        star.rectTransform.anchorMin = star.rectTransform.anchorMax = TC; star.rectTransform.anchoredPosition = new Vector2(-330, -112);
+        star.rectTransform.anchorMin = star.rectTransform.anchorMax = TC; star.rectTransform.anchoredPosition = new Vector2(-330, -112 + d);
         UIKit.Label("n", star.transform, Progress.Level.ToString(), 42, UIKit.Ink, TextAnchor.MiddleCenter, new Vector2(0, -4), new Vector2(90, 56));
-        Top(UIKit.Label("lv", win, Loc.T("level") + " " + Progress.Level, 46, UIKit.Ink, TextAnchor.MiddleLeft, Vector2.zero, new Vector2(300, 60)).rectTransform, -120, -96);
-        var track = UIKit.Panel("xp", win, TC, MC, new Vector2(150, -98), new Vector2(430, 28), Track, 14);
+        Top(UIKit.Label("lv", win, Loc.T("level") + " " + Progress.Level, 46, UIKit.Ink, TextAnchor.MiddleLeft, Vector2.zero, new Vector2(300, 60)).rectTransform, -120, -96 + d);
+        var track = UIKit.Panel("xp", win, TC, MC, new Vector2(150, -98 + d), new Vector2(430, 28), Track, 14);
         float k = Progress.Fraction;
         if (k > 0.01f) UIKit.Panel("f", track.transform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), Vector2.zero, new Vector2(Mathf.Max(28f, 430f * k), 28), UIKit.Blue, 14);
-        Top(UIKit.Label("xpT", win, Progress.Maxed ? Loc.T("max") : Progress.Xp + " / " + Progress.Need + " XP", 28, Soil, TextAnchor.MiddleRight, Vector2.zero, new Vector2(430, 40)).rectTransform, 150, -136);
+        Top(UIKit.Label("xpT", win, Progress.Maxed ? Loc.T("max") : Progress.Xp + " / " + Progress.Need + " XP", 28, Soil, TextAnchor.MiddleRight, Vector2.zero, new Vector2(430, 40)).rectTransform, 150, -136 + d);
 
         // three branches, three nodes each
         for (int b = 0; b < 3; b++)
         {
             float x = -284 + b * 284;
-            UIKit.Panel("line", win, TC, MC, new Vector2(x, -640), new Vector2(12, 800), new Color(BranchCol[b].r, BranchCol[b].g, BranchCol[b].b, 0.45f), 6);
-            var chip = UIKit.Panel("branch", win, TC, MC, new Vector2(x, -216), new Vector2(256, 58), BranchCol[b], 29);
+            UIKit.Panel("line", win, TC, MC, new Vector2(x, -640 + d), new Vector2(12, 800), new Color(BranchCol[b].r, BranchCol[b].g, BranchCol[b].b, 0.45f), 6);
+            var chip = UIKit.Panel("branch", win, TC, MC, new Vector2(x, -216 + d), new Vector2(256, 58), BranchCol[b], 29);
             UIKit.Label("t", chip.transform, Loc.T("branch" + b), 32, Color.white, TextAnchor.MiddleCenter, new Vector2(0, 1), new Vector2(250, 58));
             int row = 0;
             foreach (var def in Balance.Upgrades)
             {
                 if (def.branch != b) continue;
-                Node(win, def, new Vector2(x, -420 - row * 316));
+                Node(win, def, new Vector2(x, -420 + d - row * 316));
                 row++;
             }
         }

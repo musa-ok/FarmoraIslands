@@ -156,6 +156,8 @@ public static class Icons
             M(Models.Acc(2), Mats.Toon, new Vector3(0.02f, -0.36f, -0.5f), new Vector3(-20, 0, 0), 1.7f);
         }, 24);
         Shot("stall", () => M(Models.Stall, Mats.Toon, Vector3.zero, new Vector3(0, 28, 0)), 22);
+        Shot("cart", () => M(Models.Cart, Mats.Toon, Vector3.zero, new Vector3(0, 32, 0)), 24);
+        Shot("upgrade", () => M(Models.UpArrow, Mats.Toon, Vector3.zero, new Vector3(-14, 18, 0)), 24);
         Shot("tractor", () => { M(Models.TractorBody, Mats.Toon, Vector3.zero, new Vector3(0, 140, 0)); M(Models.TractorReel, Mats.Toon, Quaternion.Euler(0, 140, 0) * new Vector3(0, 0.5f, 1.55f), new Vector3(0, 140, 0)); }, 18);
         Shot("crate", () => M(Models.Storage(3), Mats.Toon, Vector3.zero, new Vector3(0, 28, 0)), 24);
         Shot("machine", () => M(Models.MilkMachine, Mats.Toon, Vector3.zero, new Vector3(0, 25, 0)), 22);

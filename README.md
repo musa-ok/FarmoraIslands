@@ -311,6 +311,15 @@ Yukarıdaki maliyet ve ölçüm satırlarından sonra değişenler (bunlar geçe
   - **Promo Kod** (`Core/Promo.cs`). `FARM50` oyuncu başına bir kez 50 zümrüt verir. `NXV-ZMRT-7Q4K-9931` 999.999 zümrüt +
     100 milyon altın verir, **yalnızca test modunda** (services.json `testMode`); mağaza sürümünde geçersiz koddur.
   - "Puan ver" artık "Çiftliğini seviyor musun?" penceresini açar. Pencerede **Yorum Gönder** butonu destek adresine e-posta açar.
+- **Ahır ve işçiler:**
+  - Ahırın halkası artık **ambarın içini** gösterir (`Hud.BuildBarn`). Her ürünün adı, adedi ve değeri yazar; yanında **Al**
+    (`Barn.Take`: çantaya sığdığı kadar koyar) ve **Sat** (`Barn.SellKind`) butonları vardır. En üstte ambar yükseltmesi ve
+    **Hepsini sat** butonu durur.
+  - Ambarın yanında durunca ürünlerin kendiliğinden çantaya dolması **kalktı**; ne alınacağını oyuncu seçer.
+  - **İşçi tutma ve geliştirme** Yükseltmeler penceresinin **İşçiler** sekmesine taşındı (`Hud.BuildWorkers`, `OpenWorkers`).
+  - Öğreticinin işçi dersi bu yüzden Yükseltmeler butonunu gösterir. Ahır alınınca buton görünür ve pencere İşçiler sekmesinde açılır.
+  - Mağaza butonunda alışveriş arabası (`Models.Cart`), Yükseltmeler butonunda altın para üstünde yeşil yukarı ok
+    (`Models.UpArrow`) var.
 - **Görünüm:**
   - **Pencere renkleri (`Hud.ThemeOf`):** yükseltmeler yeşil, mağaza ve kumbara pembe, garaj mavi, çark mor, ödüller ve sandıklar
     altın, kostümler turkuaz, güçlendirmeler turuncu. Bu pencerelerin çerçevesi, kurdele başlığı (iki ucunda yıldız), üstten renk

@@ -99,18 +99,20 @@ public partial class Hud
     int guidedShown = -1;
     void TickGuided()
     {
-        int want = Tutorial.Guided ? 1 : 0;
+        // 2: the worker lesson once the barn stands: the upgrades button shows (workers are hired in its window)
+        var gw = Game.I != null ? Game.I.world : null;
+        int want = !Tutorial.Guided ? 0 : Tutorial.Step == Tutorial.Worker && gw != null && gw.barn != null ? 2 : 1;
         if (want == guidedShown || main == null) return;
         guidedShown = want;
-        System.Action<Transform> set = tr =>
+        System.Action<Transform, bool> set = (tr, hide) =>
         {
             if (tr == null) return;
             var cg = tr.GetComponent<CanvasGroup>(); if (cg == null) cg = tr.gameObject.AddComponent<CanvasGroup>();
-            cg.alpha = want == 1 ? 0f : 1f; cg.blocksRaycasts = want == 0; cg.interactable = want == 0;
+            cg.alpha = hide ? 0f : 1f; cg.blocksRaycasts = !hide; cg.interactable = !hide;
         };
-        foreach (string n in GuidedHide) set(main.Find(n));
-        if (coinT != null) set(coinT.transform.parent.Find("plus"));
-        if (gemT != null) set(gemT.transform.parent.Find("plus"));
+        foreach (string n in GuidedHide) set(main.Find(n), want != 0 && !(want == 2 && n == "shop"));
+        if (coinT != null) set(coinT.transform.parent.Find("plus"), want != 0);
+        if (gemT != null) set(gemT.transform.parent.Find("plus"), want != 0);
     }
 
     /// <summary>What the lesson wants pressed right now, and what to say about it (null: nothing to lead to).</summary>
@@ -123,14 +125,16 @@ public partial class Hud
         if (popup != null)
         {
             // inside the window the lesson is about: the one button
-            if ((step == Tutorial.Upgrade && popupKind == "shop") || (step == Tutorial.Worker && popupKind == "hire") || (step == Tutorial.NewArea && popupKind == "map"))
+            if (((step == Tutorial.Upgrade || step == Tutorial.Worker) && popupKind == "shop") || (step == Tutorial.NewArea && popupKind == "map"))
             {
                 var t = FindTut(popup.transform);
                 if (t != null) { msg = Loc.T(step == Tutorial.Upgrade ? "tut_f_up" : step == Tutorial.Worker ? "tut_f_hire" : "tut_f_go"); return t; }
             }
             return null;
         }
-        // nothing open: the button that opens what the lesson needs
+        // nothing open: the button that opens what the lesson needs (workers are hired in the upgrades window since build 42)
+        if (step == Tutorial.Worker && shopBtn != null && g.world.barn != null && Tutorial.FirstWorkerCost() > 0 && Save.D.coins >= Tutorial.FirstWorkerCost())
+        { msg = Loc.T("tut_f_workers"); return shopBtn; }
         if (step == Tutorial.Upgrade && shopBtn != null)
         {
             int u = Tutorial.CheapestUpgrade();

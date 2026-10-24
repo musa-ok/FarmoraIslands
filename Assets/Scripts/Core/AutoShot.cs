@@ -240,7 +240,7 @@ public partial class AutoShot : MonoBehaviour
             if (g.world.barn != null && Barn.Count >= 10 && pl.inv.HasSpace && !(econAvoid == "barn" && now < econAvoidUntil))
             {
                 Vector3 spot;
-                if (StandNear(g.world.barn.storePos, 1.2f, 1.7f, out spot)) { econDoing = "barn"; yield return Walk(spot); yield return Wait(1.5f); continue; }
+                if (StandNear(g.world.barn.storePos, 1.2f, 1.7f, out spot)) { econDoing = "barn"; yield return Walk(spot); foreach (var bk in Barn.Kinds) g.world.barn.Take(bk); yield return Wait(1.5f); continue; }      // (taken by hand, as from the barn's window)
             }
 
             // farm: nearest field that needs hands and has no worker
@@ -595,6 +595,34 @@ public partial class AutoShot : MonoBehaviour
             g.hud.Close();
             Save.D.workerCostume = 2; foreach (var w in g.world.workers) w.Redress(); yield return Wait(1.0f); yield return Shot("ui_l_miners");
             for (int gl = 0; gl < 3; gl++) { Gfx.Set(gl); yield return Wait(0.8f); yield return Shot("ui_m_gfx" + gl); }
+            // the barn's window (what is in the storage: take, sell, sell all) and the workers' tab of the upgrades window
+            foreach (string uBp in new[] { "north", "bridge1" }) { var uPad = g.world.PadFor(uBp); if (uPad != null) { g.world.CompletePad(uPad); yield return Wait(2.5f); g.hud.Close(); } }
+            if (g.world.barn != null)
+            {
+                for (int uQ = 0; uQ < 14; uQ++) Save.D.store.Add((int)Item.Carrot);
+                for (int uQ = 0; uQ < 9; uQ++) Save.D.store.Add((int)Item.Corn);
+                for (int uQ = 0; uQ < 6; uQ++) Save.D.store.Add((int)Item.Wheat);
+                g.world.barn.Refresh();
+                while (g.player.inv.Count > 0) g.player.inv.Pop();
+                Teleport(g.world.barn.hirePos.x, g.world.barn.hirePos.z); yield return Wait(1.2f); yield return Shot("ui_n_barn");
+                System.Action<string> uClick = path => { var tr = g.hud.transform.Find("safe/popups/popup_barn/win/" + path); if (tr != null) tr.GetComponent<UnityEngine.UI.Button>().onClick.Invoke(); else Debug.Log("[UiTest] MISSING " + path); };
+                int uC0 = Barn.CountOf(Item.Carrot), uBag0 = g.player.inv.Count + g.player.inv.pending;
+                var uRows = new System.Collections.Generic.List<Transform>(); foreach (Transform ch in g.hud.transform.Find("safe/popups/popup_barn/win")) if (ch.name == "row") uRows.Add(ch);
+                uRows[2].Find("take").GetComponent<UnityEngine.UI.Button>().onClick.Invoke(); yield return Wait(1.5f);
+                int uC1 = Barn.CountOf(Item.Carrot), uBag1 = g.player.inv.Count;
+                int uCoins0 = Save.D.coins, uCorn0 = Barn.CountOf(Item.Corn);
+                uRows.Clear(); foreach (Transform ch in g.hud.transform.Find("safe/popups/popup_barn/win")) if (ch.name == "row") uRows.Add(ch);
+                uRows[uRows.Count - 1].Find("b").GetComponent<UnityEngine.UI.Button>().onClick.Invoke(); yield return Wait(0.8f);
+                Debug.Log("[UiTest] barn: take carrots " + uC0 + " -> " + uC1 + " in storage, bag " + uBag0 + " -> " + uBag1 + " (cap " + g.player.inv.Cap + ") | sell the last row: coins +" + (Save.D.coins - uCoins0) + ", kinds left " + Barn.Kinds.Count + " | the bin fills the bag by itself? no (removed)");
+                yield return Shot("ui_o_barn_after");
+                uRows.Clear(); foreach (Transform ch in g.hud.transform.Find("safe/popups/popup_barn/win")) if (ch.name == "row") uRows.Add(ch);
+                int uCoins1 = Save.D.coins; uRows[1].Find("b").GetComponent<UnityEngine.UI.Button>().onClick.Invoke(); yield return Wait(0.8f);
+                Debug.Log("[UiTest] barn: sell all coins +" + (Save.D.coins - uCoins1) + ", storage now " + Barn.Count);
+                g.hud.Close(); Teleport(3f, 7.6f); yield return Wait(0.8f);
+                g.hud.OpenWorkers(); yield return Wait(0.9f); yield return Shot("ui_p_workers_tab");
+                g.hud.Close(); yield return Wait(0.6f); yield return Shot("ui_q_hud_icons");
+            }
+            else Debug.Log("[UiTest] MISSING barn");
             Debug.Log("[UiTest] graphics: sun shadows " + g.sun.shadows + ", post " + g.rig.cam.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>().renderPostProcessing);
             Debug.Log("[UiTest] done, workers " + g.world.workers.Count + ", uniforms " + Character.WorkerOutfits.Length);
             Quit(); yield break;
@@ -699,13 +727,15 @@ public partial class AutoShot : MonoBehaviour
             Debug.Log("[TutTest] barn bought=" + (g.world.barn != null) + ": coins now " + Save.D.coins + " (first worker costs " + Tutorial.FirstWorkerCost() + ") | other areas still shut=" + !Tutorial.PadAllowed("east"));
             if (g.world.barn != null)
             {
-                var zHp = g.world.barn.hirePos;
-                Teleport(zHp.x, zHp.z + 1.5f); yield return Goto(zHp.x, zHp.z);
-                float zT = 0; while (!g.hud.PopupOpen && zT < 4f) { zT += Time.deltaTime; yield return null; }
+                // workers are hired in the upgrades window (its button shows in this lesson once the barn stands)
                 yield return Wait(1.0f);
-                Debug.Log("[TutTest] at the barn's ring: points at " + (g.hud.FocusName ?? "nothing"));
+                Debug.Log("[TutTest] barn up: points at " + (g.hud.FocusName ?? "nothing") + ", upgrades button shown " + shown("shop"));
+                yield return Shot("tut_d_hire_button");
+                var zSb = g.hud.transform.Find("safe/main/shop"); if (zSb != null) zSb.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                yield return Wait(1.0f);
+                Debug.Log("[TutTest] upgrades window on the workers tab: points at " + (g.hud.FocusName ?? "nothing"));
                 yield return Shot("tut_d_hire");
-                var zHb = tutIn("hire"); int zW0 = Save.D.workers.Count;
+                var zHb = tutIn("shop"); int zW0 = Save.D.workers.Count;
                 if (zHb != null) zHb.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
                 yield return Wait(1.2f);
                 Debug.Log("[TutTest] worker hired=" + (Save.D.workers.Count > zW0) + ": lesson now " + Tutorial.Step + " (upgrade = " + Tutorial.Upgrade + "), led=" + Tutorial.Guided + ", areas open=" + Tutorial.PadAllowed("east") + ", side buttons shown: store " + shown("store") + ", shop " + shown("shop"));
@@ -2112,6 +2142,7 @@ public partial class AutoShot : MonoBehaviour
         yield return Wait(30f);
         Debug.Log("[WorkerTest] after 30 s: storage=" + Barn.Count + "/" + Barn.Cap + " carrot field phase=" + g.world.fields[0].phase + " empty=" + g.world.fields[0].empty + " dry=" + g.world.fields[0].dry);
         yield return Near(g.world.barn.storePos, 1.3f, 1.8f);
+        foreach (var bk in Barn.Kinds) g.world.barn.Take(bk);
         yield return Wait(1.2f);
         yield return Shot("storage");
         while (g.player.inv.Count > 0) g.player.inv.Pop();

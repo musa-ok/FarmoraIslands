@@ -30,7 +30,7 @@ public partial class Hud
         UIKit.Icon("i", face, Icons.Get("gift"), Vector2.zero, 84);
         dealsDot = UIKit.Icon("dot", face, UIKit.Dot, new Vector2(42, 40), 30, new Color(1f, 0.22f, 0.28f)).rectTransform;
         // top right (beside the carried items' list), while "no ads + offline" is not owned: the word ADS crossed out in red, opening that offer
-        noAdsBtn = (RectTransform)UIKit.Button("noads", main, TR, TR, new Vector2(-205, -30), new Vector2(100, 100), Color.white, new Color32(0xB8, 0x18, 0x30, 255), 50, () => { dealChain.Clear(); dealFromHub = false; OpenDeal("noads"); }, out face).transform;
+        noAdsBtn = (RectTransform)UIKit.Button("noads", main, TR, TR, new Vector2(-192, -30), new Vector2(100, 100), Color.white, new Color32(0xB8, 0x18, 0x30, 255), 50, () => { dealChain.Clear(); dealFromHub = false; OpenDeal("noads"); }, out face).transform;
         Chunky("ads", face, "ADS", 32, new Color32(0x3A, 0x2A, 0x5A, 255), Color.white, new Vector2(0, 2), new Vector2(92, 46));
         UIKit.Icon("ring", face, UIKit.RingSp, Vector2.zero, 94, new Color32(0xF0, 0x2E, 0x46, 255));
         var slash = UIKit.Panel("slash", face, MC, MC, Vector2.zero, new Vector2(88, 10), new Color32(0xF0, 0x2E, 0x46, 255), 5).rectTransform;

@@ -165,7 +165,7 @@ public static class Tutorial
                 for (int i = 0; i < Barn.Crops.Length; i++)
                     if (!Save.D.workers.Contains(i) && w.WorkerUnlocked(i) && global::Factory.IndexFor(Barn.Crops[i]) < 0) cheapest = Mathf.Min(cheapest, Barn.Costs[i]);
                 if (coins < cheapest) return false;
-                arrow.Point(w.barn.hirePos, 1.4f, Loc.T("tut_hint3"));
+                arrow.Say(Loc.T("tut_hint3"));        // (workers are hired in the upgrades window since build 42; the HUD points at its button)
                 return true;
             }
             case NewArea:
