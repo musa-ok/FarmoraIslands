@@ -147,6 +147,16 @@ public class IapStore : IStoreBackend
         return pr != null && pr.metadata != null ? pr.metadata.localizedPriceString : null;
     }
 
+    /// <summary>What the store charges for a product (for the analytics' purchase events). False for what is not a product.</summary>
+    public bool PriceInfo(string productId, out decimal price, out string currency)
+    {
+        var pr = Find(productId);
+        price = 0m; currency = null;
+        if (pr == null || pr.metadata == null) return false;
+        price = pr.metadata.localizedPrice; currency = pr.metadata.isoCurrencyCode;
+        return price > 0m && !string.IsNullOrEmpty(currency);
+    }
+
     public void Purchase(string productId, Action<bool> done)
     {
         var pr = Find(productId);

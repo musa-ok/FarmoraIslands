@@ -30,3 +30,4 @@
 /Store/Screenshots/**/*.png
 /Store/AppPreview/*.mp4
 __pycache__/
+/Assets/Resources/GameAnalytics/Settings.asset*

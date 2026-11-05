@@ -257,6 +257,7 @@ public static class BuildTools
             Debug.LogWarning("[Farmland] TEST MODE IS ON (Assets/Resources/services.json): purchases are free and ads are the test card. Switch it off before a store release.");
         Setup();
         if (target == BuildTarget.Android) ConfigureSigning();
+        if (target == BuildTarget.Android || target == BuildTarget.iOS) ConfigureGameAnalytics();
         Directory.CreateDirectory(Path.GetDirectoryName(path));
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { ScenePath }, target = target, locationPathName = path, options = options });
         Debug.Log("[Farmland] build " + target + ": " + report.summary.result + " -> " + path + " (" + report.summary.totalSize / (1024 * 1024) + " MB)");
@@ -278,6 +279,34 @@ public static class BuildTools
         PlayerSettings.Android.keyaliasName = kv["alias"];
         PlayerSettings.Android.keyaliasPass = kv["password"];
         Debug.Log("[Farmland] signed with the upload key " + kv["keystore"] + " (" + kv["alias"] + ")");
+    }
+
+    /// <summary>The GameAnalytics keys live outside the project too: ~/Keys/FarmoraIslands/gameanalytics.txt (lines
+    /// ios_key=, ios_secret=, android_key=, android_secret=, from the two games in the GameAnalytics dashboard). They are
+    /// written into the SDK's settings asset (Assets/Resources/GameAnalytics/Settings.asset, kept out of git) for every
+    /// phone build. Without the file the asset is left without platforms and the game sends no analytics.</summary>
+    static void ConfigureGameAnalytics()
+    {
+        const string path = "Assets/Resources/GameAnalytics/Settings.asset";
+        string file = Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.Personal), "Keys/FarmoraIslands/gameanalytics.txt");
+        var settings = AssetDatabase.LoadAssetAtPath<GameAnalyticsSDK.Setup.Settings>(path);
+        if (settings == null)
+        {
+            Directory.CreateDirectory("Assets/Resources/GameAnalytics");
+            settings = ScriptableObject.CreateInstance<GameAnalyticsSDK.Setup.Settings>();
+            AssetDatabase.CreateAsset(settings, path);
+        }
+        while (settings.Platforms.Count > 0) settings.RemovePlatformAtIndex(0);
+        if (!File.Exists(file)) { Debug.LogWarning("[Farmland] no " + file + ": this build sends no analytics"); EditorUtility.SetDirty(settings); AssetDatabase.SaveAssets(); return; }
+        var kv = new System.Collections.Generic.Dictionary<string, string>();
+        foreach (var line in File.ReadAllLines(file)) { int i = line.IndexOf('='); if (i > 0) kv[line.Substring(0, i).Trim()] = line.Substring(i + 1).Trim(); }
+        settings.AddPlatform(RuntimePlatform.IPhonePlayer);
+        settings.UpdateGameKey(0, kv["ios_key"]); settings.UpdateSecretKey(0, kv["ios_secret"]);
+        settings.AddPlatform(RuntimePlatform.Android);
+        settings.UpdateGameKey(1, kv["android_key"]); settings.UpdateSecretKey(1, kv["android_secret"]);
+        settings.InfoLogBuild = false;
+        EditorUtility.SetDirty(settings); AssetDatabase.SaveAssets();
+        Debug.Log("[Farmland] GameAnalytics keys set (iOS " + (settings.GetGameKey(0).Length > 0) + ", Android " + (settings.GetGameKey(1).Length > 0) + ")");
     }
 
     [MenuItem("Farmland/Build Android APK (test)")]

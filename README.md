@@ -311,6 +311,16 @@ Yukarıdaki maliyet ve ölçüm satırlarından sonra değişenler (bunlar geçe
   - **Promo Kod** (`Core/Promo.cs`). `FARM50` oyuncu başına bir kez 50 zümrüt verir. (Test için yazılan sınırsız zümrüt kodu
     mağazaya gitmeden kaldırıldı.)
   - "Puan ver" artık "Çiftliğini seviyor musun?" penceresini açar. Pencerede **Yorum Gönder** butonu destek adresine e-posta açar.
+- **Analitik (GameAnalytics, `Core/GaAnalytics.cs`):** telefonlarda oyunun olayları GameAnalytics'e gider.
+  - Oturum, geri dönüş oranı (1., 7., 30. gün) ve oynama süresini GameAnalytics kendisi ölçer.
+  - Öğretici adımları ve oyuncu seviyeleri ilerleme olayı olarak gider; hangi adımda oyuncu kaybedildiği görülür.
+  - Ödüllü reklamlar ve geçiş reklamları reklam olayı, satın almalar mağazanın aldığı gerçek fiyat ve para birimiyle
+    satış olayı olarak gider (`IapStore.PriceInfo`). Bedava ödüller satış sayılmaz.
+  - Diğer olaylar (ada, fabrika, yükseltme, sipariş, görev, dakikalık ekonomi özeti) tasarım olayı olarak gider.
+  - Anahtarlar projede değil: `~/Keys/FarmoraIslands/gameanalytics.txt` (`ios_key=`, `ios_secret=`, `android_key=`,
+    `android_secret=`). `BuildTools.ConfigureGameAnalytics` her telefon derlemesinde bunları SDK'nın ayar dosyasına yazar
+    (`Assets/Resources/GameAnalytics/Settings.asset`, git dışında). Dosya yoksa o derleme analitik göndermez.
+  - Paket: `com.gameanalytics.sdk` 8.3.1 (OpenUPM). AdMob olduğu için SDK `gameanalytics_admob_enabled` tanımını kendisi açtı.
 - **Ahır ve işçiler:**
   - Ahırın halkası artık **ambarın içini** gösterir (`Hud.BuildBarn`). Her ürünün adı, adedi ve değeri yazar; yanında **Al**
     (`Barn.Take`: çantaya sığdığı kadar koyar) ve **Sat** (`Barn.SellKind`) butonları vardır. En üstte ambar yükseltmesi ve
