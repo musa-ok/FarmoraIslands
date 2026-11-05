@@ -95,7 +95,9 @@ public partial class Hud
     RectTransform focusSpotRt, focusRipple, focusTail;
 
     // ---- the first part of the game, led by the hand: the side buttons stay hidden until the first worker is hired
-    static readonly string[] GuidedHide = { "piggy", "map", "wheel", "daily", "income", "goals", "season", "offer", "store", "costume", "shop", "bike", "cards", "deals" };
+    // (all but the ones that sell for real money: the store, the offers, the new player offer, the piggy bank and the "+" by the counters show
+    // from the very start, so that the purchases can always be found; App Review could not find them in build 40)
+    static readonly string[] GuidedHide = { "map", "wheel", "daily", "income", "goals", "season", "costume", "shop", "bike", "cards" };
     int guidedShown = -1;
     void TickGuided()
     {
@@ -111,8 +113,6 @@ public partial class Hud
             cg.alpha = hide ? 0f : 1f; cg.blocksRaycasts = !hide; cg.interactable = !hide;
         };
         foreach (string n in GuidedHide) set(main.Find(n), want != 0 && !(want == 2 && n == "shop"));
-        if (coinT != null) set(coinT.transform.parent.Find("plus"), want != 0);
-        if (gemT != null) set(gemT.transform.parent.Find("plus"), want != 0);
     }
 
     /// <summary>What the lesson wants pressed right now, and what to say about it (null: nothing to lead to).</summary>
