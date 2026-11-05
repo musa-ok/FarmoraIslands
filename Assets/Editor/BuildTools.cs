@@ -13,7 +13,7 @@ public static class BuildTools
     const string BundleId = "com.nexusys.farmland";
     const string IosBundleId = "com.nexvory.farmora";        // the App Store app lives in another team (a partner developer's), where the old id is not free
     const string IconPath = "Assets/Icon/AppIcon.png";
-    const int BuildNumber = 43;
+    const int BuildNumber = 44;
     const string IosTeamId = "XXXXXXXXXX";      // Apple developer team used for signing the Xcode project
     const string PostFxPath = "Assets/Resources/PostFx.asset";
 
@@ -258,10 +258,20 @@ public static class BuildTools
         Setup();
         if (target == BuildTarget.Android) ConfigureSigning();
         if (target == BuildTarget.Android || target == BuildTarget.iOS) ConfigureGameAnalytics();
+        // an Xcode project is always made afresh: built over an old one, the post-build steps (the AdMob app id in
+        // Info.plist, ours below) did not run in build 43, and AdMob stops an app without its id at launch
+        if (target == BuildTarget.iOS && Directory.Exists(path)) Directory.Delete(path, true);
         Directory.CreateDirectory(Path.GetDirectoryName(path));
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { ScenePath }, target = target, locationPathName = path, options = options });
         Debug.Log("[Farmland] build " + target + ": " + report.summary.result + " -> " + path + " (" + report.summary.totalSize / (1024 * 1024) + " MB)");
         if (Application.isBatchMode && report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) EditorApplication.Exit(1);
+        if (target == BuildTarget.iOS && report.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded)
+        {
+            string plist = File.ReadAllText(Path.Combine(path, "Info.plist"));
+            bool ok = plist.Contains("GADApplicationIdentifier") && plist.Contains("CFBundleLocalizations");
+            Debug.Log("[Farmland] iOS Info.plist check: AdMob app id and languages " + (ok ? "present" : "MISSING"));
+            if (!ok && Application.isBatchMode) { Debug.LogError("[Farmland] the post-build steps did not run: this build would crash at launch"); EditorApplication.Exit(1); }
+        }
     }
 
     /// <summary>The Android upload key lives outside the project (never in git): ~/Keys/FarmoraIslands/signing.txt names the
@@ -325,6 +335,15 @@ public static class BuildTools
 
     [MenuItem("Farmland/Build iOS Xcode Project (App Store)")]
     public static void BuildIos() { Build(BuildTarget.iOS, "Builds/iOS"); }
+    /// <summary>The same game for the iOS Simulator (Builds/iOSSim), to run it on the Mac and read its crash log.</summary>
+    public static void BuildIosSimulator()
+    {
+        var sdk = PlayerSettings.iOS.sdkVersion; var arch = PlayerSettings.iOS.simulatorSdkArchitecture;
+        PlayerSettings.iOS.sdkVersion = iOSSdkVersion.SimulatorSDK;
+        PlayerSettings.iOS.simulatorSdkArchitecture = AppleMobileArchitectureSimulator.ARM64;       // (Apple silicon Macs)
+        try { Build(BuildTarget.iOS, "Builds/iOSSim"); }
+        finally { PlayerSettings.iOS.sdkVersion = sdk; PlayerSettings.iOS.simulatorSdkArchitecture = arch; AssetDatabase.SaveAssets(); }
+    }
 
     [MenuItem("Farmland/Build macOS (desktop test)")]
     public static void BuildMac() { Build(BuildTarget.StandaloneOSX, "Builds/Mac/Farmland.app"); }
