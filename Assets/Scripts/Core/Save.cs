@@ -189,7 +189,7 @@ public static class Save
                 json = PlayerPrefs.GetString(old, "");
                 if (!string.IsNullOrEmpty(json)) { from = old; break; }
             }
-        if (string.IsNullOrEmpty(json)) { D.firstSeen = Offline.Now; return; }
+        if (string.IsNullOrEmpty(json)) { D.firstSeen = Offline.Now; D.gfx = 0; return; }     // a new player starts on low graphics
         bool migrated;
         var d = Parse(json, out migrated);
         if (d == null)

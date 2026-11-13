@@ -304,10 +304,13 @@ Yukarıdaki maliyet ve ölçüm satırlarından sonra değişenler (bunlar geçe
   - Sağ üstte, taşınan eşyaların solunda, üstü çizili "ADS" butonu Reklamsız teklifini açar (paket alınmadıysa, 3. seviyeden itibaren).
 - **Ayarlar:**
   - **Grafik** Düşük / Orta / Yüksek (`Core/Gfx.cs`), Mac'te de çalışır.
-    - Düşük: gölge yok, son işleme (renk düzeltme, parlama) yok, kenar yumuşatma yok, düşük çözünürlük, 30 fps.
-    - Orta: sert ve kısa gölge, hafif kenar yumuşatma, biraz düşük çözünürlük.
-    - Yüksek: yumuşak gölge, tam kalite.
-    - Seçilmezse cihaza göre seçilir: belleği 3,5 GB'tan az ya da 4 ve daha az çekirdekli cihazda Orta, diğerlerinde Yüksek.
+    - Düşük: gölge yok, son işleme (renk düzeltme, parlama) ve HDR yok, kenar yumuşatma yok, düşük çözünürlük, 30 fps.
+    - Orta: sert ve kısa gölge (2048'lik harita), hafif kenar yumuşatma, biraz düşük çözünürlük; ortam gölgesi (SSAO) yok.
+    - Yüksek: yumuşak gölge (4096'lık harita), ortam gölgesi, tam kalite.
+    - **Yeni oyuncu Düşük'te başlar** (kayıt yokken, `Save.Load`); istediği zaman Ayarlar'dan yükseltir.
+    - Eski kayıtta hiç seçilmemişse cihaza göre seçilir: belleği 3,5 GB'tan az ya da 4 ve daha az çekirdekli cihazda Orta, diğerlerinde Yüksek.
+    - Ortam gölgesi (SSAO) sahneyi derinlik ve normal için bir kez daha çizer ve ekranı bulanıklaştırır; telefonda en pahalı
+      kısımdı ve eskiden her seviyede açıktı. Gölge haritası çözünürlüğü ve SSAO yalnızca derlenmiş oyunda değişir (editörde açık kalır).
   - **Promo Kod** (`Core/Promo.cs`). `FARM50` oyuncu başına bir kez 50 zümrüt verir. (Test için yazılan sınırsız zümrüt kodu
     mağazaya gitmeden kaldırıldı.)
   - "Puan ver" artık "Çiftliğini seviyor musun?" penceresini açar. Pencerede **Yorum Gönder** butonu destek adresine e-posta açar.
