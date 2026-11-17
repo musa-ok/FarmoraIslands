@@ -80,7 +80,7 @@ public partial class Hud
             }
             fy -= 110;
         }
-        Top(UIKit.Label("ver", win, Application.productName + "  v" + Application.version + (test ? "  •  TEST  •  " + SystemInfo.graphicsDeviceType + "  •  ikon " + (Icons.LooksBlank() ? "BOŞ" : "ok") + " " + Game.iconRedraws + "\naçılış sesi: " + Hud.VoiceReport : ""), 28, Soil, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(860, 80)).rectTransform, 0, fy - 14);
+        Top(UIKit.Label("ver", win, Application.productName + "  v" + Application.version + (test ? "  •  TEST  •  " + SystemInfo.graphicsDeviceType + "  •  ikon " + (Icons.LooksBlank() ? "BOŞ" : "ok") + " " + Game.iconRedraws : ""), 28, Soil, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(860, 80)).rectTransform, 0, fy - 14);
     }
 
     /// <summary>A box to type a promo code in (Promo), and a button that uses it.</summary>

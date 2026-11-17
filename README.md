@@ -3,14 +3,16 @@
 Oyunun mağazadaki ve ikonun altındaki adı **Farmora Islands** (`PlayerSettings.productName`, açılış ekranındaki yazı da
 oradan gelir: ilk kelime büyük, ikincisi altında). Proje klasörü, kod, menü ve paket kimliği (Android `com.nexusys.farmland`; iOS `com.nexvory.farmora`, App Store
 hesabı ortak bir geliştiricinin takımında, Team ID `XXXXXXXXXX`)
-çalışma adıyla kalır. **Açılış (`Hud.Studio.cs`, `PlayStudio`), iki parça, ikisi de tasarımcının
-resimlerinden (`Assets/Resources/Studio/`, parçaları `Store/OpeningSource/mkopening.py` ile kesildi):** önce siyah–altın **NexVory Games** açılışı
-(`nex_bg`, `nex_mark`, `nex_markmask`, `nex_title`, `nex_tag`, `nex_foot`): amblem karanlıktan büyüyerek gelir, üstünden tekrar tekrar
-ışık geçer, tepesindeki parıltı her geçişte parlar, altın tozu yükselir; "NEXVORY GAMES" ortasından açılır, slogan ve küçük yazı belirir;
-ses adı söyler (`voice.wav`), amblem her kelimede zıplar. Yaklaşık 4 saniye sonra **yükleme sayfasına** geçer (`loading.png`: çiftlik resmi;
+çalışma adıyla kalır. **Açılış (`Hud.Studio.cs`, `PlayStudio`), iki parça:** önce **NexVory Games** açılışı, Sushi Panda'dakinin
+aynısı (`StudioSplash`; resim ve ses dosyası yok, hepsi koddan çizilir): krem zemin, yukarı süzülen pastel noktalar; mercan renkli "N" rozeti
+düşer, jöle gibi esneyerek oturur (yere değme sesi), çevresine küçük yıldızlar saçılır, üstünden bir kez ışık geçer, köşesinde yıldız parlar;
+"NexVory" harf harf zıplayarak gelir (her harfte bir marimba notası, `Sfx.StudioNote`), altında "GAMES" küçük bir zil akoruyla açılır.
+Eski siyah–altın açılışın resimleri ve ses kaydı kaldırıldı (`Store/OpeningSource/` içindeki kaynakları duruyor).
+Yaklaşık 3 saniye sonra **yükleme sayfasına** geçer (tasarımcının resmi, `Assets/Resources/Studio/loading.png`: çiftlik resmi;
 çubuğun içi boşaltıldı, dolguyu ve yüzdeyi oyun çizer, 3 saniyede üç hamlede dolar). Çubuk dolunca kısa bir an bekler (ya da dokununca)
-ve eski açılış gelir: denizin üstünde harf harf **FARMORA ISLANDS** ve kameranın adaya inişi. Resimler her ekrana bütün olarak sığdırılır;
-yükleme sayfasının çevresi resmin kenar renkleriyle devam eder (`loading_bg`).
+ve eski açılış gelir: denizin üstünde harf harf **FARMORA ISLANDS** ve kameranın adaya inişi. Yükleme resmi ekranın yüksekliğini doldurur: resimden uzun
+telefonlarda üstte ve altta bant kalmaz, yanlardan kırpılır (her yandan en çok %12; çubuk ve başlık hep bütün kalır, `FitPicture`);
+tablet gibi geniş ekranlarda resim bütün görünür ve yanları resmin kenar renkleriyle devam eder (`loading_bg`).
 
 Adada çiftlik kurma oyunu (hyper-casual). Unity 6 (6000.6.4f1) + URP, Android ve iOS.
 

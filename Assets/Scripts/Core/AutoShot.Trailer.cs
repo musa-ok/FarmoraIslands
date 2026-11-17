@@ -10,7 +10,7 @@ using UnityEngine.UI;
 /// The store video. With FARM_TRAILER naming a folder (and FARM_SIZE the video's size) the bot plays a fixed sequence
 /// of scenes and writes every frame there as a picture (30 a second), with a list of the sounds that were played and
 /// when, and the sounds themselves; the film and its sound track are put together from those afterwards. Everything
-/// shown is the game itself: the studio's picture with its voice, the loading picture, farming, selling, a new island, the whole farm from the
+/// shown is the game itself: the studio's splash, the loading picture, farming, selling, a new island, the whole farm from the
 /// air, a chest, the lighthouse. Only the captions and the last card are laid over it.
 /// </summary>
 public partial class AutoShot

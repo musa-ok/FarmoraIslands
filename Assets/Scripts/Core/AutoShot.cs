@@ -357,8 +357,7 @@ public partial class AutoShot : MonoBehaviour
                 if (!g.hud.StudioShowing) break;
                 stStages += g.hud.StudioStage; yield return Shot("opening_" + (stN++).ToString("00") + "_stage" + g.hud.StudioStage);
             }
-            Debug.Log("[StudioTest] opening shown at the start=" + stShown + " (company " + Application.companyName + ", game " + Application.productName + "), stages seen " + stStages + ", it ended by itself after about " + stT.ToString("0.0") + "s, the game still in its opening=" + (g.state == Game.State.Intro)
-                + ", voice found=" + (Resources.Load<AudioClip>("Studio/voice") != null));
+            Debug.Log("[StudioTest] opening shown at the start=" + stShown + " (company " + Application.companyName + ", game " + Application.productName + "), stages seen " + stStages + ", it ended by itself after about " + stT.ToString("0.0") + "s, the game still in its opening=" + (g.state == Game.State.Intro));
             yield return Wait(0.3f); yield return Shot("intro_title");
             Debug.Log("[StudioTest] after the fade the opening is gone=" + (g.hud.transform.Find("studio") == null));
             yield return Wait(1.2f); yield return Shot("intro_swoop");

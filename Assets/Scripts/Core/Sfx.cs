@@ -18,7 +18,7 @@ public class Sfx : MonoBehaviour
     AudioSource[] pool;
     AudioSource ambient, music;
     int next;
-    AudioClip pop, plant, cut, water, coin, unlock, tap, splash, error, rustle, gem, pay, hire, levelUp, chest, quest, cash;
+    AudioClip pop, plant, cut, water, coin, unlock, tap, splash, error, rustle, gem, pay, hire, levelUp, chest, quest, cash, studioNote, studioLand, studioChord;
     float coinPitch = 1f, coinPitchT;
     int noteI;
 
@@ -120,6 +120,21 @@ public class Sfx : MonoBehaviour
         chest = Make(1.0f, t => { double s = 0; for (int i = 0; i < spark.Length; i++) s += Pluck(t - i * 0.055, spark[i], 0.25); return s * 0.2; });
         quest = Make(0.6f, t => (Pluck(t, 880, 0.16) + Pluck(t - 0.12, 1318.5, 0.3)) * 0.3);
         cash = Make(0.5f, t => (Pluck(t, 1975.5, 0.09) + Pluck(t - 0.07, 2637, 0.2)) * 0.26 + Math.Sin(2 * Math.PI * 150 * t) * Math.Exp(-t / 0.03) * 0.2);
+        // the studio's opening: a marimba note (played at each letter's pitch), the badge landing, a little bell chord
+        studioNote = Make(0.45f, t => (Math.Sin(2 * Math.PI * 523.25 * t) * Math.Exp(-t / 0.06) + 0.24 * Math.Sin(2 * Math.PI * 523.25 * 3.9 * t) * Math.Exp(-t / 0.023)) * Math.Min(1, t * 160) * 0.5);
+        studioLand = Make(0.25f, t => Math.Asin(Math.Sin(Sweep(t, 330, 190, 0.16))) * (2 / Math.PI) * Math.Min(1, t * 125) * Math.Exp(-t / 0.027) * 0.8);
+        studioChord = Make(1.35f, t =>
+        {
+            double s = 0, f0 = 1046.5, f1 = 1318.5, f2 = 1568;
+            for (int i = 0; i < 3; i++)
+            {
+                double u = t - i * 0.03, f = i == 0 ? f0 : i == 1 ? f1 : f2;
+                if (u < 0) continue;
+                double a = Math.Min(1, u * 160);
+                s += (Math.Sin(2 * Math.PI * f * u) * Math.Exp(-u / 0.22) * 0.175 + Math.Sin(2 * Math.PI * f * 2.76 * u) * Math.Exp(-u / 0.09) * 0.04) * a;
+            }
+            return s;
+        });
 
         // gentle looping sea wash
         double a1 = 0, a2 = 0;
@@ -221,32 +236,6 @@ public class Sfx : MonoBehaviour
 
     /// <summary>While set, the music is neither made nor started (the opening sets it for its first picture).</summary>
     public static bool HoldMusic;
-    /// <summary>For the opening's log: how many of the effect players are sounding right now, and how far the longest is.</summary>
-    public static string Probe()
-    {
-        if (I == null) return "no sound object";
-        int n = 0; float far = 0f; foreach (var s in I.pool) if (s.isPlaying) { n++; far = Mathf.Max(far, s.time); }
-        return n + " effects playing, voice at " + SayTime.ToString("0.00") + "s, output " + AudioSettings.outputSampleRate + " Hz, sound clock " + AudioSettings.dspTime.ToString("0.00") + "s";
-    }
-
-    AudioSource voice;
-    /// <summary>Plays a ready-made recording (the voice that calls the studio's name) on a player of its own, which
-    /// nothing else takes over and which is not silenced when the game's sound is paused for a moment.</summary>
-    public static void Say(AudioClip clip, float vol = 1f)
-    {
-        if (!I || !Enabled || clip == null) return;
-        if (I.voice == null)
-        {
-            I.voice = I.gameObject.AddComponent<AudioSource>();
-            I.voice.playOnAwake = false; I.voice.spatialBlend = 0; I.voice.priority = 0; I.voice.ignoreListenerPause = true; I.voice.bypassEffects = true; I.voice.bypassListenerEffects = true; I.voice.bypassReverbZones = true;
-        }
-        if (Heard != null) Heard(clip, vol, 1f);
-        I.voice.Stop(); I.voice.clip = clip; I.voice.volume = vol; I.voice.pitch = 1f; I.voice.time = 0f;
-        I.voice.Play();
-    }
-    /// <summary>How far the voice has got (seconds), or -1 when it is not sounding.</summary>
-    public static float SayTime => I && I.voice != null && I.voice.isPlaying ? I.voice.time : -1f;
-
     void Play(AudioClip clip, float vol = 1f, float pitch = 1f)
     {
         if (!Enabled || clip == null) return;
@@ -294,6 +283,11 @@ public class Sfx : MonoBehaviour
     public static void Quest() { if (I) I.Play(I.quest, 0.7f, 1f); }
     public static void Cash() { if (I) I.Play(I.cash, 0.6f, 1f); }
     public static void Hire() { if (I) I.Play(I.hire, 0.7f, 1f); }
+    // the opening's notes, one per letter of "NexVory" (C D E G A C D)
+    static readonly float[] StudioNotes = { 1f, 1.1225f, 1.2599f, 1.4983f, 1.6818f, 2f, 2.2449f };
+    public static void StudioNote(int i) { if (I) I.Play(I.studioNote, 0.7f, StudioNotes[Mathf.Clamp(i, 0, StudioNotes.Length - 1)]); }
+    public static void StudioLand() { if (I) I.Play(I.studioLand, 0.7f, 1f); }
+    public static void StudioChord() { if (I) I.Play(I.studioChord, 0.7f, 1f); }
 
     /// <summary>Coin dings climb in pitch while they come in a quick run.</summary>
     public static void Coin()
