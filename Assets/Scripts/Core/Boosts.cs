@@ -21,7 +21,7 @@ public static class Boosts
     public static bool Use(Boost b)
     {
         if (Owned(b) <= 0) return false;
-        Save.D.boostOwned[(int)b]--;
+        if (!Paradise.On) Save.D.boostOwned[(int)b]--;
         AddTime(b, Seconds(b));
         return true;
     }

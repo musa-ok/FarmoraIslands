@@ -19,6 +19,20 @@ public class AdMobAds : IAdBackend
     bool started, loadingR, loadingI;
     string rewardedId, interId;
 
+    // The ad library answers on threads of its own. Its answers are queued here and run on the game's thread by AdPump.
+    // (Its own option for that, MobileAds.RaiseAdEventsOnUnityMainThread, delivers nothing until the library has been
+    // started, and the library is started only after the consent answer: with it, the ads never started.)
+    static readonly System.Collections.Generic.Queue<Action> onMain = new System.Collections.Generic.Queue<Action>();
+    static void OnMain(Action a) { lock (onMain) onMain.Enqueue(a); }
+    public static void Pump()
+    {
+        while (true)
+        {
+            Action a; lock (onMain) { if (onMain.Count == 0) return; a = onMain.Dequeue(); }
+            try { a(); } catch (Exception x) { Debug.LogException(x); }
+        }
+    }
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Hook()
     {
@@ -30,6 +44,9 @@ public class AdMobAds : IAdBackend
         var go = new GameObject("AdStarter");
         UnityEngine.Object.DontDestroyOnLoad(go);
         go.AddComponent<AdStarter>().begin = () => a.Begin(c.ads);
+        var pump = new GameObject("AdPump");
+        UnityEngine.Object.DontDestroyOnLoad(pump);
+        pump.AddComponent<AdPump>();
     }
 
     static string Pick(bool sample, string own, string fallback) { return sample || string.IsNullOrEmpty(own) ? fallback : own; }
@@ -39,19 +56,19 @@ public class AdMobAds : IAdBackend
         bool ios = Application.platform == RuntimePlatform.IPhonePlayer;
         rewardedId = ios ? Pick(ids.testUnits, ids.rewardedIos, SampleRewardedIos) : Pick(ids.testUnits, ids.rewardedAndroid, SampleRewardedAndroid);
         interId = ios ? Pick(ids.testUnits, ids.interstitialIos, SampleInterstitialIos) : Pick(ids.testUnits, ids.interstitialAndroid, SampleInterstitialAndroid);
-        MobileAds.RaiseAdEventsOnUnityMainThread = true;
         try
         {
             // consent first (it asks only where it must); ads start as soon as they may be requested
-            ConsentInformation.Update(new ConsentRequestParameters(), (FormError e) =>
+            ConsentInformation.Update(new ConsentRequestParameters(), (FormError e) => OnMain(() =>
             {
                 if (e != null) Debug.LogWarning("[Ads] consent: " + e.Message);
-                ConsentForm.LoadAndShowConsentFormIfRequired((FormError fe) =>
+                ConsentForm.LoadAndShowConsentFormIfRequired((FormError fe) => OnMain(() =>
                 {
                     if (fe != null) Debug.LogWarning("[Ads] consent form: " + fe.Message);
+                    Debug.Log("[Ads] consent done, ads may be requested=" + ConsentInformation.CanRequestAds());
                     if (ConsentInformation.CanRequestAds()) Tracking.Ask(Init);
-                });
-            });
+                }));
+            }));
             if (ConsentInformation.CanRequestAds()) Tracking.Ask(Init);
         }
         catch (Exception x) { Debug.LogWarning("[Ads] consent failed: " + x.Message); Tracking.Ask(Init); }
@@ -61,7 +78,8 @@ public class AdMobAds : IAdBackend
     {
         if (started) return;
         started = true;
-        MobileAds.Initialize(status => { LoadRewarded(); LoadInterstitial(); });
+        Debug.Log("[Ads] starting (" + (rewardedId.StartsWith("ca-app-pub-3940256099942544") ? "Google's sample units" : "own units") + ")");
+        MobileAds.Initialize(status => OnMain(() => { Debug.Log("[Ads] started"); LoadRewarded(); LoadInterstitial(); }));
     }
 
     void Later(Action what, float seconds) { if (Game.I != null) Tw.After(seconds, what, Game.I); }
@@ -70,24 +88,24 @@ public class AdMobAds : IAdBackend
     {
         if (!started || loadingR || rewarded != null) return;
         loadingR = true;
-        RewardedAd.Load(rewardedId, new AdRequest(), (RewardedAd ad, LoadAdError err) =>
+        RewardedAd.Load(rewardedId, new AdRequest(), (RewardedAd ad, LoadAdError err) => OnMain(() =>
         {
             loadingR = false;
             if (err != null || ad == null) { Debug.LogWarning("[Ads] no rewarded ad: " + (err != null ? err.GetMessage() : "?")); Later(LoadRewarded, 30f); return; }
-            rewarded = ad;
-        });
+            rewarded = ad; Debug.Log("[Ads] rewarded ad ready");
+        }));
     }
 
     void LoadInterstitial()
     {
         if (!started || loadingI || inter != null) return;
         loadingI = true;
-        InterstitialAd.Load(interId, new AdRequest(), (InterstitialAd ad, LoadAdError err) =>
+        InterstitialAd.Load(interId, new AdRequest(), (InterstitialAd ad, LoadAdError err) => OnMain(() =>
         {
             loadingI = false;
             if (err != null || ad == null) { Debug.LogWarning("[Ads] no interstitial: " + (err != null ? err.GetMessage() : "?")); Later(LoadInterstitial, 45f); return; }
-            inter = ad;
-        });
+            inter = ad; Debug.Log("[Ads] interstitial ready");
+        }));
     }
 
     public bool RewardedReady(string placement) { if (rewarded == null) LoadRewarded(); return rewarded != null && rewarded.CanShowAd(); }
@@ -106,10 +124,10 @@ public class AdMobAds : IAdBackend
             // the "earned" call can come a moment after the "closed" one: wait for it before answering
             Later(() => { ad.Destroy(); done(earned); LoadRewarded(); }, 0.35f);
         };
-        ad.OnAdFullScreenContentClosed += () => end();
-        ad.OnAdFullScreenContentFailed += (AdError e) => end();
+        ad.OnAdFullScreenContentClosed += () => OnMain(end);
+        ad.OnAdFullScreenContentFailed += (AdError e) => OnMain(end);
         AudioListener.pause = true;
-        ad.Show((Reward r) => { earned = true; });
+        ad.Show((Reward r) => OnMain(() => earned = true));
     }
 
     public void ShowInterstitial(string placement, Action closed)
@@ -126,12 +144,15 @@ public class AdMobAds : IAdBackend
             if (closed != null) closed();
             LoadInterstitial();
         };
-        ad.OnAdFullScreenContentClosed += () => end();
-        ad.OnAdFullScreenContentFailed += (AdError e) => end();
+        ad.OnAdFullScreenContentClosed += () => OnMain(end);
+        ad.OnAdFullScreenContentFailed += (AdError e) => OnMain(end);
         AudioListener.pause = true;
         ad.Show();
     }
 }
+
+/// <summary>Runs the ad library's answers on the game's thread (AdMobAds.Pump).</summary>
+public class AdPump : MonoBehaviour { void Update() { AdMobAds.Pump(); } }
 
 /// <summary>Waits until the opening is over and the game is being played (or twenty seconds at most), then starts the ads.</summary>
 public class AdStarter : MonoBehaviour

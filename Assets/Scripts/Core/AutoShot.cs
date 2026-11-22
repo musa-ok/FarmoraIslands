@@ -26,6 +26,7 @@ public partial class AutoShot : MonoBehaviour
         Game.SkipIntro = Environment.GetEnvironmentVariable("FARM_QUICK") != "4" && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("FARM_TRAILER"));
         Ending.Auto = false;        // the ending plays only where a test asks for it
         Ads.Enabled = false;
+        Application.runInBackground = true;        // (a test keeps going while its window is behind others)
         var go = new GameObject("AutoShot");
         DontDestroyOnLoad(go);
         go.AddComponent<AutoShot>();
@@ -570,6 +571,39 @@ public partial class AutoShot : MonoBehaviour
                 }
                 Debug.Log("[DealTest] chain: " + wList.Count + " offers on (" + string.Join(" ", wList.ToArray()) + ") | shown one after the other: " + wSeen + "| all closed=" + !g.hud.PopupOpen);
             }
+            Quit(); yield break;
+        }
+        if (Environment.GetEnvironmentVariable("FARM_QUICK") == "33")
+        {
+            // "Unlimited Resource Paradise": everything owned, purses that never run out, no offers; then the automatic graphics
+            g.hud.HoldDeals();
+            yield return Wait(3.2f); g.hud.Close();
+            var xp = Store.Find(Paradise.Id);
+            Debug.Log("[ParadiseTest] in the store's list where it is not sold: " + (xp != null) + ", sold here=" + Paradise.Sold + ", owned before=" + Paradise.On);
+            Store.Grant(xp);
+            int xc = Save.D.coins, xg = Save.D.gems;
+            bool xs1 = g.Spend(Cur.Coin, 500000000), xs2 = g.SpendGems(900000000), xs3 = Boosts.Use(Boost.Coins);
+            g.AddCoins(1500000000);
+            Debug.Log("[ParadiseTest] coins " + xc + " -> after spending half a billion and earning 1.5 billion " + Save.D.coins + " (spent=" + xs1 + "), emeralds " + xg + " -> " + Save.D.gems + " (spent=" + xs2 + "), boost used=" + xs3 + " still owned " + Boosts.Owned(Boost.Coins) + ", tickets " + Cards.Tickets);
+            Debug.Log("[ParadiseTest] costumes " + Save.D.costumes.Count + "/" + Character.Costumes.Length + ", work outfits " + Save.D.workerOutfits.Count + "/" + Character.WorkerOutfits.Length + ", pets " + Save.D.pets.Count + "/" + Balance.PetCost.Length + " (unicorn " + Save.D.pets.Contains(7) + "), vehicles " + Save.D.vehicles.Count + "/" + Balance.VehicleCost.Length + " (car " + Save.D.vehicles.Contains(3) + "), no ads " + Ads.Removed + ", season pass " + Season.HasPass + ", car pack owned " + Store.Owned(Store.Find("car")) + ", noads pack owned " + Store.Owned(Store.Find("noads")) + ", gem pack owned " + Store.Owned(Store.Find("gems1")));
+            yield return Wait(0.5f); yield return Shot("paradise_hud");
+            g.hud.OpenPacks(); yield return Wait(0.9f); yield return Shot("paradise_store_top");
+            foreach (var xsr in g.hud.GetComponentsInChildren<UnityEngine.UI.ScrollRect>()) { xsr.StopMovement(); xsr.content.anchoredPosition = new Vector2(0f, Mathf.Max(0f, xsr.content.rect.height - xsr.viewport.rect.height)); }
+            yield return Wait(0.5f); yield return Shot("paradise_store_end");
+            // the automatic graphics: a phone that cannot keep up (frames held at 20 a second) is lowered a step, then another
+            Gfx.Testing = true; Save.D.gfx = -1; Save.D.gfxAuto = 2; Gfx.Apply(); g.hud.Close();
+            float xt = 0f; int xl0 = Gfx.Level;
+            QualitySettings.vSyncCount = 0; Application.targetFrameRate = 20;
+            while (Gfx.Level == 2 && xt < 90f) { xt += Time.unscaledDeltaTime; yield return null; }
+            Debug.Log("[GfxTest] at 20 fps: high (" + xl0 + ") -> " + Gfx.Level + " after " + xt.ToString("0") + "s, automatic=" + Gfx.Auto);
+            Application.targetFrameRate = 20; xt = 0f;
+            while (Gfx.Level == 1 && xt < 90f) { xt += Time.unscaledDeltaTime; yield return null; }
+            Debug.Log("[GfxTest] still 20 fps on medium -> " + Gfx.Level + " after " + xt.ToString("0") + "s, saved automatic level " + Save.D.gfxAuto);
+            Application.targetFrameRate = 60; Save.D.gfx = -1; Save.D.gfxAuto = 2; Gfx.Apply(); xt = 0f;
+            while (xt < 45f) { xt += Time.unscaledDeltaTime; yield return null; }
+            Debug.Log("[GfxTest] a phone that keeps up stays on " + Gfx.Level + " after 45s; picking low in Settings: ");
+            Gfx.Set(0); Debug.Log("[GfxTest] picked=" + Save.D.gfxPicked + " automatic=" + Gfx.Auto + " level " + Gfx.Level);
+            Gfx.Testing = false;
             Quit(); yield break;
         }
         if (Environment.GetEnvironmentVariable("FARM_QUICK") == "32")
@@ -1629,7 +1663,7 @@ public partial class AutoShot : MonoBehaviour
         {
             // release preparation: interstitials at natural breaks, the store and analytics behind their interfaces
             yield return Wait(3.2f); g.hud.Close(); Teleport(3.2f, 2.6f); yield return Wait(0.5f);
-            Ads.Enabled = true; Ads.FirstAfter = 0; Save.D.noAds = false;
+            Ads.Enabled = true; Ads.FirstAfter = 0; Save.D.noAds = false; Services.C.testMode = true;       // (the stand-in ads answer only in test mode)
             System.Func<string> adState = () => g.hud.AdShowing ? "AD" : "none";
             // 1. during the first lessons: nothing, however long it has been
             Save.D.tutStep = Tutorial.Upgrade; Ads.SinceAd = 999; g.hud.OpenWheel(); yield return Wait(0.3f); g.hud.Close(); yield return Wait(0.3f);
@@ -1640,8 +1674,9 @@ public partial class AutoShot : MonoBehaviour
             // 3. enough play time: closing a full window shows one
             Ads.SinceAd = 999; g.hud.OpenWheel(); yield return Wait(0.3f); g.hud.Close(); yield return Wait(0.4f);
             string a3 = adState(); yield return Shot("break_ad"); g.hud.FinishTestAd(); float since = Ads.SinceAd;
-            // 4. just walking around for a long time: nothing (no timed ads any more)
-            Ads.SinceAd = 999; yield return Wait(2f); string a4 = adState(); g.hud.FinishTestAd();
+            // 4. just walking around: the timed one comes when three minutes of play are up (a notice first), not before
+            Ads.SinceAd = Balance.AdTimedFallback - 4f; yield return Wait(2f); string a4early = adState();
+            yield return Wait(2.5f); string a4 = adState() + " (3 min, before that " + a4early + ")"; g.hud.FinishTestAd();
             // 5. right after buying something: nothing
             Ads.SinceAd = 999; g.AddCoins(500); Upgrades.Buy(Up.Bag); g.hud.OpenWheel(); yield return Wait(0.3f); g.hud.Close(); yield return Wait(0.3f);
             string a5 = adState(); g.hud.FinishTestAd();
@@ -1717,8 +1752,13 @@ public partial class AutoShot : MonoBehaviour
             float pt0 = Time.realtimeSinceStartup, pprev = pt0, pmax = 0, padd = 0; int psold0 = Save.D.sold;
             var pitems = new[] { Item.Carrot, Item.Strawberry, Item.Milk, Item.Egg, Item.Peach, Item.Bread, Item.Wool, Item.Grape };
             float pgame0 = Time.time;
+            // what the renderer draws each frame (counted by Unity itself), averaged over the run
+            string[] pstatN = { "Batches Count", "SetPass Calls Count", "Triangles Count", "Shadow Casters Count" };
+            var pstat = new Unity.Profiling.ProfilerRecorder[pstatN.Length]; var pstatSum = new double[pstatN.Length];
+            for (int q = 0; q < pstatN.Length; q++) pstat[q] = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, pstatN[q]);
             while (Time.time - pgame0 < 30f)
             {
+                for (int q = 0; q < pstatN.Length; q++) if (pstat[q].Valid) pstatSum[q] += pstat[q].LastValue;
                 padd -= Time.deltaTime;
                 if (padd <= 0) { padd = 0.4f; for (int q = 0; q < 8 && g.player.inv.HasSpace; q++) g.player.inv.Add(pitems[(pf + q) % pitems.Length]); }
                 yield return null;
@@ -1727,6 +1767,9 @@ public partial class AutoShot : MonoBehaviour
                 long mem = System.GC.GetTotalMemory(false); if (mem > plast) palloc += mem - plast; plast = mem;
             }
             float pdur = Time.realtimeSinceStartup - pt0;
+            string pr = "";
+            for (int q = 0; q < pstatN.Length; q++) { pr += pstatN[q] + " " + (pstat[q].Valid ? (pstatSum[q] / pf).ToString("0") : "n/a") + "; "; pstat[q].Dispose(); }
+            Debug.Log("[PerfTest] render a frame: " + pr);
             Debug.Log("[PerfTest] " + pf + " frames, " + (pdur / pf * 1000f).ToString("0.00") + " ms a frame on average, worst " + (pmax * 1000f).ToString("0.0") + " ms; sold " + (Save.D.sold - psold0) + " items; managed memory allocated "
                 + (palloc / 1024f / pf).ToString("0.00") + " KB a frame, garbage collections " + (System.GC.CollectionCount(0) - pgc0) + "; scene objects " + FindObjectsByType<Transform>(FindObjectsSortMode.None).Length + "; item models built new " + Pool.Created + ", reused from the pool " + Pool.Reused);
             for (int q = 0; q < 12 && g.player.inv.HasSpace; q++) g.player.inv.Add(Item.Carrot);

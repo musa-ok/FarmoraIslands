@@ -12,7 +12,7 @@ public static class Season
     public static int Now => (int)(Offline.Now / 86400L / Balance.SeasonDays);
     public static int Number => Mathf.Max(1, Now - Balance.SeasonFirst + 1);      // the number to show: 1 for the season the game came out in
     public static int DaysLeft => Balance.SeasonDays - (int)(Offline.Now / 86400L % Balance.SeasonDays);
-    public static bool HasPass => Save.D.seasonId == Now && Save.D.seasonPass;
+    public static bool HasPass => (Save.D.seasonId == Now && Save.D.seasonPass) || Paradise.On;
     /// <summary>Tiers opened so far.</summary>
     public static int Tier => Mathf.Min(Balance.SeasonTiers, Save.D.seasonXp / Balance.SeasonXpPerTier);
     public static float TierFraction => Tier >= Balance.SeasonTiers ? 1f : (Save.D.seasonXp % Balance.SeasonXpPerTier) / (float)Balance.SeasonXpPerTier;

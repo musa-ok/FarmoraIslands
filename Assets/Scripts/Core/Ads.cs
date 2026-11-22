@@ -79,7 +79,7 @@ public static class Ads
         if (g.state != Game.State.Playing || g.hud.PopupOpen || g.hud.AdShowing || g.rig.Peeking) return;
         SinceAd += dt;
         // the optional timed interstitial, with a short notice so it never cuts in without warning
-        if (TimedFallback <= 0f || !Enabled || Removed || Save.D.unlocked.Count < FirstAfter || Tutorial.Step < Tutorial.Factory) return;
+        if (TimedFallback <= 0f || !Enabled || Removed || quiet > 0f || Save.D.unlocked.Count < FirstAfter || Tutorial.Step < Tutorial.Factory) return;
         if (Services.Ads == null || !Services.Ads.InterstitialReady("timed")) return;
         if (!warned && SinceAd >= TimedFallback - Balance.AdWarn) { warned = true; GameEvents.Toast(Loc.T("ad_soon")); }
         if (SinceAd >= TimedFallback) Show("timed");

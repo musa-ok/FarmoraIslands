@@ -3,8 +3,9 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
 /// <summary>
-/// Graphics quality, picked in Settings: low (for old phones), medium and high. A new player starts on low
-/// (<see cref="Save.Load"/>); an older save that never picked one gets it chosen for the device: medium on weak ones, high on the others.
+/// Graphics quality, picked in Settings: low (for old phones), medium and high. Until the player picks one it is chosen
+/// automatically: every phone starts on high, and Watch lowers it a step (high to medium, and on to low only if medium
+/// is still far too slow) when the frame rate stays low during play. The automatic level is kept in the save.
 ///  - low: no shadows, no post-processing (colour grading, bloom), no HDR, no edge smoothing, a lower resolution, 30 fps;
 ///  - medium: hard shadows that reach less far from a 2048 map, light edge smoothing, a little lower resolution, 60 fps;
 ///  - high: soft shadows from a 4096 map, ambient occlusion, full edge smoothing and resolution, 60 fps.
@@ -13,18 +14,49 @@ using UnityEngine.Rendering.Universal;
 /// </summary>
 public static class Gfx
 {
-    static bool Weak => SystemInfo.systemMemorySize < 3500 || SystemInfo.processorCount <= 4;
     /// <summary>0 low, 1 medium, 2 high.</summary>
-    public static int Level => Save.D.gfx >= 0 && Save.D.gfx <= 2 ? Save.D.gfx : Weak ? 1 : 2;
-#if !UNITY_EDITOR
-    static float fullShadow = -1f;
-#endif
+    public static int Level => Save.D.gfx >= 0 && Save.D.gfx <= 2 ? Save.D.gfx : Mathf.Clamp(Save.D.gfxAuto, 0, 2);
+    /// <summary>The level is the automatic one (the player has not picked one).</summary>
+    public static bool Auto => !(Save.D.gfx >= 0 && Save.D.gfx <= 2);
+
+    // ---- the automatic level: frames are counted in stretches of play; two slow stretches in a row lower it a step
+    const float WarmUp = 20f, Stretch = 8f;            // seconds of play before counting (loading, first hitches); one stretch
+    const float SlowHigh = 45f, SlowMedium = 26f;      // below this many frames a second high (or medium) is too much for the phone
+    static float warm, span; static int frames, slowRuns;
+    /// <summary>The test bot leaves the level alone unless a test is about this.</summary>
+    public static bool Testing;
+
+    /// <summary>Called every frame by the game.</summary>
+    public static void Watch()
+    {
+        if (Save.Disabled && !Testing) return;
+        var g = Game.I;
+        int lv = Level;
+        float dt = Time.unscaledDeltaTime;
+        if (!Auto || lv == 0 || g == null || g.state != Game.State.Playing || g.hud == null || g.hud.AdShowing || dt > 0.5f)
+        { span = 0f; frames = 0; if (dt > 0.5f) warm = 0f; return; }        // (away, an ad, or a pause: start the count again)
+        if (warm < WarmUp) { warm += dt; return; }
+        span += dt; frames++;
+        if (span < Stretch) return;
+        float fps = frames / span; span = 0f; frames = 0;
+        if (fps >= (lv == 2 ? SlowHigh : SlowMedium)) { slowRuns = 0; return; }
+        if (++slowRuns < 2) return;
+        slowRuns = 0; warm = WarmUp * 0.5f;             // (the new level gets a moment to settle before it is judged)
+        Save.D.gfxAuto = lv - 1; Save.Dirty();
+        Apply();
+        Debug.Log("[Gfx] " + fps.ToString("0") + " fps on " + lv + ": lowered to " + (lv - 1));
+        Analytics.Log("gfx_lowered", "from", lv, "fps", Mathf.RoundToInt(fps));
+    }
 
     public static void Set(int level)
     {
-        Save.D.gfx = Mathf.Clamp(level, 0, 2); Save.Dirty();
+        Save.D.gfx = Mathf.Clamp(level, 0, 2); Save.D.gfxPicked = true; Save.Dirty();
         Apply();
     }
+
+#if !UNITY_EDITOR
+    static float fullShadow = -1f;
+#endif
 
     /// <summary>Called once the save is loaded, again once the light and the camera exist, and on every change.</summary>
     public static void Apply()

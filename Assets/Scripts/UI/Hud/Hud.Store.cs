@@ -68,6 +68,7 @@ public partial class Hud
         foreach (var p in Store.Packs)
         {
             if (p.id == "starter_offer" || p.deal) continue;
+            if (p.paradise) { if (Paradise.Sold || Store.Owned(p)) special.Insert(0, p); continue; }      // (only where the store sells it)
             if (p.tickets > 0) tickets.Add(p);
             else if (p.id == "starter" || p.boosts > 0) bundles.Add(p);
             else if (p.noAds || p.season || p.pet >= 0 || p.piggy || p.vehicle >= 0) special.Add(p);
@@ -134,6 +135,14 @@ public partial class Hud
             UIKit.Icon("gem", card, Icons.Get("gem"), picAt + new Vector2(88, -10), 128);
             UIKit.Icon("gift", card, Icons.Get("gift"), picAt + new Vector2(0, 6), 168);
         }
+        else if (p.paradise)
+        {
+            UIKit.Icon("coin", card, Icons.Get("coin"), picAt + new Vector2(-92, -16), 118);
+            UIKit.Icon("gem", card, Icons.Get("gem"), picAt + new Vector2(88, -10), 128);
+            UIKit.Icon("gift", card, Icons.Get("gift"), picAt + new Vector2(0, 6), 168);
+            var inf = UIKit.Label("inf", card, "∞", 96, Color.white, TextAnchor.MiddleCenter, picAt + new Vector2(0, -52), new Vector2(160, 110));
+            inf.gameObject.AddComponent<Outline>().effectColor = new Color32(0x8A, 0x55, 0x24, 255);
+        }
         else if (p.noAds) { UIKit.Icon("pic", card, UIKit.Dot, picAt, 138, UIKit.Pink); UIKit.Icon("x", card, UIKit.Cross, picAt, 84, Color.white); }
         else if (p.season) PassEmblem(card, picAt, 150);
         else if (p.pet >= 0) UIKit.Icon("pic", card, Icons.Get("pet" + p.pet), picAt, 160);
@@ -162,6 +171,7 @@ public partial class Hud
             if (p.boosts > 0) lines.Add(string.Format(Loc.T("boosts_each"), p.boosts));
             if (p.costume >= 0) lines.Add(string.Format(Loc.T("costume_card"), Character.NameOf(Character.Costumes[p.costume])));
         }
+        else if (p.paradise) { lines.Add(Loc.T("paradise_card")); lines.Add(Loc.T("paradise_card2")); }
         else if (p.tickets > 0) lines.Add(Loc.T("cards"));
         else if (p.gems > 0) lines.Add(Loc.T("gems_word"));
         else if (p.coins > 0) lines.Add(Loc.T("coins_word"));

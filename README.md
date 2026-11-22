@@ -309,7 +309,11 @@ Yukarıdaki maliyet ve ölçüm satırlarından sonra değişenler (bunlar geçe
     - Düşük: gölge yok, son işleme (renk düzeltme, parlama) ve HDR yok, kenar yumuşatma yok, düşük çözünürlük, 30 fps.
     - Orta: sert ve kısa gölge (2048'lik harita), hafif kenar yumuşatma, biraz düşük çözünürlük; ortam gölgesi (SSAO) yok.
     - Yüksek: yumuşak gölge (4096'lık harita), ortam gölgesi, tam kalite.
-    - **Yeni oyuncu Düşük'te başlar** (kayıt yokken, `Save.Load`); istediği zaman Ayarlar'dan yükseltir.
+    - **Otomatik (build 47):** oyuncu Ayarlar'dan seçmedikçe herkes **Yüksek**'te başlar; `Gfx.Watch` oyun sırasında
+      kare hızını 8 saniyelik dilimlerle ölçer, üst üste iki dilim yavaşsa (Yüksek'te 45 fps altı, Orta'da 26 fps altı)
+      bir kademe düşer ve bunu kayıtta tutar (`gfxAuto`). Ayarlar'dan seçilen seviyeye dokunulmaz (`gfxPicked`).
+      Build 45–46'nın Düşük'te başlattığı yeni oyuncular (14 Kasım 2026'dan sonra başlayıp seçim yapmamış olanlar)
+      otomatiğe geçirilir. Test: `FARM_QUICK=33` (kareleri 20 fps'e kısıp iki düşüşü dener).
     - Eski kayıtta hiç seçilmemişse cihaza göre seçilir: belleği 3,5 GB'tan az ya da 4 ve daha az çekirdekli cihazda Orta, diğerlerinde Yüksek.
     - Ortam gölgesi (SSAO) sahneyi derinlik ve normal için bir kez daha çizer ve ekranı bulanıklaştırır; telefonda en pahalı
       kısımdı ve eskiden her seviyede açıktı. Gölge haritası çözünürlüğü ve SSAO yalnızca derlenmiş oyunda değişir (editörde açık kalır).
@@ -450,11 +454,18 @@ sandık gerçek bir çekiliştir: o türün en çok zümrüdü, iki ayrı güçl
 
 - **Ödüllü reklamlar (hep oyuncunun seçimi):** çark çevirme, günlük ödülü ikiye katlama, 3 dakikalık 2x altın, bedava
   zümrüt, yeni sipariş, tahta sandık, oyun kapalıyken kazancı ikiye katlama. Reklam yoksa buton "Şu an reklam yok" der.
-- **Ara reklamlar yalnızca doğal molalarda:** tam ekran bir pencere kapatılınca, satış bitince (çanta boşalınca),
-  yeni arazi açılınca. Oyun ortasında, öğreticinin ilk dört dersinde, bir satın almadan sonraki 30 saniyede ve son
-  reklamdan sonraki 150 saniyelik oyun süresi dolmadan **gösterilmez**; "Reklamları Kaldır" alınınca tamamen kapanır.
-  Eski "belli süre oynayınca kendiliğinden gir" davranışı kapalı; `Balance.AdTimedFallback` 0'dan büyük bir saniye
-  yapılırsa (ör. 150) 3 saniyelik uyarıyla geri gelir.
+- **Ara reklamlar 3 dakikada bir (build 47):** önce doğal molalarda (tam ekran bir pencere kapatılınca, satış bitince,
+  yeni arazi açılınca); mola gelmezse 3 dakikalık oyun dolunca 3 saniyelik "Reklam geliyor..." uyarısıyla
+  (`Balance.AdGap` = `AdTimedFallback` = 180). Öğreticinin ilk dört dersinde, bir satın almadan sonraki 30 saniyede
+  ve son reklamdan sonraki 3 dakika dolmadan **gösterilmez**; "Reklamsız" alınınca tamamen kapanır.
+- **Reklam kütüphanesinin cevapları** (onay formu, başlatma, yükleme, kapanma) `AdMobAds.Pump` ile oyunun kendi
+  kuyruğundan çalıştırılır. Build 46'ya kadar kütüphanenin `RaiseAdEventsOnUnityMainThread` seçeneği kullanılıyordu:
+  ilk açılışta onay cevabı hiç gelmediği için reklamlar başlamıyordu (emülatörde `[Ads]` kayıtlarıyla doğrulandı).
+- **Sınırsız Kaynak Cenneti** (`unlimited_resource_paradise`, `Core/Paradise.cs`, build 47): sadece Google Play'de,
+  sadece ABD'de, 99,99 $. Alan oyuncunun altını, zümrüdü, bloğu, bileti ve güçlendirmesi hiç bitmez (harcamak
+  eksiltmez, HUD "∞" gösterir); bütün kostümler, işçi kıyafetleri, evcil hayvanlar (unicorn), araçlar (araba),
+  reklamsız ve her sezonun FarmPass'i onundur; ona teklif penceresi açılmaz. Mağazada yalnızca mağaza fiyatını
+  bildirdiğinde (satıldığı ülkede) ya da alınmışsa görünür. Test: `FARM_QUICK=33`.
 - **Paketler:** başlangıç paketi, reklamları kaldır, zümrüt ve altın paketleri. Fiyat, mağaza bağlanınca mağazanın
   o oyuncuya gösterdiği fiyattır; o zamana kadar `Balance.Packs` içindeki yer tutucu görünür.
 - **Sıradaki adalar:** satın alınabilecek her **ada** (kendi köprüsüyle ulaşılan arazi; halkası çıkmış olan) alınmadan önce

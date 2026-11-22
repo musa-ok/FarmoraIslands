@@ -486,6 +486,8 @@ public static class Balance
         new Pack { id = "one6", title = "deal_one6", price = "₺94,99", gems = 300, coins = 150000, tickets = 3, deal = true },
         new Pack { id = "endless0", title = "deal_endless0", price = "₺149,99", deal = true },                                                 // a paid card of the endless harvest
         new Pack { id = "endless1", title = "deal_endless1", price = "₺144,99", deal = true },                                                 // a paid card of the endless offer
+        // everything, for good (Core/Paradise.cs); on Google Play only, and only where it is sold (the United States, $99.99)
+        new Pack { id = Paradise.Id, title = "pack_paradise", price = "$99.99", icon = "", once = true, paradise = true },
     };
 
     // ================================================================== new player offer
@@ -635,11 +637,11 @@ public static class Balance
     public static readonly int[] RateLevels = { 6, 12, 20 };
 
     // ================================================================== ads
-    public const float AdGap = 150f;                // seconds of play between two interstitials
+    public const float AdGap = 180f;                // seconds of play between two interstitials (every three minutes)
     public const float AdQuietAfterPurchase = 30f;  // no interstitial for this long after the player bought something
-    /// <summary>0: interstitials come only at natural breaks. Set to a number of seconds (say 150) to also show one
-    /// after that much play without any break, with a 3-second notice first.</summary>
-    public const float AdTimedFallback = 0f;
+    /// <summary>0: interstitials come only at natural breaks. Otherwise one also comes after this much play without any
+    /// break, with a 3-second notice first (so that there is one every three minutes of play).</summary>
+    public const float AdTimedFallback = 180f;
     public const float AdWarn = 3f;                 // the notice before a timed interstitial
     public const int AdFirstAfter = 4;              // and none until this many things were bought
 

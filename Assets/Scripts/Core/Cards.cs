@@ -56,7 +56,7 @@ public static class Cards
     public static bool Start()
     {
         if (Active || D.cardTickets <= 0) return false;
-        D.cardTickets--;
+        if (!Paradise.On) D.cardTickets--;
         D.cardStage = 1; D.cardPot = 0; D.cardWait = false; D.cardLost = false; D.cardUnit = Daily.CoinUnit;
         Deal();
         return true;

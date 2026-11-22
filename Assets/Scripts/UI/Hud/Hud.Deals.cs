@@ -53,7 +53,7 @@ public partial class Hud
         // few minutes, and the piggy bank (while it can be opened) on a clock of its own
         bool calm = g.state == Game.State.Playing && !PopupOpen && !AdShowing && !g.rig.Peeking && Offline.PendingCoins <= 0 && !Tutorial.Guided;
         bool hush = Deals.Quiet(1f);
-        if (g.state != Game.State.Playing || Tutorial.Guided) return;
+        if (g.state != Game.State.Playing || Tutorial.Guided || Paradise.On) return;      // (whoever owns everything is offered nothing)
         dealStartT += 1f;
         if (!dealStartDone) { if (calm && !hush && dealStartT >= Balance.DealChainFirst) StartDealChain(); return; }
         dealRandomT += 1f;

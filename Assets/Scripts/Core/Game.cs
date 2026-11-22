@@ -75,6 +75,7 @@ public class Game : MonoBehaviour
         Tw.Clear();
 
         Save.Load();
+        Paradise.Apply();
         Gfx.Apply();
         Loc.Init(Save.D.lang);
         // listeners (they read the save, so they come after it is loaded)
@@ -234,13 +235,14 @@ public class Game : MonoBehaviour
         return Mathf.CeilToInt(BasePrice(it) * Boosts.CoinMul * Season.PriceMul(it) * Pet.PriceMul);
     }
 
-    public void AddCoins(int n) { Save.D.coins += n; TotalEarned += n; Save.Dirty(); GameEvents.Coins(n); }
+    public void AddCoins(int n) { Save.D.coins += n; TotalEarned += n; if (Paradise.On) Save.D.coins = Paradise.Full; Save.Dirty(); GameEvents.Coins(n); }
     /// <summary>earned: emeralds won by playing, which also fill the piggy bank (not bought ones, the mine's, or the piggy bank's own).</summary>
-    public void AddGems(int n, bool earned = true) { Save.D.gems += n; if (earned) Store.FeedPiggy(n); Save.Dirty(); GameEvents.Gems(n); }
-    public void AddBlocks(int n) { Save.D.blocks += n; Save.Dirty(); }
+    public void AddGems(int n, bool earned = true) { Save.D.gems += n; if (Paradise.On) Save.D.gems = Paradise.Full; else if (earned) Store.FeedPiggy(n); Save.Dirty(); GameEvents.Gems(n); }
+    public void AddBlocks(int n) { Save.D.blocks += n; if (Paradise.On) Save.D.blocks = Paradise.Full; Save.Dirty(); }
 
     public bool Spend(Cur cur, int n)
     {
+        if (Paradise.On) { Paradise.Fill(); if (cur == Cur.Coin) GameEvents.Coins(-n); return true; }       // (spending takes nothing away)
         if (cur == Cur.Coin) { if (Save.D.coins < n) return false; Save.D.coins -= n; }
         else { if (Save.D.blocks < n) return false; Save.D.blocks -= n; }
         Save.Dirty();
@@ -250,6 +252,7 @@ public class Game : MonoBehaviour
 
     public bool SpendGems(int n)
     {
+        if (Paradise.On) { Paradise.Fill(); GameEvents.Gems(-n); return true; }
         if (Save.D.gems < n) return false;
         Save.D.gems -= n; Save.Dirty();
         GameEvents.Gems(-n);
@@ -364,6 +367,7 @@ public class Game : MonoBehaviour
         player.frozen = rig.Peeking;
         if (state != State.Intro) Boosts.Tick(RealDt);
         Ads.Tick(dt);
+        Gfx.Watch();
         // without a connection the game waits (unless the offline pack was bought)
         netT -= RealDt;
         if (netT <= 0) { netT = 1f; hud.ShowNoNet(state != State.Intro && !Net.MayPlay); }

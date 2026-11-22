@@ -313,9 +313,9 @@ public partial class Hud : MonoBehaviour
         // currencies
         shownCoins = Mathf.Abs(shownCoins - Save.D.coins) < 1f ? Save.D.coins : Mathf.Lerp(shownCoins, Save.D.coins, 1 - Mathf.Exp(-14f * dt));
         int sc = Mathf.RoundToInt(shownCoins);
-        if (sc != lastCoins) { if (lastCoins >= 0 && sc > lastCoins) Bump(coinIcon); lastCoins = sc; coinT.text = Loc.Num(sc); }
-        if (Save.D.gems != lastGems) { if (lastGems >= 0) Bump(gemIcon); lastGems = Save.D.gems; gemT.text = lastGems.ToString(); }
-        if (Save.D.blocks != lastBlocks) { if (lastBlocks >= 0) Bump(blockIcon); lastBlocks = Save.D.blocks; blockT.text = lastBlocks.ToString(); }
+        if (sc != lastCoins) { if (lastCoins >= 0 && sc > lastCoins) Bump(coinIcon); lastCoins = sc; coinT.text = Paradise.On ? "∞" : Loc.Num(sc); }
+        if (Save.D.gems != lastGems) { if (lastGems >= 0) Bump(gemIcon); lastGems = Save.D.gems; gemT.text = Paradise.On ? "∞" : lastGems.ToString(); }
+        if (Save.D.blocks != lastBlocks) { if (lastBlocks >= 0) Bump(blockIcon); lastBlocks = Save.D.blocks; blockT.text = Paradise.On ? "∞" : lastBlocks.ToString(); }
 
         // joystick
         bool showJoy = InputCtl.Held && g.state == Game.State.Playing;

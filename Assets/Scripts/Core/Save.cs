@@ -101,7 +101,9 @@ public class SaveData
     public bool notify = true, notifyAsked;             // reminders while the game is closed; whether the system was asked for permission
     public bool rated; public int rateAsked;            // the store page was opened; how many of Balance.RateLevels already asked
     public int lang = -1;
-    public int gfx = -1;                                // graphics: 0 low, 1 medium, 2 high; -1 = chosen for the device
+    public int gfx = -1;                                // graphics: 0 low, 1 medium, 2 high; -1 = automatic (gfxAuto)
+    public int gfxAuto = 2;                             // the automatic level: high at first, lowered by Gfx.Watch if the phone cannot keep up
+    public bool gfxPicked;                              // the player chose a level in Settings
     public List<string> promoCodes = new List<string>(); // promo codes already used
     public float px = 3.2f, pz = 2.6f;
 }
@@ -189,7 +191,7 @@ public static class Save
                 json = PlayerPrefs.GetString(old, "");
                 if (!string.IsNullOrEmpty(json)) { from = old; break; }
             }
-        if (string.IsNullOrEmpty(json)) { D.firstSeen = Offline.Now; D.gfx = 0; return; }     // a new player starts on low graphics
+        if (string.IsNullOrEmpty(json)) { D.firstSeen = Offline.Now; return; }     // (a new player starts on the automatic graphics: high)
         bool migrated;
         var d = Parse(json, out migrated);
         if (d == null)
@@ -201,6 +203,8 @@ public static class Save
         D = d;
         Fit();
         if (D.firstSeen <= 0) { D.firstSeen = Offline.Now; dirty = true; }
+        // builds 45 and 46 (from 14 November 2026) started new players on low as though they had picked it: they get the automatic choice
+        if (D.gfx == 0 && !D.gfxPicked && D.firstSeen >= 1794614400L) { D.gfx = -1; dirty = true; }
         if (migrated || from != null)
         {
             // keep the save as it was before converting, then write it under the permanent key

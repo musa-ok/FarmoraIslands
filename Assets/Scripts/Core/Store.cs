@@ -17,6 +17,7 @@ public class Pack
     public int boosts;          // this many of each kind of boost
     public int vehicle = -1;    // a vehicle that comes with it
     public string badge;        // a ribbon over its card in the store ("most popular", ...), or null
+    public bool paradise;       // "Unlimited Resource Paradise": everything, and purses that never run out (Paradise)
 }
 
 /// <summary>
@@ -59,7 +60,7 @@ public static class Store
     public enum Fail { NotReady, Cancelled, Deferred, Failed }
     /// <summary>Why the last purchase did not go through (the store backend tells it; the HUD words its message after it).</summary>
     public static Fail LastFail;
-    public static bool Owned(Pack p) { return p.season ? Season.HasPass : p.once && (Save.D.packs.Contains(p.id) || (p.vehicle >= 0 && Save.D.vehicles.Contains(p.vehicle))); }      // (a car bought with emeralds before it was sold for money stays owned)
+    public static bool Owned(Pack p) { return p.season ? Season.HasPass : p.once && (Paradise.On || Save.D.packs.Contains(p.id) || (p.vehicle >= 0 && Save.D.vehicles.Contains(p.vehicle))); }      // (a car bought with emeralds before it was sold for money stays owned)
     public static Pack Find(string id) { foreach (var p in Packs) if (p.id == id) return p; return null; }
     static bool busy;
 
@@ -107,6 +108,7 @@ public static class Store
                     n++;
                 }
             if (n > 0) Save.Dirty();
+            Paradise.Apply();
             done(n);
         });
     }
@@ -133,6 +135,7 @@ public static class Store
         if (p.deal) Deals.Bought(p);
         if (p.vehicle >= 0) { if (!Save.D.vehicles.Contains(p.vehicle)) Save.D.vehicles.Add(p.vehicle); if (g.player != null) g.player.SetVehicle(p.vehicle); }
         if (p.once && !Save.D.packs.Contains(p.id)) Save.D.packs.Add(p.id);
+        if (p.paradise) { Paradise.Apply(); if (g.player != null) g.player.SetVehicle(Balance.VehicleCost.Length - 1); }
         if (p.id == "starter_offer" && !Save.D.packs.Contains("starter")) Save.D.packs.Add("starter");       // the offer IS the starter pack
         Save.Dirty();
         GameEvents.Pack(p.id);
