@@ -13,7 +13,7 @@ public static class BuildTools
     const string BundleId = "com.nexusys.farmland";
     const string IosBundleId = "com.nexvory.farmora";        // the App Store app lives in another team (a partner developer's), where the old id is not free
     const string IconPath = "Assets/Icon/AppIcon.png";
-    const int BuildNumber = 47;
+    const int BuildNumber = 48;
     const string IosTeamId = "XXXXXXXXXX";      // Apple developer team used for signing the Xcode project
     const string PostFxPath = "Assets/Resources/PostFx.asset";
 

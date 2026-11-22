@@ -18,6 +18,7 @@ public class Pack
     public int vehicle = -1;    // a vehicle that comes with it
     public string badge;        // a ribbon over its card in the store ("most popular", ...), or null
     public bool paradise;       // "Unlimited Resource Paradise": everything, and purses that never run out (Paradise)
+    public bool sub;            // a subscription the store renews every month until it is cancelled (the FarmPass)
 }
 
 /// <summary>
@@ -68,7 +69,7 @@ public static class Store
     public static string PriceText(Pack p)
     {
         string s = Services.Store != null ? Services.Store.PriceOf(p.id) : null;
-        return string.IsNullOrEmpty(s) ? p.price : s;
+        return (string.IsNullOrEmpty(s) ? p.price : s) + (p.sub ? Loc.T("per_month") : "");
     }
 
     /// <summary>Starts a purchase. The pack is granted only when the store confirms it; done(false) otherwise.</summary>
@@ -99,6 +100,7 @@ public static class Store
             if (ids != null)
                 foreach (var p in Packs)
                 {
+                    if (p.sub && Array.IndexOf(ids, p.id) >= 0) { if (!Season.Subscribed) n++; Season.GivePass(); continue; }
                     if (!p.once || Owned(p) || Array.IndexOf(ids, p.id) < 0) continue;
                     if (p.costume >= 0 && !Save.D.costumes.Contains(p.costume)) Save.D.costumes.Add(p.costume);
                     if (p.noAds) Save.D.noAds = true;

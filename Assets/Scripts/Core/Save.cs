@@ -72,6 +72,8 @@ public class SaveData
     public int costumeDraws;                            // costume draws since the last legendary one (the next is certain after Balance.CostumePity)
     public int chickens = 1, ducks = 1, cows = 1, geese = 1, salmon = 1, sheep = 1;
     public bool fowlWorker, fishWorker, henWorker, bakeryWorker, sheepWorker;
+    public bool beeWorker;                              // the bee garden's keeper (carries the honeycombs to the barn)
+    public bool baker;                                  // the bakery's baker (fetches flour from the mill / the barn and puts it in)
     public bool beekeeper;                              // (from older versions: the lavender island's hives are gone)
     public bool noAds;
     public long lastSeen;                               // unix seconds when the game was last running (offline earnings)
@@ -83,6 +85,7 @@ public class SaveData
     public bool offerSeen;                              // the offer window has been shown once
     public int prestige;                                // how many times the farm was started over
     public int seasonId = -1, seasonXp, seasonFree, seasonPaid; public bool seasonPass;     // the season it counts for, points, tiers already collected on each track
+    public long passSubUntil;   // the FarmPass subscription counts as running until then (unix seconds; the store is asked again at every start)
     public List<int> pets = new List<int>();            // owned pets (0 dog, 1 cat)
     public int pet = -1;                                // the one that is out with the farmer, -1 = none
     public List<int> vehicles = new List<int>();        // owned vehicles

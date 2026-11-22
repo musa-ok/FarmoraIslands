@@ -238,6 +238,7 @@ public static class Balance
     public const float HoneycombSeconds = 300f;
     public const int HoneycombRack = 3, BeeHiveCount = 3;      // combs a hive keeps; hives the tree can carry
     public static readonly int[] BeeHiveCost = { 6000, 14000, 30000 };
+    public const int BeeWorkerCost = 12000;                     // the beekeeper: carries the combs from the rack to the barn
     public const int BeeIslandCost = 11000;
 
 
@@ -316,7 +317,7 @@ public static class Balance
     public static int SiloUpgradeCost(int lvl) { return Curve(7000f, 2.4f, lvl); }
 
     // the bakery is the end of the wheat chain: wheat -> flour (mill) -> dough (kneaded here) -> bread (baked here); bread is all it bakes
-    public const int BakeryMaxLevel = 2, BakeryWorkerCost = 75000;
+    public const int BakeryMaxLevel = 2, BakeryWorkerCost = 75000, BakerCost = 50000;
     public const float KneadTime = 1.5f;            // seconds to turn one flour into one dough
     public const int DoughCap = 6;                  // dough waiting for the oven
     /// <summary>How much flour the bakery holds, by its level (it grows with every upgrade, like a factory's stock).</summary>
@@ -396,19 +397,19 @@ public static class Balance
     // ================================================================== daily quests
     public const int QuestCount = 3;
     /// <summary>What a quest asks for, scaled to how far the farm has come. Sized to take a good part of a play session:
-    /// measured with the play-through bot, smaller targets were all done within the first two minutes.</summary>
+    /// measured with the play-through bot, smaller targets were all done within the first two minutes. Made about a third harder in build 48.</summary>
     public static int QuestTarget(Stat s, int unlocked, int level)
     {
         switch (s)
         {
-            case Stat.Harvested: return Round10(150 + 40 * unlocked);
-            case Stat.Sold: return Round10(120 + 30 * unlocked);
-            case Stat.Earned: return Mathf.RoundToInt(40 * CoinUnit(unlocked) / 100f) * 100;
-            case Stat.Produced: return Mathf.RoundToInt((20 + 5 * unlocked) / 5f) * 5;
-            case Stat.Fish: return Mathf.Min(12, 5 + level / 4);
-            case Stat.Fruit: return Round10(20 + 2 * level);
-            case Stat.Orders: return Mathf.Min(6, 3 + level / 10);
-            default: return 3;                      // purchases
+            case Stat.Harvested: return Round10(200 + 52 * unlocked);
+            case Stat.Sold: return Round10(160 + 40 * unlocked);
+            case Stat.Earned: return Mathf.RoundToInt(52 * CoinUnit(unlocked) / 100f) * 100;
+            case Stat.Produced: return Mathf.RoundToInt((26 + 7 * unlocked) / 5f) * 5;
+            case Stat.Fish: return Mathf.Min(15, 6 + level / 4);
+            case Stat.Fruit: return Round10(26 + 3 * level);
+            case Stat.Orders: return Mathf.Min(8, 4 + level / 10);
+            default: return 4;                      // purchases
         }
     }
     public static int QuestCoins(int unlocked) { return Round10(1f * CoinUnit(unlocked)); }
@@ -448,8 +449,9 @@ public static class Balance
         new Pack { id = "starter", title = "pack_starter", price = "₺99,99", icon = "gift", gems = 300, coins = 20000, costume = 5, once = true },
         // the same pack at half price, offered only in a new player's first two days (never listed in the store)
         new Pack { id = "starter_offer", title = "pack_starter", price = "₺49,99", icon = "gift", gems = 300, coins = 20000, costume = 5, once = true, hidden = true },
-        // the season pass: bought anew every season (never listed in the store: it is sold in the season window)
-        new Pack { id = "season", title = "pack_season", price = "₺249,99", icon = "", season = true, hidden = true },
+        // the FarmPass: a monthly subscription, renewed by the store until the player cancels it (sold in the season window and the store).
+        // (Until build 47 it was a one-time "season" product, bought anew every season.)
+        new Pack { id = "farmpass", title = "pack_season", price = "₺249,99", icon = "", season = true, sub = true, hidden = true },
         new Pack { id = "noads", title = "pack_noads", price = "₺49,99", icon = "", noAds = true, once = true },     // no ads, and the game may be played without a connection
         new Pack { id = "gems1", title = "pack_gems", price = "₺59,99", icon = "gem", gems = 100 },
         new Pack { id = "gems2", title = "pack_gems", price = "₺249,99", icon = "gem", gems = 550 },
@@ -499,7 +501,9 @@ public static class Balance
     // A season lasts SeasonDays. Every XP earned is also a season point; every SeasonXpPerTier points open a tier.
     // Each tier has a free reward and one for holders of the pass. Rewards are { kind, amount } like the calendar's:
     // 0 coins (x CoinUnit), 1 emeralds, 2 a boost (which Boost), 3 a chest (which ChestKind).
-    public const int SeasonDays = 28, SeasonTiers = 20, SeasonXpPerTier = 250;
+    public const int SeasonDays = 28, SeasonTiers = 50, SeasonXpPerTier = 400;
+    /// <summary>How long the FarmPass subscription counts as running after the store last said it is (offline play).</summary>
+    public const long PassSubHold = 7L * 86400L;
     /// <summary>The season that was running when the game came out: it is shown as "Season 1" and the count goes on from
     /// there. (Seasons are 28-day stretches of the calendar, counted from 1970; this is the number of the one in October 2026.)</summary>
     public const int SeasonFirst = 740;
@@ -595,10 +599,18 @@ public static class Balance
         new[] { 1, 4 }, new[] { 2, (int)Boost.Production }, new[] { 3, (int)ChestKind.Silver },
     };
     public const int MaxAdSpins = 5, MaxFreeGems = 3, FreeGemAmount = 2;
-    /// <summary>The eight wheel slices, clockwise from the top: emeralds, or coins as a multiple of CoinUnit, and how likely each is.</summary>
-    public static readonly int[] WheelGems = { 0, 1, 0, 3, 0, 5, 0, 12 };
-    public static readonly int[] WheelCoinMul = { 1, 0, 2, 0, 3, 0, 6, 0 };
-    public static readonly int[] WheelWeight = { 22, 16, 18, 12, 12, 8, 9, 3 };
+    /// <summary>The sixteen slices of the lucky wheel, clockwise from the top: { kind, amount, weight }. Kinds as the
+    /// calendar's (0 coins, amount x CoinUnit; 1 emeralds; 2 a boost, amount = which Boost; 3 a chest, amount = which
+    /// ChestKind) and 4 lucky-card tickets. The weight is how likely it is (out of their sum, 100).
+    /// On average a turn gives about 1 emerald and 1.3 CoinUnit (the eight-slice wheel before build 48: 1.3 and 1.5),
+    /// and now and then a boost, a chest or a ticket; slice 0 is the jackpot.</summary>
+    public static readonly int[][] WheelSlices =
+    {
+        new[] { 1, 25, 1 }, new[] { 0, 2, 11 }, new[] { 1, 1, 10 }, new[] { 0, 3, 9 },
+        new[] { 2, (int)Boost.Production, 4 }, new[] { 0, 1, 10 }, new[] { 1, 2, 8 }, new[] { 3, (int)ChestKind.Wood, 4 },
+        new[] { 0, 5, 6 }, new[] { 1, 1, 10 }, new[] { 0, 2, 9 }, new[] { 2, (int)Boost.Coins, 4 },
+        new[] { 1, 5, 3 }, new[] { 0, 10, 2 }, new[] { 4, 1, 4 }, new[] { 1, 3, 5 },
+    };
 
     // ================================================================== boosts
     /// <summary>How long one boost lasts, by Boost (coins 30 min, production 15 min, workers 20 min). Time only runs while playing.</summary>

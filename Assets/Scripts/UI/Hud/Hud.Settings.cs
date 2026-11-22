@@ -103,7 +103,7 @@ public partial class Hud
             if (r != Promo.Result.Ok) { Sfx.Error(); Toast(Loc.T(r == Promo.Result.Used ? "promo_used" : "promo_bad")); return; }
             Sfx.Unlock(); Haptics.Success();
             Fx.Confetti(Game.I.player.Chest + Vector3.up, 40);
-            Toast("+" + Loc.Num(Promo.LastGems) + " " + Loc.T("gems_word"));
+            Toast(Promo.LastParadise ? Loc.T("pack_paradise") : "+" + Loc.Num(Promo.LastGems) + " " + Loc.T("gems_word"));
             Close();
         }, out f);
         UIKit.Label("t", f, Loc.T("promo_use"), 50, Color.white, TextAnchor.MiddleCenter, new Vector2(0, 2), new Vector2(500, 64));

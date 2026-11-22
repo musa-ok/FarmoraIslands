@@ -54,10 +54,14 @@ Editörde fare ile sürükleyerek ya da WASD ile yürünür; Space ağaç sallam
   çantaya getirir, bir seferde 5) ve **kedi** (150 zümrüt; daha hızlı, 3 taşır, yerdeki zümrüt ve nalları da toplar).
   Evcil hayvan çiftçiyi her yere takip eder ve yanındayken kalıcı bir etkisi de vardır: köpek +%10 yürüme hızı, kedi
   +%5 satış fiyatı (`PetWalkBonus`, `PetPriceBonus`). Kod: `World/Pet.cs`; sayılar: `Balance.PetCost`, `PetSpeed`, `PetCarry`.
-- **Sezon bileti (soldaki yıldız butonu):** bir sezon 28 gün sürer; kazanılan her XP aynı zamanda sezon puanıdır, her
-  250 puan bir kademe açar (20 kademe). Her kademenin ücretsiz ödülü ve bilet sahipleri için ikinci bir ödülü vardır
-  (altın, zümrüt, güçlendirme, sandık). **Sezon Bileti ₺149,99**, her sezon yeniden alınır. Sezon bitince puanlar
-  sıfırlanır. Ayrıca her hafta bir **haftanın ürünü** %50 pahalıya satılır. Kod: `Core/Season.cs`, `Hud.Season.cs`.
+- **Sezon bileti / FarmPass (soldaki yıldız butonu):** bir sezon 28 gün sürer; kazanılan her XP aynı zamanda sezon puanıdır, her
+  400 puan bir kademe açar (50 kademe; build 48'e kadar 20 × 250). Her kademenin ücretsiz ödülü ve FarmPass sahipleri için ikinci bir ödülü vardır
+  (altın, zümrüt, güçlendirme, sandık). **FarmPass aylık abonelik, ₺249,99 / ay** (Play ürünü `farmpass`, temel plan `monthly`,
+  `Store/IAP/create_play_sub.py`; ABD $4,99): oyuncu iptal edene kadar her ay yenilenir, abonelik sürdükçe her sezonun FarmPass
+  ödülleri açıktır. Oyun her açılışta mağazaya aboneliğin sürüp sürmediğini sorar (`IapStore.CheckSubs`); cevap "sürüyor" ise
+  7 gün daha sayılır (çevrimdışı oyun için), "bitti" ise hemen kapanır (`Save.passSubUntil`). Pencerede abonelik şartları yazar;
+  abone olana Android'de "Aboneliği yönet" butonu Play abonelik sayfasını açar. Eski tek seferlik `season` ürünü artık satılmaz
+  (onu bu sezon alanın bileti sezon sonuna kadar geçerli). Sezon bitince puanlar sıfırlanır. Ayrıca her hafta bir **haftanın ürünü** %50 pahalıya satılır. Kod: `Core/Season.cs`, `Hud.Season.cs`.
 - **Yeniden doğuş (Ayarlar'da):** 30. seviyeden itibaren çiftlik baştan başlatılabilir: altınlar, araziler, çalışanlar
   ve yükseltmeler sıfırlanır; zümrütler, evcil hayvanlar, kostümler, araçlar, koleksiyon ve satın alınanlar kalır.
   Karşılığında her şey kalıcı olarak %10 pahalıya satılır (en çok 10 kez, +%100) ve 50 zümrüt verilir.
@@ -129,6 +133,14 @@ Editörde fare ile sürükleyerek ya da WASD ile yürünür; Space ağaç sallam
   ağacın yanındaki rafta, kovan başına bir sütunda birikir. Rafın yanında durunca çantaya gelir (tanesi 300 altın).
   Sayaç gerçek saatle işler ve kaydedilir, yani oyun kapalıyken de birikir. Sayılar: `Balance.HoneycombSeconds`,
   `HoneycombRack`, `BeeHiveCost`.
+  **Arıcı (build 48):** aynı pencerede 12.000 altına işe alınır (`Balance.BeeWorkerCost`, `Save.D.beeWorker`). Bal sarısı
+  gömlekli, hasır şapkalı bir çiftlik işçisi (`BeeTree.KeeperLook`, `Carrier.tree`): bir kovan dolunca ya da rafta 3 petek
+  birikince raftan petekleri alır (`BeeTree.TakeComb`) ve ambara taşır, boşken bahçede dolaşır. Yeniden doğuşta gider.
+  Test: `FARM_QUICK=17` (yarım dakikada raftaki 6 petek ambara).
+- **Fırıncı (build 48, `World/Wheat/Baker.cs`):** fırın penceresinde 50.000 altına işe alınır (`Balance.BakerCost`, `Save.D.baker`).
+  Aşçı şapkalı. Fırında en az 3 un yeri açılınca (ya da un bitince) değirmenin rafından, raf boşsa ambardan unu alır, fırına
+  taşıyıp koyar; fırın da kendiliğinden hamur yapıp ekmeği pişirir (ekmeği ambara taşıyan eski "Çiftlik İşçisi" ayrıdır).
+  Test: `FARM_QUICK=35` (değirmenden 12, ambardan 6 un; raf 12 ekmekle doldu).
 - **Ambar:** 9 seviye, kapasite 60'tan 5000'e çıkar; her yükseltmede ahır ve ambar binası da değişir (taş temel, yüksek duvar, kiremit çatı, fener,
   bayraklar, altın süsler).
 - **Buğday zinciri (buğday → un → hamur → ekmek):** buğday çiftliği ayrı satın alınır; panelden satın alınca ada
@@ -172,7 +184,8 @@ Editörde fare ile sürükleyerek ya da WASD ile yürünür; Space ağaç sallam
     ister ve 1,8 kat öder; ÖZEL sipariş 1,2 kat altın ve zümrüt verir. Teslim edilen ya da reddedilen (✕) siparişin
     yerine 90 saniye sonra yenisi gelir; reklamla hemen gelir. Buğday da sipariş edilebilir (marketin 1,5 katı, tanesi 30 altından başlar).
   - **Günlük görevler:** her gün üç görev (hasat, satış, kazanç, üretim, balık, meyve, sipariş, satın alma);
-    hedefler çiftliğin büyüklüğüne göre ölçeklenir. Her biri altın + 2 zümrüt + 50 XP, üçü bitince 10 zümrüt.
+    hedefler çiftliğin büyüklüğüne göre ölçeklenir (build 48'de yaklaşık üçte bir zorlaştı: 3 tarla, 10. seviyede 360 hasat,
+    280 satış, 5 sipariş). Her biri altın + 2 zümrüt + 50 XP, üçü bitince 10 zümrüt.
     Gece yarısı yenilenir. Yeni kurulan çiftlikte görevler gün içinde tamamlanarak üçe çıkar.
   - **Başarımlar:** on uzun vadeli hedef, her biri dört basamak (2 / 5 / 10 / 20 zümrüt): Hasatçı, Tüccar, Zengin,
     Kaşif, Üretici, Bahçıvan, Balıkçı, Kurye, Yatırımcı, Usta.
@@ -318,7 +331,8 @@ Yukarıdaki maliyet ve ölçüm satırlarından sonra değişenler (bunlar geçe
     - Ortam gölgesi (SSAO) sahneyi derinlik ve normal için bir kez daha çizer ve ekranı bulanıklaştırır; telefonda en pahalı
       kısımdı ve eskiden her seviyede açıktı. Gölge haritası çözünürlüğü ve SSAO yalnızca derlenmiş oyunda değişir (editörde açık kalır).
   - **Promo Kod** (`Core/Promo.cs`). `FARM50` oyuncu başına bir kez 50 zümrüt verir. (Test için yazılan sınırsız zümrüt kodu
-    mağazaya gitmeden kaldırıldı.)
+    mağazaya gitmeden kaldırıldı.) Build 48'den itibaren gizli bir kod **Sınırsız Kaynak Cenneti**'ni bedava açar; oyunda yalnızca
+    kodun SHA-256'sı durur, kodun kendisi `~/Keys/FarmoraIslands/promo.txt` içindedir (git'e girmez). Test: `FARM_QUICK=33 FARM_PROMO=<kod>`.
   - "Puan ver" artık "Çiftliğini seviyor musun?" penceresini açar. Pencerede **Yorum Gönder** butonu destek adresine e-posta açar.
 - **Analitik (GameAnalytics, `Core/GaAnalytics.cs`):** telefonlarda oyunun olayları GameAnalytics'e gider.
   - Oturum, geri dönüş oranı (1., 7., 30. gün) ve oynama süresini GameAnalytics kendisi ölçer.
@@ -344,6 +358,20 @@ Yukarıdaki maliyet ve ölçüm satırlarından sonra değişenler (bunlar geçe
     altın, kostümler turkuaz, güçlendirmeler turuncu. Bu pencerelerin çerçevesi, kurdele başlığı (iki ucunda yıldız), üstten renk
     geçişi, kenarlardaki konfeti ve arkada dönen ışınlar o renkte. Satırlar (`Hud.Row`) da açık tonunu alır.
   - Yükseltme kartları dal renginde, sandık kartları türünün renginde, takvim günleri ayrı açık renklerde.
+  - **Şans çarkı (build 48, `Hud.BuildWheel`):** gösteri tarzı: gökyüzü, bulutlar ve dönen ışık önünde yeşil tepe, kırmızı
+    sahne üstünde **16 dilimli** çark (`UIKit.MakeWheel`, `Balance.WheelSlices`: altın, zümrüt, 25 zümrütlük büyük ödül,
+    güçlendirme, tahta sandık, şans kartı bileti), altın çerçevede yanıp sönen 32 ampul, her dilimde sallanan ibre. Kazanılan
+    dilim büyür, ibreden yıldızlar saçılır, ödülü yağar. Ortalama bir çevirme ~0,9 zümrüt + 1,3 CoinUnit (+ ara sıra
+    güçlendirme/sandık/bilet).
+  - **Günlük ödül takvimi (build 48):** her gün renkli bir kart, üstünde günün bandı, ödül yumuşak bir ışık içinde; bugünün kartı
+    altın ışıkla nefes alır, alınanlara yeşil onay mührü basılır, 7. gün iki kat geniş "BÜYÜK ÖDÜL". Butonlar parlak hap butonlar.
+    Son hali (`Hud.BuildRewards` / `BuildDaily`): pencerenin üstünde üç altın yıldızlı ahşap "Günlük Ödüller" tabelası, kenarlardan
+    sarkan çiçekli sarmaşıklar, turuncu/mor sekmeler; günler altın çerçeveli renkli kartlarda (üstte ahşap "Gün N" etiketi, ortada
+    ödül, altta beyaz yazı "+100 Altın"), alınanlarda büyük yeşil tik, 7. gün uzun kırmızı "GÜN 7 - BÜYÜK ÖDÜL" kartı; yeşil **AL**,
+    klaket simgeli mavi **2 Katı Al!**. Test: `FARM_QUICK=34`.
+  - **Tekrar Hoş Geldin (çevrimdışı kazanç, build 48, `Hud.OpenOffline`):** kart yok; kararan çiftliğin üstünde "FARMORA", sarmaşıklı
+    ahşap tabela, ışık içinde el sallayan çiftçi, "Süre: 29 dakika", konfeti ve uçuşan paralar arasında altın dolu sandık, kocaman
+    "+119 ALTIN", yeşil **AL** ve "Oynat ▶ / 2x" etiketli mavi **2 Katı Al!**. Test: `FARM_QUICK=34`.
   - **"Çiftliğini seviyor musun?"** ve **başlangıç teklifi** artık gösterişli pencerede (`OpenShow`):
     - Puan penceresinde el sallayan çiftçi, sırayla beliren 5 yıldız, altın "Puan ver", yeşil "Yorum Gönder", "Belki sonra" ve
       "Asla" (oyun bir daha kendiliğinden sormaz) var. Puan verene ödül yok: Google Play ve App Store bunu yasaklıyor.
@@ -360,7 +388,7 @@ SON DAKİKALAR!** yazar (`Hud.UrgentNote`; her zaman gerçek süre, sahte aciliy
 3. seviyeden itibaren) ve **Kumbara** (açılabilecek kadar dolunca) zincirde **günde bir kez** en başta çıkar ve Fırsatlar listesinde durur
 (`Deals.NoAdsDue / PiggyDue`, `Save.D.dNoAdsDay / dPiggyDay`). Ödüller de azaldı: seviye zümrüdü yalnız her 5. seviyede 3, özel sipariş
 %8 ve en çok 2 zümrüt, görev bonusu 3, başarımlar 1/2/4/8, gemi 1, takvim (2x altın, 3 ve 4 zümrüt, tahta ve gümüş sandık), çark
-zümrütü 1/3/5/12, reklamla zümrüt 3x2, sandıklar yaklaşık yarıya, yerde zümrüt 150–240 saniyede bir (aynı anda en çok 1), at nalı
+zümrütü 1/2/3/5 ve 25 (build 48'de 16 dilim), reklamla zümrüt 3x2, sandıklar yaklaşık yarıya, yerde zümrüt 150–240 saniyede bir (aynı anda en çok 1), at nalı
 altını %5, zümrüt madeni saatte 6; kumbara kazanılan her zümrüt için 5 biriktirir (eskiden 3), böylece dolma süresi aynı kalır.
 
 
@@ -409,8 +437,13 @@ Oyun internet ister. İnternet yoksa ve oyuncu **Reklamsız + Çevrimdışı** p
   almaktan ucuzdur. Mağaza ürün kimlikleri: `bundle1`, `bundle2`, `bundle3` (toplam 15 ürün oldu).
 - **FarmPass (eski adıyla sezon bileti; `Hud.Season.cs`):** adı her dilde FarmPass. Amblemi (`Hud.PassEmblem`: altın çerçeveli turuncu
   madalya, beyaz yıldız, iki yaprak, büyük boyda "PASS" kurdelesi) pencerede, ekrandaki butonda, satın alma butonunda ve mağaza kartında
-  durur. Kademe listesi artık **kaydırmalı**: 20 kademenin hepsi listededir, pencere alınacak ilk kademede açılır, önceki (alınmış)
+  durur. Kademe listesi artık **kaydırmalı**: bütün kademeler listededir, pencere alınacak ilk kademede açılır, önceki (alınmış)
   kademelere yukarı kaydırarak bakılır.
+  **Build 48 görünümü (`Hud.BuildSeason`, `PassCard`):** yapraklı ahşap "FARM PASS" tabelası, "SEZON N" ve kalan gün, yıldızlı
+  ilerleme çubuğu, gökkuşağı uçlu "Haftanın ürünü" şeridi; altta mavi ÜCRETSİZ ve turuncu FARMPASS yarıları, ortada mavi-turuncu
+  şerit üstünde altın "Seviye N" madalyaları; kartlarda ödül resmi ve adı ("50 Altın"), alınanlarda yeşil tik, alınabilirler
+  parlar, FarmPass yokken turuncu kartlarda kilit ve madalyadan karta zincir. Altta yapraklı yeşil "AL (n)" ve iki satırlı altın
+  "₺249,99 / ay · FarmPass" butonu.
 
 - **Halkalar:** bir binanın tam pencereli halkası (çiftlik, fabrika, arı ağacı, maden, liman, kulübe) pencereyi ancak oyuncu içinde
   **durunca** açar (`Hud.RingStand` = 0,3 sn, `Player.stillFor`); içinden yürüyüp ya da arabayla geçince bir şey açılmaz.
@@ -617,7 +650,7 @@ bekleyenler:
 | `com.nexvory.farmora.noads` | Tüketilmeyen | ₺349,99 |
 | `com.nexvory.farmora.unicorn` | Tüketilmeyen | ₺199,99 |
 | `com.nexvory.farmora.car` | Tüketilmeyen | ₺249,99 |
-| `com.nexvory.farmora.season` | Tüketilen | ₺249,99 |
+| `com.nexvory.farmora.season` | Tüketilen | ₺249,99 (oyun artık Play'deki `farmpass` aboneliğini satar; App Store'da abonelik yok) |
 | `com.nexvory.farmora.gems1` / `gems2` / `gems3` / `gems4` | Tüketilen | ₺59,99 / ₺249,99 / ₺499,99 / ₺899,99 |
 | `com.nexvory.farmora.coins1` / `coins2` | Tüketilen | ₺39,99 / ₺179,99 |
 | `com.nexvory.farmora.piggy` | Tüketilen | ₺119,99 |

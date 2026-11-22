@@ -4,7 +4,8 @@ using UnityEngine;
 /// <summary>
 /// The season pass. A season lasts Balance.SeasonDays; every XP the player earns is also a season point, and every
 /// Balance.SeasonXpPerTier points open a tier with a free reward and one for holders of the pass. When a season is
-/// over the next one starts from nothing (what was not collected is lost, and the pass is bought anew).
+/// over the next one starts from nothing (what was not collected is lost). The pass is a monthly subscription (FarmPass):
+/// it counts while the store says it is running, through every season.
 /// Each week also has a "thing of the week": one product the farm makes sells for more.
 /// </summary>
 public static class Season
@@ -12,7 +13,9 @@ public static class Season
     public static int Now => (int)(Offline.Now / 86400L / Balance.SeasonDays);
     public static int Number => Mathf.Max(1, Now - Balance.SeasonFirst + 1);      // the number to show: 1 for the season the game came out in
     public static int DaysLeft => Balance.SeasonDays - (int)(Offline.Now / 86400L % Balance.SeasonDays);
-    public static bool HasPass => (Save.D.seasonId == Now && Save.D.seasonPass) || Paradise.On;
+    public static bool HasPass => (Save.D.seasonId == Now && Save.D.seasonPass) || Subscribed || Paradise.On;
+    /// <summary>The FarmPass subscription is running (as far as the store last said).</summary>
+    public static bool Subscribed => Save.D.passSubUntil > Offline.Now;
     /// <summary>Tiers opened so far.</summary>
     public static int Tier => Mathf.Min(Balance.SeasonTiers, Save.D.seasonXp / Balance.SeasonXpPerTier);
     public static float TierFraction => Tier >= Balance.SeasonTiers ? 1f : (Save.D.seasonXp % Balance.SeasonXpPerTier) / (float)Balance.SeasonXpPerTier;
@@ -35,7 +38,10 @@ public static class Season
         Save.Dirty();
     }
 
-    public static void GivePass() { Refresh(); Save.D.seasonPass = true; Save.Dirty(); }
+    /// <summary>The FarmPass was bought (or the store says the subscription is running): it counts for PassSubHold from now.</summary>
+    public static void GivePass() { Refresh(); Save.D.passSubUntil = System.Math.Max(Save.D.passSubUntil, Offline.Now + Balance.PassSubHold); Save.Dirty(); }
+    /// <summary>The store said the subscription has ended (cancelled and its last month over, or refunded).</summary>
+    public static void SubEnded() { if (Save.D.passSubUntil == 0) return; Save.D.passSubUntil = 0; Save.Dirty(); }
 
     static void Give(int[] r)
     {

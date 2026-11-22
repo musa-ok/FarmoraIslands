@@ -573,6 +573,47 @@ public partial class AutoShot : MonoBehaviour
             }
             Quit(); yield break;
         }
+        if (Environment.GetEnvironmentVariable("FARM_QUICK") == "35")
+        {
+            // the baker: fetches flour from the mill's shelf (then the barn) and puts it in the bakery
+            yield return Wait(3.2f); g.hud.Close();
+            g.AddCoins(200000); g.world.UnlockAll(); yield return Wait(1f); g.hud.Close();
+            var kb = g.world.bakery; Factory kmill = null;
+            foreach (var kf in g.world.factories) if (kf.index == Balance.Mill) kmill = kf;
+            Save.D.bakeryFlour = 0; Save.D.bakeryDough = 0;
+            for (int k = 0; k < 6; k++) Save.D.store.Add((int)Item.Flour);
+            if (kmill != null) kmill.shelf.Fill();
+            int kShelf0 = kmill != null ? kmill.shelf.Count : -1, kBarn0 = Barn.CountOf(Item.Flour);
+            Teleport(kb.ringPos.x, kb.ringPos.z); yield return Wait(1.2f); yield return Shot("bakery_panel");
+            var kwin = g.hud.transform.Find("safe/popups/popup_bakery/win");
+            Transform kbtn = null; if (kwin != null) foreach (var kB in kwin.GetComponentsInChildren<UnityEngine.UI.Button>()) if (kB.transform.parent.name == "row") kbtn = kB.transform;
+            int kc = Save.D.coins;
+            if (kbtn != null) kbtn.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+            yield return Wait(0.8f); yield return Shot("bakery_panel_hired");
+            Debug.Log("[BakerTest] baker hired=" + Save.D.baker + " for " + (kc - Save.D.coins) + " (costs " + Balance.BakerCost + "); mill shelf " + kShelf0 + " flour, barn " + kBarn0);
+            g.hud.Close(); Teleport(kb.ringPos.x - 1.5f, kb.ringPos.z - 3.5f); yield return Wait(6f); yield return Shot("baker_walking");
+            yield return Wait(20f);
+            Debug.Log("[BakerTest] 26 s later: mill shelf " + kShelf0 + " -> " + (kmill != null ? kmill.shelf.Count : -1) + ", barn flour " + kBarn0 + " -> " + Barn.CountOf(Item.Flour) + ", bakery flour " + Save.D.bakeryFlour + " dough " + Save.D.bakeryDough + ", bread on the shelf " + kb.shelf.Count);
+            yield return Wait(25f);
+            Debug.Log("[BakerTest] 51 s later: mill shelf " + (kmill != null ? kmill.shelf.Count : -1) + ", barn flour " + Barn.CountOf(Item.Flour) + ", bakery flour " + Save.D.bakeryFlour + " dough " + Save.D.bakeryDough + ", bread on the shelf " + kb.shelf.Count);
+            yield return Shot("baker_later");
+            Quit(); yield break;
+        }
+        if (Environment.GetEnvironmentVariable("FARM_QUICK") == "34")
+        {
+            // the welcome-back window, and the daily calendar after it
+            g.hud.HoldDeals(); yield return Wait(3.2f); g.hud.Close();
+            Offline.PendingCoins = 119; Offline.PendingSeconds = 29 * 60; int oc = Save.D.coins;
+            g.hud.OpenOffline(); yield return Wait(1.2f); yield return Shot("offline_window");
+            g.hud.Close(); yield return Wait(0.6f);
+            Debug.Log("[OfflineTest34] collected: coins +" + (Save.D.coins - oc));
+            g.hud.Close(); g.hud.OpenDaily(); yield return Wait(1.2f); yield return Shot("daily_window");
+            // the FarmPass window, without and with the subscription
+            g.hud.Close(); Save.D.seasonXp = Balance.SeasonXpPerTier * 3 + 120; g.hud.OpenSeason(); yield return Wait(1.2f); yield return Shot("farmpass");
+            g.hud.Close(); Season.GivePass(); g.hud.OpenSeason(); yield return Wait(1.2f); yield return Shot("farmpass_subscribed");
+            Season.SubEnded(); g.hud.Close();
+            Quit(); yield break;
+        }
         if (Environment.GetEnvironmentVariable("FARM_QUICK") == "33")
         {
             // "Unlimited Resource Paradise": everything owned, purses that never run out, no offers; then the automatic graphics
@@ -580,7 +621,16 @@ public partial class AutoShot : MonoBehaviour
             yield return Wait(3.2f); g.hud.Close();
             var xp = Store.Find(Paradise.Id);
             Debug.Log("[ParadiseTest] in the store's list where it is not sold: " + (xp != null) + ", sold here=" + Paradise.Sold + ", owned before=" + Paradise.On);
-            Store.Grant(xp);
+            string xcode = Environment.GetEnvironmentVariable("FARM_PROMO");     // the secret paradise code (not kept in the sources)
+            if (string.IsNullOrEmpty(xcode)) Store.Grant(xp);
+            else
+            {
+                var xr0 = Promo.Redeem("SH7CD-WRONG");
+                g.hud.OpenPromo(); yield return Wait(0.8f);
+                g.hud.transform.Find("safe/popups/popup_promo/win/box").GetComponent<UnityEngine.UI.InputField>().text = xcode.ToLowerInvariant(); yield return Wait(0.3f);
+                g.hud.transform.Find("safe/popups/popup_promo/win/use").GetComponent<UnityEngine.UI.Button>().onClick.Invoke(); yield return Wait(0.4f); yield return Shot("paradise_promo"); yield return Wait(0.6f);
+                Debug.Log("[ParadiseTest] promo: wrong code " + xr0 + ", typed the code -> owned " + Paradise.On + ", again " + Promo.Redeem(xcode));
+            }
             int xc = Save.D.coins, xg = Save.D.gems;
             bool xs1 = g.Spend(Cur.Coin, 500000000), xs2 = g.SpendGems(900000000), xs3 = Boosts.Use(Boost.Coins);
             g.AddCoins(1500000000);
@@ -1169,9 +1219,9 @@ public partial class AutoShot : MonoBehaviour
             int uReady = Season.Ready, uSg = Save.D.gems, uSc = Save.D.coins; int uGot = Season.ClaimAll();
             Debug.Log("[SeasonTest] season " + Season.Number + ", " + Season.DaysLeft + " days left: tier " + uT0 + " -> " + Season.Tier + " after " + (Balance.SeasonXpPerTier * 2 + 40) + " XP, ready " + uReady + ", collected " + uGot + " (coins +" + (Save.D.coins - uSc) + ", emeralds +" + (Save.D.gems - uSg) + "), collecting again " + Season.ClaimAll() + ", pass=" + Season.HasPass);
             g.hud.OpenSeason(); yield return Wait(0.8f); yield return Shot("season_free"); g.hud.Close();
-            bool uPass = false; Store.Buy(Store.Find("season"), ok => uPass = ok); yield return Wait(1.0f);
+            Services.C.testMode = true; bool uPass = false; Store.Buy(Store.Find("farmpass"), ok => uPass = ok); yield return Wait(1.0f);
             uSg = Save.D.gems; uSc = Save.D.coins; int uReady2 = Season.Ready; int uGot2 = Season.ClaimAll();
-            Debug.Log("[SeasonTest] pass bought=" + uPass + " (" + Store.PriceText(Store.Find("season")) + "): ready " + uReady2 + ", collected " + uGot2 + " (coins +" + (Save.D.coins - uSc) + ", emeralds +" + (Save.D.gems - uSg) + ")");
+            Debug.Log("[SeasonTest] pass bought=" + uPass + " (" + Store.PriceText(Store.Find("farmpass")) + "): ready " + uReady2 + ", collected " + uGot2 + " (coins +" + (Save.D.coins - uSc) + ", emeralds +" + (Save.D.gems - uSg) + ")");
             Progress.Add(Balance.SeasonXpPerTier * 3); yield return Wait(6f);
             g.hud.OpenSeason(); yield return Wait(0.8f); yield return Shot("season_pass");
             {
@@ -1181,14 +1231,16 @@ public partial class AutoShot : MonoBehaviour
                 float seaAt = seaList.anchoredPosition.y;
                 seaList.anchoredPosition = Vector2.zero; yield return Wait(0.3f); yield return Shot("season_scrolled_back");
                 seaList.anchoredPosition = new Vector2(0, seaList.sizeDelta.y - ((RectTransform)seaList.parent).sizeDelta.y); yield return Wait(0.3f); yield return Shot("season_scrolled_end");
-                Debug.Log("[SeasonTest] tiers in the list " + seaRows + " of " + Balance.SeasonTiers + " (six shown at a time), opened at tier " + (Mathf.RoundToInt(seaAt / 118f) + 1) + " with " + Save.D.seasonFree + " free rewards collected, tier 1 can be scrolled back to=" + (seaAt > 1f) + ", emblem in the window=" + (g.hud.transform.Find("safe/popups/popup_season/win/emblem") != null) + ", on the screen button=" + (g.hud.transform.Find("safe/main/season/face/emblem") != null || g.hud.transform.Find("safe/main/season").GetComponentInChildren<UnityEngine.UI.Text>() != null));
+                Debug.Log("[SeasonTest] tiers in the list " + seaRows + " of " + Balance.SeasonTiers + " (six shown at a time), opened at tier " + (Mathf.RoundToInt(seaAt / 140f) + 1) + " with " + Save.D.seasonFree + " free rewards collected, tier 1 can be scrolled back to=" + (seaAt > 1f) + ", emblem in the window=" + (g.hud.transform.Find("safe/popups/popup_season/win/emblem") != null) + ", on the screen button=" + (g.hud.transform.Find("safe/main/season/face/emblem") != null || g.hud.transform.Find("safe/main/season").GetComponentInChildren<UnityEngine.UI.Text>() != null));
             }
             g.hud.Close();
             Item uWeek; bool uHasWeek = Season.WeekItem(out uWeek);
             Debug.Log("[SeasonTest] thing of the week: " + (uHasWeek ? uWeek + " sells for " + g.PriceOf(uWeek) + " (plain " + Mathf.CeilToInt(Game.BasePrice(uWeek)) + ")" : "none yet") + "; other things at their plain price=" + (g.PriceOf(Item.Egg) == Mathf.CeilToInt(Game.BasePrice(Item.Egg)) || (uHasWeek && uWeek == Item.Egg)));
             Save.D.seasonXp = Balance.SeasonXpPerTier * 99; int uTop = Season.Tier; Season.ClaimAll();
             Save.D.seasonId -= 1; Season.Refresh();
-            Debug.Log("[SeasonTest] tiers stop at " + uTop + " of " + Balance.SeasonTiers + "; a new season starts from tier " + Season.Tier + ", collected " + Save.D.seasonFree + ", pass=" + Season.HasPass);
+            Debug.Log("[SeasonTest] tiers stop at " + uTop + " of " + Balance.SeasonTiers + "; a new season starts from tier " + Season.Tier + ", collected " + Save.D.seasonFree + ", pass (subscription goes on)=" + Season.HasPass);
+            Season.SubEnded();
+            Debug.Log("[SeasonTest] the store says the subscription ended: pass=" + Season.HasPass + "; quest targets at 3 fields, level 10: harvest " + Balance.QuestTarget(Stat.Harvested, 3, 10) + ", sell " + Balance.QuestTarget(Stat.Sold, 3, 10) + ", orders " + Balance.QuestTarget(Stat.Orders, 3, 10));
 
             // rebirth
             Save.D.level = Balance.PrestigeLevel - 1; bool uNotYet = Prestige.CanDo; Save.D.level = Balance.PrestigeLevel;
@@ -1616,7 +1668,7 @@ public partial class AutoShot : MonoBehaviour
             bool zMig6; var zC6 = Save.Parse(JsonUtility.ToJson(zV5), out zMig6);
             Debug.Log("[SaveTest] v5 save with the removed land, its field and two hive trees: migrated=" + zMig6 + " coins 100 -> " + zC6.coins + " (refund 900), hives=" + zC6.beeHives + ", old ids left=" + (zC6.unlocked.Contains("far") || zC6.unlocked.Contains("far_f") || zC6.unlocked.Contains("bee_t0")) + ", bee garden kept=" + zC6.unlocked.Contains("bee"));
             Debug.Log("[GemTest] emeralds now: level-up " + Balance.LevelGems(4) + " (every fifth " + Balance.LevelGems(5) + "), quest " + Balance.QuestGems + " + bonus " + Balance.QuestBonusGems + ", achievement steps " + string.Join("/", System.Array.ConvertAll(Balance.AchievementGems, x => x.ToString()))
-                + ", wheel slices " + string.Join("/", System.Array.ConvertAll(Balance.WheelGems, x => x.ToString())) + ", ad button " + Balance.MaxFreeGems + " x " + Balance.FreeGemAmount + " a day, tutorial " + Balance.TutorialGems
+                + ", wheel slices " + string.Join("/", System.Array.ConvertAll(Balance.WheelSlices, x => x[0] + ":" + x[1])) + ", ad button " + Balance.MaxFreeGems + " x " + Balance.FreeGemAmount + " a day, tutorial " + Balance.TutorialGems
                 + ", chests " + Chests.GemsMin(ChestKind.Wood) + "-" + Chests.GemsMax(ChestKind.Wood) + " / " + Chests.GemsMin(ChestKind.Silver) + "-" + Chests.GemsMax(ChestKind.Silver) + " / " + Chests.GemsMin(ChestKind.Gold) + "-" + Chests.GemsMax(ChestKind.Gold));
 
             // bee garden: the tree is upgraded, each upgrade is one more hive
@@ -1655,6 +1707,23 @@ public partial class AutoShot : MonoBehaviour
             int zBag0 = g.player.inv.CountOf(Item.Honeycomb);
             Teleport(zTree.rackPos.x, zTree.rackPos.z - 1.0f); yield return Wait(3f);
             Debug.Log("[BeeTest] standing at the rack: bag +" + (g.player.inv.CountOf(Item.Honeycomb) - zBag0) + " honeycomb, left " + BeeTree.TotalCombs + ", next in " + BeeTree.SecondsLeft(0) + "s, one sells for " + g.PriceOf(Item.Honeycomb));
+            // the beekeeper: hired at the ring, he carries the combs from the rack to the barn
+            Teleport(zTree.ringPos.x + 3f, zTree.ringPos.z - 2.6f); yield return Wait(0.5f);
+            for (int zQ = 0; zQ < 3; zQ++) { Save.D.beeCombs[zQ] = 0; Save.D.beeNext[zQ] = Offline.Now - 7200; }
+            zTree.CatchUp(true); yield return Wait(1.0f);
+            int zBarn0 = Barn.Count, zCombs0 = BeeTree.TotalCombs;
+            g.AddCoins(Balance.BeeWorkerCost); int zKc = Save.D.coins;
+            Teleport(zTree.ringPos.x, zTree.ringPos.z); yield return Wait(1.0f); yield return Shot("bee_panel_keeper");
+            var zHire = g.hud.transform.Find("safe/popups/popup_beetree/win");
+            Transform zBtn = null; if (zHire != null) foreach (var zB in zHire.GetComponentsInChildren<UnityEngine.UI.Button>()) if (zB.transform.parent.name == "row") zBtn = zB.transform;
+            if (zBtn != null) zBtn.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+            yield return Wait(1.0f);
+            Debug.Log("[BeeTest] beekeeper hired=" + BeeTree.KeeperHired + " for " + (zKc - Save.D.coins) + " coins (costs " + Balance.BeeWorkerCost + ")");
+            yield return Shot("bee_panel_hired");
+            g.hud.Close(); Teleport(zTree.ringPos.x + 0.4f, zTree.ringPos.z - 3.2f); yield return Wait(4f); yield return Shot("bee_keeper_at_rack");
+            yield return Wait(26f);
+            Debug.Log("[BeeTest] half a minute later: rack " + zCombs0 + " -> " + BeeTree.TotalCombs + " combs, barn " + zBarn0 + " -> " + Barn.Count);
+            yield return Shot("bee_keeper_later");
             g.hud.OpenMap(); yield return Wait(0.6f); yield return Shot("bee_map");
             g.hud.Close();
             Quit(); yield break;
@@ -2057,7 +2126,7 @@ public partial class AutoShot : MonoBehaviour
             Debug.Log("[MonetTest] free spin: coins +" + (Save.D.coins - mc0) + " gems +" + (Save.D.gems - mg0) + " free left=" + Daily.FreeSpin);
             g.hud.SpinWheel(true); yield return Wait(1.0f); yield return Shot("test_ad");
             yield return Wait(2.6f); yield return Shot("test_ad_done");
-            g.hud.FinishTestAd(); yield return Wait(4.6f);
+            g.hud.FinishTestAd(); yield return Wait(5.4f);
             Debug.Log("[MonetTest] ad spin: coins +" + (Save.D.coins - mc0) + " gems +" + (Save.D.gems - mg0) + " ad spins left=" + Daily.AdSpinsLeft);
             g.hud.OpenDaily(); yield return Wait(0.8f); yield return Shot("daily");
             mc0 = Save.D.coins;

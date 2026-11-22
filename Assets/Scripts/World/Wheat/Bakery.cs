@@ -5,7 +5,7 @@ using UnityEngine;
 /// Bakery, the end of the wheat chain: stand in the ring to hand over flour from the mill and to open its panel.
 /// It bakes bread only (the cake it once made from eggs and milk was taken out).
 /// The flour is kneaded into dough and the dough is baked into bread; upgrading the oven bakes faster.
-/// A hired helper carries a full shelf to the barn storage.
+/// A hired helper carries a full shelf to the barn storage; a hired baker fetches the flour (Baker).
 /// </summary>
 public class Bakery : MonoBehaviour
 {
@@ -19,7 +19,7 @@ public class Bakery : MonoBehaviour
     Transform ring; Material ringFill; float hover, giveT, bakeT, kneadT, smokeT;
     UnityEngine.UI.Text wheatT; Transform barRoot; int shownW = -1;
     bool wasInside;
-    Carrier helper;
+    Carrier helper; Baker baker;
 
     public static Bakery Create(Transform parent, Vector3 pos, Vector3 ringPos, Producer shelf)
     {
@@ -52,11 +52,14 @@ public class Bakery : MonoBehaviour
     }
 
     public void Hire() { Save.D.bakeryWorker = true; Save.Dirty(); Sync(true); }
+    public void HireBaker() { Save.D.baker = true; Save.Dirty(); Sync(true); }
 
     public void Sync(bool fx)
     {
         if (Save.D.bakeryWorker && helper == null)
             helper = Carrier.Create(transform.parent, ringPos + new Vector3(1.3f, 0, 0.3f), new List<Producer> { shelf }, new Look("", "", 0xFFFFFF, 0x8A5A34, 0x4B2C16, 4, 0), fx);
+        if (Save.D.baker && baker == null)
+            baker = Baker.Create(transform.parent, ringPos + new Vector3(-1.3f, 0, 0.2f), this, fx);
     }
 
     void Update()

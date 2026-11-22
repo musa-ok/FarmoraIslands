@@ -46,7 +46,7 @@ public partial class Hud
     {
         var g = Game.I;
         var sd = Save.D;
-        var win = Open("bakery", Loc.T("bakery"), 668, false, -340);
+        var win = Open("bakery", Loc.T("bakery"), 834, false, -300);
         int lvl = sd.bakeryLvl;
         // flour -> dough -> bread
         Row(win, -110, Icons.Of(Item.Bread), Loc.T("prod0"), "1 → " + g.PriceOf(Item.Bread) + "     " + Loc.T("flour_word") + " " + sd.bakeryFlour + "  •  " + Loc.T("dough_word") + " " + sd.bakeryDough,
@@ -57,5 +57,8 @@ public partial class Hud
         SecondLine(win.GetChild(win.childCount - 1), Loc.T("capacity_word") + " " + Balance.BakeryFlourCap(lvl) + (lvl >= Bakery.MaxLvl ? "" : " → " + Balance.BakeryFlourCap(lvl + 1)));
         if (sd.bakeryWorker) Row(win, -442, Icons.Get("farmhand1"), Loc.T("farm_worker"), Loc.T("hired"), null, null, null, Color.white, Color.white, true, null);
         else BuyRow(win, -442, Icons.Get("farmhand1"), Loc.T("farm_worker"), Loc.T("farm_worker_info"), Bakery.WorkerCost, false, Loc.T("hire"), g.world.bakery.Hire, BuildBakery);
+        // the baker fetches the flour from the mill (or the barn) and puts it in
+        if (sd.baker) Row(win, -608, Icons.Get("baker"), Loc.T("baker"), Loc.T("hired"), null, null, null, Color.white, Color.white, true, null);
+        else BuyRow(win, -608, Icons.Get("baker"), Loc.T("baker"), Loc.T("baker_info"), Balance.BakerCost, false, Loc.T("hire"), g.world.bakery.HireBaker, BuildBakery);
     }
 }

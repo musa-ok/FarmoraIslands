@@ -8,6 +8,7 @@ using UnityEngine.UI;
 /// storage. Every hive finishes one honeycomb every five minutes and keeps a few until they are collected: the
 /// combs hang on the rack beside the tree, one column per hive.
 /// The clock is real time and is saved, so combs keep piling up (to each hive's limit) while the game is closed.
+/// A beekeeper can be hired at the ring: like the farms' hands he carries the combs from the rack to the barn.
 /// </summary>
 public class BeeTree : MonoBehaviour
 {
@@ -26,6 +27,12 @@ public class BeeTree : MonoBehaviour
     readonly List<GameObject>[] shown = new List<GameObject>[MaxHives];
     Transform ring; Material ringFill; float hover, think, pickT; bool wasInside;
     Text timer; Transform timerRoot; int shownSec = -1;
+    Carrier keeper;
+    /// <summary>The beekeeper: a honey-yellow shirt, light trousers and a straw hat.</summary>
+    public static readonly Look KeeperLook = new Look("", "", 0xFFC72E, 0xF2EBDA, 0x5A3A1E, 0, 0);
+    public static bool KeeperHired => Save.D.beeWorker;
+    /// <summary>Where the keeper stands to take combs off the rack.</summary>
+    public Vector3 PickPos => rackPos + new Vector3(0, 0, -0.9f);
 
     public static int Combs(int hive) { return Save.D.beeCombs[hive]; }
     static void SetCombs(int hive, int n) { Save.D.beeCombs[hive] = Mathf.Clamp(n, 0, Cap); Save.Dirty(); }
@@ -34,6 +41,38 @@ public class BeeTree : MonoBehaviour
     public static int TotalCombs { get { int n = 0; for (int i = 0; i < Hives; i++) n += Combs(i); return n; } }
     /// <summary>Seconds until this hive's comb is done; 0 while it is full.</summary>
     public static int SecondsLeft(int hive) { return Combs(hive) >= Cap || NextAt(hive) == 0 ? 0 : (int)Mathf.Max(0, NextAt(hive) - Offline.Now); }
+
+    /// <summary>A trip to the rack is worth making: a hive is full, or the rack holds at least this many combs.</summary>
+    public bool ReadyForTrip(int min)
+    {
+        if (TotalCombs >= min) return true;
+        for (int i = 0; i < Hives; i++) if (Combs(i) >= Cap) return true;
+        return false;
+    }
+
+    /// <summary>Takes one comb off the rack (from the fullest hive); a hive that was full starts again. False when there is none.</summary>
+    public bool TakeComb(out Vector3 from)
+    {
+        from = rackPos;
+        int h = -1;
+        for (int i = 0; i < Hives; i++) if (Combs(i) > 0 && (h < 0 || Combs(i) > Combs(h))) h = i;
+        if (h < 0) return false;
+        from = Slot(h, Combs(h) - 1);
+        SetCombs(h, Combs(h) - 1);
+        if (NextAt(h) == 0) SetNext(h, Offline.Now + (long)Interval);       // the hive was full: its bees start again
+        Sync(false);
+        return true;
+    }
+
+    /// <summary>Hires the beekeeper (the panel has already taken the coins).</summary>
+    public void HireKeeper() { Save.D.beeWorker = true; Save.Dirty(); SyncKeeper(true); }
+
+    void SyncKeeper(bool fx)
+    {
+        if (!KeeperHired || keeper != null) return;
+        keeper = Carrier.Create(transform.parent, ringPos + new Vector3(1.4f, 0, -0.2f), new List<Producer>(), KeeperLook, fx);
+        keeper.tree = this;
+    }
 
     public static BeeTree Create(Transform parent, Vector3 pos)
     {
@@ -54,6 +93,7 @@ public class BeeTree : MonoBehaviour
         t.timer = UIKit.WorldTag(parent, t.rackPos + new Vector3(0, 2.0f, 0), out t.timerRoot);
         t.CatchUp(true);
         t.Sync(false);
+        t.SyncKeeper(false);
         return t;
     }
 
@@ -169,14 +209,9 @@ public class BeeTree : MonoBehaviour
         Vector3 d = pl.transform.position - rackPos; d.y = 0;
         if (d.magnitude > 1.5f) return;
         if (!pl.inv.HasSpace) { pl.SayFull(); return; }
-        int from = -1;
-        for (int i = 0; i < Hives; i++) if (Combs(i) > 0 && (from < 0 || Combs(i) > Combs(from))) from = i;
-        if (from < 0) return;
+        Vector3 at;
+        if (!TakeComb(out at)) return;
         pickT = 0.12f;
-        Vector3 at = Slot(from, Combs(from) - 1);
-        SetCombs(from, Combs(from) - 1);
-        if (NextAt(from) == 0) SetNext(from, Offline.Now + (long)Interval);       // the hive was full: its bees start again
-        Sync(false);
         pl.inv.pending++;
         Fx.Fly(Models.ItemMesh(Item.Honeycomb), Mats.Toon, at, () => pl.stack.TopWorld, 0.3f, 1.2f, 1.2f, () => { pl.inv.pending--; pl.inv.Add(Item.Honeycomb); Sfx.Pop(1.2f); });
     }

@@ -99,7 +99,7 @@ public static class UIKit
         }));
         // a barn: a box under a pitched roof
         Barn = Plain(Draw(128, 128, (x, y) => 0.5f + Mathf.Max(Mathf.Min(38f - Mathf.Abs(x), Mathf.Min(y + 44f, 8f - y)), Mathf.Min(y - 4f, (50f - y) * 1.15f - Mathf.Abs(x) + 2f))));
-        WheelSp = MakeWheel(512);
+        WheelSp = MakeWheel(640);
         Star = Plain(Draw(128, 128, (x, y) => 0.5f - (SdStar(new Vector2(x, y - 4f), 50f, 0.52f) - 6f)));                 // five points, softened corners
         Clock = Plain(Draw(96, 96, (x, y) =>
         {
@@ -153,24 +153,44 @@ public static class UIKit
         return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100);
     }
 
-    /// <summary>Lucky wheel: eight coloured segments (segment 0 is centred at the top, the rest follow clockwise) and a gold rim.</summary>
+    /// <summary>The lucky wheel: sixteen bright slices (slice 0 centred at the top, the rest clockwise), each lighter
+    /// towards the middle, parted by thin gold lines, inside a thick gold rim that is lit from above. The light bulbs on
+    /// the rim are not drawn here: the wheel window puts them on (so that they can blink).</summary>
+    public const int WheelSlices = 16;
+    public const float WheelRim = 0.84f;        // where the slices end, as a share of the radius (the gold rim is outside it)
     static Sprite MakeWheel(int size)
     {
         var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
-        Color32[] cols = { new Color32(0xFF, 0x9A, 0x2E, 255), new Color32(0x1F, 0xB5, 0xA8, 255), new Color32(0xFF, 0x6B, 0x8A, 255), new Color32(0x35, 0x8E, 0xF0, 255),
-                           new Color32(0xF2, 0xB8, 0x1F, 255), new Color32(0x4C, 0xC1, 0x5A, 255), new Color32(0x9B, 0x5F, 0xE8, 255), new Color32(0xF0, 0x4A, 0x4A, 255) };
+        Color32[] cols = { new Color32(0xF0, 0x3E, 0x4E, 255), new Color32(0xFF, 0x96, 0x1E, 255), new Color32(0x2E, 0xB8, 0x4A, 255), new Color32(0x2F, 0x86, 0xEE, 255),
+                           new Color32(0xB0, 0x4C, 0xE6, 255), new Color32(0xFF, 0xC4, 0x1C, 255), new Color32(0x16, 0xB4, 0xB0, 255), new Color32(0xFF, 0x5A, 0xA8, 255) };
+        Color gold = new Color32(0xFF, 0xD2, 0x3A, 255), goldHi = new Color32(0xFF, 0xF2, 0x9A, 255), goldLo = new Color32(0xC8, 0x82, 0x10, 255), edge = new Color32(0x8E, 0x4E, 0x08, 255);
         var px = new Color32[size * size];
-        float R = size * 0.5f - 2f;
+        float R = size * 0.5f - 2f, inner = R * WheelRim, step = 360f / WheelSlices;
         for (int y = 0; y < size; y++)
             for (int x = 0; x < size; x++)
             {
                 float dx = x + 0.5f - size * 0.5f, dy = y + 0.5f - size * 0.5f, d = Mathf.Sqrt(dx * dx + dy * dy);
-                float c = (90f - Mathf.Atan2(dy, dx) * Mathf.Rad2Deg + 360f + 22.5f) % 360f;
-                Color col = cols[(int)(c / 45f) % 8];
-                float toEdge = Mathf.Min(c % 45f, 45f - c % 45f) * Mathf.Deg2Rad * d;        // pixels to the nearest divider
-                col = Color.Lerp(Color.white, col, Mathf.Clamp01(toEdge - 1.5f));
-                col = Color.Lerp(col, col * 0.86f, Mathf.Clamp01((d - R * 0.55f) / (R * 0.45f)) * 0.5f);
-                if (d > R - 16f) col = Color.Lerp(col, new Color32(0xFF, 0xC9, 0x28, 255), Mathf.Clamp01(d - (R - 16f)));
+                Color col;
+                if (d < inner)
+                {
+                    float c = (90f - Mathf.Atan2(dy, dx) * Mathf.Rad2Deg + 360f + step * 0.5f) % 360f;
+                    int k = (int)(c / step) % WheelSlices;
+                    Color sc = cols[k % cols.Length];
+                    float r = d / inner;
+                    col = Color.Lerp(Color.Lerp(Color.white, sc, 0.55f), sc, Mathf.Clamp01(r * 1.6f));        // lighter in the middle
+                    col = Color.Lerp(col, Shade(sc, 0.8f), Mathf.Clamp01((r - 0.82f) / 0.18f));                     // a darker band by the rim
+                    float toEdge = Mathf.Min(c % step, step - c % step) * Mathf.Deg2Rad * d;                         // pixels to the nearest divider
+                    col = Color.Lerp(gold, col, Mathf.Clamp01(toEdge - 2.2f));
+                    col = Color.Lerp(edge, col, Mathf.Clamp01(inner - 3f - d));                                       // a dark line inside the rim
+                }
+                else
+                {
+                    float lit = Mathf.Clamp01(0.5f + dy / R * 0.6f);                                                  // lit from above
+                    col = Color.Lerp(goldLo, goldHi, lit);
+                    float mid = (d - inner) / (R - inner);
+                    col = Color.Lerp(col, gold, 1f - Mathf.Abs(mid - 0.5f) * 2f);
+                    if (d > R - 4f) col = Color.Lerp(col, edge, Mathf.Clamp01(d - (R - 4f)));
+                }
                 col.a = Mathf.Clamp01(R - d + 0.5f);
                 px[y * size + x] = col;
             }
@@ -178,6 +198,7 @@ public static class UIKit
         tex.Apply(false, true);
         return Plain(tex);
     }
+    static Color Shade(Color c, float k) { return new Color(c.r * k, c.g * k, c.b * k, c.a); }
 
     static float SdBox(float x, float y, float hx, float hy, float r)
     {

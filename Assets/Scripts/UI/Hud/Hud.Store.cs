@@ -176,7 +176,7 @@ public partial class Hud
         else if (p.gems > 0) lines.Add(Loc.T("gems_word"));
         else if (p.coins > 0) lines.Add(Loc.T("coins_word"));
         else if (p.noAds) lines.Add(Loc.T("noads_info"));
-        else if (p.season) lines.Add(Loc.T("season_card"));
+        else if (p.season) { lines.Add(Loc.T("season_card")); if (p.sub) lines.Add(Loc.T("sub_card")); }
         else if (p.pet >= 0) lines.Add(Loc.T("pet_card"));
         else if (p.vehicle >= 0) lines.Add(Loc.T("fast") + " +" + Mathf.RoundToInt((Player.VehicleSpeed(p.vehicle) - 1f) * 100f) + "%");
         else if (p.piggy) lines.Add(string.Format(Loc.T("piggy_card"), Loc.Num(Save.D.piggy), Loc.Num(Store.PiggyMax)));

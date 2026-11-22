@@ -124,7 +124,7 @@ public partial class Hud
 
     void BuildBeeTree(BeeTree tree)
     {
-        var win = Open("beetree", Loc.T("bee_tree"), 150 + 2 * 166, false, -360);
+        var win = Open("beetree", Loc.T("bee_tree"), 150 + 3 * 166, false, -360);
         int hives = BeeTree.Hives;
         bool maxed = hives >= BeeTree.MaxHives;
         string each = string.Format(Loc.T("hive_rate"), Mathf.RoundToInt(BeeTree.Interval / 60f));
@@ -132,5 +132,8 @@ public partial class Hud
         BuyRow(win, -110, Icons.Get("beetree"), Loc.T("bee_tree") + "  " + Loc.T("lvl") + (hives + 1),
             Loc.T("hive_word") + " " + hives + (maxed ? "" : " → " + (hives + 1)), BeeTree.HiveCost, maxed, Loc.T("upgrade"), () => { tree.AddHive(); Sfx.Unlock(); }, () => BuildBeeTree(tree));
         Row(win, -276, Icons.Of(Item.Honeycomb), Loc.T("hive_combs") + "  " + BeeTree.TotalCombs + "/" + hives * BeeTree.Cap, hives > 0 ? each : Loc.T("hive_none"), null, null, null, Color.white, Color.white, hives > 0, null);
+        // the beekeeper carries the combs to the barn
+        if (BeeTree.KeeperHired) Row(win, -442, Icons.Get("beekeeper"), Loc.T("bee_worker"), Loc.T("hired"), null, null, null, Color.white, Color.white, true, null);
+        else BuyRow(win, -442, Icons.Get("beekeeper"), Loc.T("bee_worker"), Loc.T("bee_worker_info"), Balance.BeeWorkerCost, false, Loc.T("hire"), tree.HireKeeper, () => BuildBeeTree(tree));
     }
 }

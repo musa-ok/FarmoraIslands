@@ -49,7 +49,8 @@ public class IapStore : IStoreBackend
         store.OnPurchaseConfirmed += o => { var f = o as FailedOrder; if (f != null) Debug.LogWarning("[Store] finishing " + IdOf(f) + " failed: " + f.FailureReason + " " + f.Details); };
         store.OnStoreConnected += () => Main(Connected);
         store.OnStoreDisconnected += e => Main(() => { connected = false; connecting = false; retryAt = Time.unscaledTime + 30f; Debug.LogWarning("[Store] disconnected: " + e.Message); });
-        store.OnProductsFetched += list => Main(() => { fetched = true; Debug.Log("[Store] " + list.Count + " products"); });
+        store.OnProductsFetched += list => Main(() => { fetched = true; Debug.Log("[Store] " + list.Count + " products"); CheckSubs(); });
+        store.OnCheckEntitlement += e => Main(() => SubChecked(e));
         store.OnProductsFetchFailed += e => Main(() => { Debug.LogWarning("[Store] products not found: " + e.FailureReason); if (!fetched) retryAt = Time.unscaledTime + 30f; });
         store.OnPurchasesFetched += orders => Main(() =>
         {
@@ -77,10 +78,31 @@ public class IapStore : IStoreBackend
         foreach (var p in Balance.Packs)
         {
             if (string.IsNullOrEmpty(p.price)) continue;      // the free steps of the harvest ladder
-            defs.Add(new ProductDefinition(p.id, Apple ? Application.identifier + "." + p.id : p.id, p.once ? ProductType.NonConsumable : ProductType.Consumable));
+            defs.Add(new ProductDefinition(p.id, Apple ? Application.identifier + "." + p.id : p.id, p.sub ? ProductType.Subscription : p.once ? ProductType.NonConsumable : ProductType.Consumable));
         }
         store.FetchProducts(defs);
         store.FetchPurchases();         // unfinished purchases come back through OnPurchasePending
+    }
+
+    /// <summary>Asks the store whether the subscriptions (the FarmPass) are still running: at every start, once the products are known.</summary>
+    void CheckSubs()
+    {
+        foreach (var p in Balance.Packs)
+        {
+            if (!p.sub) continue;
+            var pr = store.GetProductById(p.id);
+            if (pr != null) store.CheckEntitlement(pr);
+        }
+    }
+
+    void SubChecked(Entitlement e)
+    {
+        string id = e.Product != null ? e.Product.definition.id : null;
+        var p = id != null ? Store.Find(id) : null;
+        if (p == null || !p.sub) return;
+        Debug.Log("[Store] subscription " + id + ": " + e.Status);
+        if (e.Status == EntitlementStatus.FullyEntitled || e.Status == EntitlementStatus.EntitledButNotFinished) Season.GivePass();
+        else if (e.Status == EntitlementStatus.NotEntitled) Season.SubEnded();
     }
 
     /// <summary>Called every frame by IapPump.</summary>

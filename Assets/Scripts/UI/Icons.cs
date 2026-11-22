@@ -148,6 +148,8 @@ public static class Icons
         Shot("oven", () => M(Models.Bakery, Mats.Toon, Vector3.zero, new Vector3(0, 25, 0)), 20);
         Shot("farmhand0", () => Bust(new Look("", "", 0x7BD957, 0x8A5A34, 0x4B2C16, 0, 0)), 10, 0.66f);
         Shot("farmhand1", () => Bust(new Look("", "", 0xFFB830, 0x2B4FA8, 0x2B2B38, 8, 3)), 10, 0.66f);
+        Shot("beekeeper", () => Bust(BeeTree.KeeperLook), 10, 0.66f);
+        Shot("baker", () => Bust(Baker.BakerLook), 10, 0.66f);
         Shot("basket", () => M(Models.Basket, Mats.Toon, Vector3.zero, new Vector3(0, 20, 0)), 26);
         Shot("wardrobe", () =>
         {

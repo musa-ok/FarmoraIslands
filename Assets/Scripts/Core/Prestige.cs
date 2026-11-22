@@ -31,7 +31,7 @@ public static class Prestige
         d.sound = old.sound; d.music = old.music; d.haptics = old.haptics; d.notify = old.notify; d.notifyAsked = old.notifyAsked; d.lang = old.lang;
         d.rated = old.rated; d.rateAsked = old.rateAsked;
         d.firstSeen = old.firstSeen; d.offerSeen = old.offerSeen;
-        d.seasonId = old.seasonId; d.seasonXp = old.seasonXp; d.seasonFree = old.seasonFree; d.seasonPaid = old.seasonPaid; d.seasonPass = old.seasonPass;
+        d.seasonId = old.seasonId; d.seasonXp = old.seasonXp; d.seasonFree = old.seasonFree; d.seasonPaid = old.seasonPaid; d.seasonPass = old.seasonPass; d.passSubUntil = old.passSubUntil;
         d.dailyDay = old.dailyDay; d.dailyStreak = old.dailyStreak; d.wheelDay = old.wheelDay; d.wheelAdDay = old.wheelAdDay; d.wheelAdSpins = old.wheelAdSpins; d.freeGemDay = old.freeGemDay; d.freeGems = old.freeGems;
         d.freeChestAt = old.freeChestAt;
         d.tutStep = Tutorial.Steps;             // the lessons are not taught twice

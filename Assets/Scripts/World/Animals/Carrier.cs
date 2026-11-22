@@ -2,12 +2,13 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>Hired farm hand: empties the farm's nests / crates and carries the goods to the barn storage; with
-/// nothing to carry he walks about the place.</summary>
+/// nothing to carry he walks about the place. The bee garden's keeper is one too: his source is the comb rack (tree).</summary>
 public class Carrier : MonoBehaviour
 {
     static int Cap => Balance.CarrierCap + Balance.CarryPerLevel * Save.D.carryLvl;
     const float Speed = Balance.CarrierSpeed;
     public List<Producer> sources;
+    public BeeTree tree;            // the beekeeper's: the rack of honeycombs beside the bee tree
     public Vector3 home;
     Character ch; StackView stack;
     readonly List<Item> carry = new List<Item>();
@@ -74,6 +75,7 @@ public class Carrier : MonoBehaviour
                 // a trip starts once a nest / crate / shelf is full, or holds a few things already
                 src = FullOne() ?? Fullest(TripMin);
                 if (src != null && barn != null && !Barn.Full && Go(src.center + new Vector3(0, 0, -0.7f))) { state = 1; break; }
+                if (tree != null && tree.ReadyForTrip(TripMin) && barn != null && !Barn.Full && Go(tree.PickPos)) { state = 1; break; }
                 // nothing to carry yet: look after the place instead of standing still
                 strollT -= 0.8f;
                 if (strollT <= 0)
@@ -92,6 +94,13 @@ public class Carrier : MonoBehaviour
             case 2:
                 if (timer > 0) break;
                 Item it; Vector3 from;
+                if (src == null && tree != null)
+                {
+                    // the beekeeper at the rack: one comb at a time
+                    if (carry.Count < Cap && tree.TakeComb(out from)) { carry.Add(Item.Honeycomb); stack.Sync(carry); ch.workT = 0.2f; timer = 0.12f; break; }
+                    if (barn != null && Go(barn.dropPos)) state = 3; else { state = 0; timer = 2f; }
+                    break;
+                }
                 if (carry.Count < Cap && src.Take(out it, out from))
                 {
                     carry.Add(it); stack.Sync(carry); ch.workT = 0.2f;
