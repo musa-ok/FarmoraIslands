@@ -14,7 +14,17 @@ public static class BuildTools
     const string IosBundleId = "com.nexvory.farmora";        // the App Store app lives in another team (a partner developer's), where the old id is not free
     const string IconPath = "Assets/Icon/AppIcon.png";
     const int BuildNumber = 48;
-    const string IosTeamId = "XXXXXXXXXX";      // Apple developer team used for signing the Xcode project
+    // Apple developer team used for signing the Xcode project; it lives outside the project, in ~/Keys/FarmoraIslands/ios_team.txt
+    static string IosTeamId
+    {
+        get
+        {
+            string file = Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.Personal), "Keys/FarmoraIslands/ios_team.txt");
+            if (File.Exists(file)) return File.ReadAllText(file).Trim();
+            Debug.LogWarning("[Farmland] no " + file + ": the Xcode project has no signing team");
+            return "";
+        }
+    }
     const string PostFxPath = "Assets/Resources/PostFx.asset";
 
     [MenuItem("Farmland/Setup Project")]

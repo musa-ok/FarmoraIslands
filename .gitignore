@@ -31,3 +31,6 @@
 /Store/AppPreview/*.mp4
 __pycache__/
 /Assets/Resources/GameAnalytics/Settings.asset*
+
+# real ad unit ids: copy services.example.json here and fill it in (a copy lives in ~/Keys/FarmoraIslands/)
+/Assets/Resources/services.json

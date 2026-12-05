@@ -2,7 +2,7 @@
 
 Oyunun mağazadaki ve ikonun altındaki adı **Farmora Islands** (`PlayerSettings.productName`, açılış ekranındaki yazı da
 oradan gelir: ilk kelime büyük, ikincisi altında). Proje klasörü, kod, menü ve paket kimliği (Android `com.nexusys.farmland`; iOS `com.nexvory.farmora`, App Store
-hesabı ortak bir geliştiricinin takımında, Team ID `XXXXXXXXXX`)
+hesabı ortak bir geliştiricinin takımında, Team ID `~/Keys/FarmoraIslands/ios_team.txt` içinde)
 çalışma adıyla kalır. **Açılış (`Hud.Studio.cs`, `PlayStudio`), iki parça:** önce **NexVory Games** açılışı, Sushi Panda'dakinin
 aynısı (`StudioSplash`; resim ve ses dosyası yok, hepsi koddan çizilir): krem zemin, yukarı süzülen pastel noktalar; mercan renkli "N" rozeti
 düşer, jöle gibi esneyerek oturur (yere değme sesi), çevresine küçük yıldızlar saçılır, üstünden bir kez ışık geçer, köşesinde yıldız parlar;
@@ -607,7 +607,7 @@ kaydedilir). Uygulama kimlikleri (`~` içerenler) build sırasında `BuildTools.
 (Android manifest'i ve iOS Info.plist'i oradan dolar). Android bağımlılıkları `Assets/Plugins/Android/*.gradle`
 şablonlarına işlenir; **iOS'ta CocoaPods çalışır, Xcode'da `Unity-iPhone.xcworkspace` açılır (`.xcodeproj` değil).**
 
-**Anahtarlar ve bağlantılar kodda değil** `Assets/Resources/services.json` içindedir: `testMode`, reklam kimlikleri
+**Anahtarlar ve bağlantılar kodda değil** `Assets/Resources/services.json` içindedir (git'e girmez; yeni bir kopyada `services.example.json` oraya kopyalanıp doldurulur, gerçeğinin yedeği `~/Keys/FarmoraIslands/` içinde): `testMode`, reklam kimlikleri
 (Android / iOS; ödüllü ve ara), analitik anahtarı, gizlilik ve koşullar bağlantıları, destek e-postası. Bağlantılar
 doldurulunca Ayarlar'da butonları kendiliğinden çıkar.
 
